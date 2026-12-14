@@ -1,0 +1,14 @@
+# 金鑰與本機設定：只留在自己電腦
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets*
+
+# 套件與暫存
+node_modules/
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.zip

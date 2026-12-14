@@ -1,0 +1,4 @@
+#!/bin/bash
+# usage: j [port] js...
+P=${JP:-9333}
+curl -s -X POST --data-binary "$*" http://127.0.0.1:$P/eval; echo
