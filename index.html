@@ -11144,6 +11144,12 @@ function storyChoiceLine(s){
   };
 })();
 
+/* 擴充（三十一）：手機版面修正，見 dev/修改紀錄/apply32.py */
+(function(){ var st = document.createElement("style"); st.id = "mobile-fit-32";
+  st.textContent = "\n@media (max-width:640px){\n  html body .statusbar button{ min-height:44px; font-size:13px; padding:4px 10px; }\n  html body .sub-tabs button, html body .item-row button, html body .alloc-head button,\n  html body .drawer-tabs button, html body .icon-chip, html body .skill-chip{ min-height:44px; }\n  html body .drawer-head button{ width:44px; height:44px; }\n  html body .dialogue .d-sub, html body .dialogue .d-me, html body .choice-btn .note,\n  html body .suggest-card .smeta, html body .hint-card, html body .hint, html body .story .sys,\n  html body .deltas, html body .delta-chips, html body .pack-detail .pd-desc, html body .change-log,\n  html body .roll-chip, html body .dungeon-card .dc-desc, html body .panel .row .k, html body .eq-v,\n  html body .daytag, html body .lvl-card .desc, html body .card .front .desc{ font-size:14px !important; }\n  html body .suggest-card .stag, html body .choice-btn .tag, html body .nameplate, html body .stage-plate,\n  html body .sys-tag, html body .affix-chip, html body .codex-card .cd, html body .hall-icon .hi-plain,\n  html body .hall-icon .hi-sub, html body .bubble .who, html body .echo-row .etype, html body .echo-row .ewhere,\n  html body .eq-k, html body .card .front .kind, html body .attrs .am, html body .attrs .an,\n  html body .alloc-cell .am, html body .alloc-cell .an, html body .pack-slot .cnt, html body .item-row .passive,\n  html body .lvl-card .kind, html body .dialogue .d-title, html body .page-chapter, html body .page-folio,\n  html body .avatar-opt small{ font-size:12.5px !important; }\n  html body .cards{ grid-template-columns:1fr; gap:10px; }\n  html body .card{ min-height:236px; }\n  html body .card .front{ padding:12px 14px; }\n}\n";
+  function put(){ document.head.appendChild(st); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", put); else put();
+})();
 document.addEventListener("DOMContentLoaded", init);
 </script>
   </body>
