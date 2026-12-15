@@ -193,3 +193,15 @@ claude.ai 上的公開頁面連不到外部 API，也不放任何金鑰。網頁
 - 相容服務都送 `response_format`（OpenAI、Gemini、LM Studio 用 json_schema，其他用 json_object）；回 400／422 時自動不帶格式再試一次，回來的文字先去掉 `<think>` 段再解析。
 - 本機模型的伺服器等待上限 60 秒（`LLM_TIMEOUT_MS` 可改），`/api/teller/health` 會回 `slow:true`，前端等待放寬為三倍。
 - 這些雲端服務都沒有實際呼叫過，只用假伺服器測過；第一次接上時請先在席上按「讓他試說一句」。
+
+## 小說端點（apply37，2026-12-15）
+
+`POST /api/teller/novel`（本機伺服器；網頁版在 `WebTeller` 裡跑同一段程式，`WebTeller.call("novel", 內容)`）
+
+- **請求**（上限 64 KB）：`{ traveler:{name,bg,traits,weakness}, mode, route, npcs_met, absent_guardians, scenes:[{title,action,outcome,text,changes}], ending:{title,text} }`。前端 `NovelDesk.source()` 從故事回顧的資料組出來，標題、增減已拿掉數字。
+- **伺服器整理**：最多 40 幕；`bg`、`action` 像指令的換成「一句被霧吞掉的話」；`npcs_met` 只留遊戲裡真有的人物。
+- **回應**：`{ ok:true, novel:{ title, chapters:[{title,text}] }, trimmed }`；`trimmed` 是被拿掉的句數。
+- **錯誤碼**：`off`（席上是規則之書）、`nokey`、`key`、`model`、`busy`、`timeout`、`bad`（稿子太短或和紀錄對不上，附 `reason`）、`empty`（沒有任何一幕）。
+- **時間**：雲端 180 秒、本機模型 420 秒；前端等 200 秒（本機模型 450 秒），網頁版 240 秒。輸出上限 8000 tokens。
+- **事後檢查**（`checkNovel`）：逐句拿掉含遊戲外用詞、阿拉伯數字、注入語句、沒遇過的人、沒去過的守護者的句子；總長不到 300 字，或拿掉的句子超過 3 句且超過兩成，整篇退回 `bad`。
+- 只用練習說書人（`mock`）和假的相容伺服器測過，還沒有對真的模型跑過；第一次接上時請實際寫一篇看看字數和章數是否合適。
