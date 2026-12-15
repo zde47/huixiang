@@ -199,10 +199,11 @@ function narratePrompt(ctx, payload){
     "5. 若旅人的行動與場景不太合（例如在沒有敵人的祭壇丟炸彈），照實寫出它在這個場景裡會發生的樣子。",
     "6. <ruling>.template 是規則層的原文，可以改寫成更貼合旅人原話的版本，但事實要一致。",
     "7. 第一句先寫旅人做了什麼（第二人稱，照 <player_input> 的意思；說出口的話用「」引出，不要逐字照抄成指令），接著寫對方或環境的反應，最後才是結果。不要跳過旅人的動作直接寫結果。",
+    "8. template 裡已經寫到的道具、掉落、後果只寫一次，不要另外補一段；template 裡沒有的道具與數值不要新增。",
     "輸出 JSON：{\"text\": \"……\"}"
   ].join("\n");
   const ruling = {
-    outcome: payload.outcome, template: clip(payload.template, 400),
+    outcome: payload.outcome, template: clip(payload.template, 700),
     gained: (payload.gained || []).slice(0, 5), lost: (payload.lost || []).slice(0, 5),
     changes: (payload.changes || []).slice(0, 8)
   };
