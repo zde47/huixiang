@@ -195,9 +195,10 @@ function narratePrompt(ctx, payload){
     "1. 結果（成功或失敗）、得到或失去的東西，完全以 <ruling> 為準，不可改變、不可增加。",
     "2. 只能提到 world_state 裡存在的人、物、地點，以及 <ruling>.gained 裡新得到的東西。背包沒有的道具一律不准出現。不在場的人不准出現。",
     "3. 不寫任何數字、點數、回合、屬性名、判定、骰子等規則用語；數值會另外顯示。",
-    "4. 60 到 150 字，一段，不要引號開頭的對白以外的列表或標題。",
+    "4. 80 到 170 字，一段，不要引號開頭的對白以外的列表或標題。",
     "5. 若旅人的行動與場景不太合（例如在沒有敵人的祭壇丟炸彈），照實寫出它在這個場景裡會發生的樣子。",
     "6. <ruling>.template 是規則層的原文，可以改寫成更貼合旅人原話的版本，但事實要一致。",
+    "7. 第一句先寫旅人做了什麼（第二人稱，照 <player_input> 的意思；說出口的話用「」引出，不要逐字照抄成指令），接著寫對方或環境的反應，最後才是結果。不要跳過旅人的動作直接寫結果。",
     "輸出 JSON：{\"text\": \"……\"}"
   ].join("\n");
   const ruling = {
@@ -623,13 +624,15 @@ function scenePrompt(ctx, payload){
     PACE_GUIDE,
     GUARD,
     "硬性規則：",
-    "1. opening 80 到 220 字，一段；只能提到 world_state 裡存在的人、物、地點；不寫數字與規則用語。",
+    "1. opening 100 到 240 字，一段；只能提到 world_state 裡存在的人、物、地點；不寫數字與規則用語。",
+    "1a. opening 要先交代旅人怎麼從上一幕走到這裡、為什麼會遇上這件事（<scene>.previous 是上一幕旅人做的事與結果；<scene>.opening 裡規則層寫的銜接句要保留它的因果）。不要只寫霧氣散開、腳步聲遠去這類空泛的過場就直接跳到新事件。",
     "2. 行動的 text 寫成旅人會做的一件具體的事，8 到 22 字，不要寫結果、不要寫數值；用旅人的口吻，例如「蹲下來看清楚車轍的方向」。",
     "3. 行動若是 ally: 開頭的 effect，text 裡要叫出那位同行者的名字。",
     "4. 不要替旅人做決定，也不要在 opening 裡寫旅人已經做了什麼。",
     "輸出 JSON：{\"opening\":\"……\",\"options\":[{\"text\":\"……\",\"effect\":\"……\"}]}"
   ].join("\n");
-  const scene = { name:clean(ev.name, 30), opening:clean(ev.opening, 600), original_options:(ev.options || []).slice(0, 4).map(o => clean(o, 40)), hint:clean(ev.hint, 120) };
+  const pv = ev.previous && typeof ev.previous === "object" ? { event:clean(ev.previous.event, 30), action:clean(ev.previous.action, 40), result:clean(ev.previous.result, 160) } : null;
+  const scene = { previous:pv, name:clean(ev.name, 30), opening:clean(ev.opening, 600), original_options:(ev.options || []).slice(0, 4).map(o => clean(o, 40)), hint:clean(ev.hint, 120) };
   const user = ctxBlock(ctx) + "\n<scene>\n" + JSON.stringify(scene) + "\n</scene>\n<effects>\n" + JSON.stringify(effects) + "\n</effects>";
   return { system, user, schema:SCENE_SCHEMA, maxTokens:3000 };
 }
