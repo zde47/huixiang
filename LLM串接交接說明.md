@@ -73,8 +73,10 @@
 npm install
 # Claude
 ANTHROPIC_API_KEY=你的金鑰 node server.js
-# 本機模型（Ollama、LM Studio 等 OpenAI 相容服務）
-LLM_PROVIDER=openai LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:14b node server.js
+# 本機模型（免金鑰）：ollama、lmstudio、llamacpp，名號不填就用第一個已安裝的
+LLM_PROVIDER=ollama node server.js
+# 其他雲端：設哪一家的金鑰就自動選那一家
+GEMINI_API_KEY=你的金鑰 node server.js
 # 不連網的假說書人（測流程用）
 LLM_PROVIDER=mock node server.js
 ```
@@ -95,7 +97,7 @@ node server.groq.js
 
 本機版用 `node server.js` 開起來後，主神大廳會多一個「說書人之席」圖示，可以在遊戲裡直接換說書人、填名號（模型）、服務位址和金鑰，不用重開伺服器。
 
-- **選項：** 規則之書（關閉）、練習說書人（`mock`，不連網）、Groq、Claude（Anthropic）、相容服務（Ollama、LM Studio 等）。
+- **選項：** 規則之書（關閉）、練習說書人（`mock`，不連網）；雲端 Claude、OpenAI、Gemini、Groq、DeepSeek、OpenRouter、Mistral；本機 Ollama、LM Studio、llama.cpp、其他相容服務（apply36 起，見下方表格）。
 - **金鑰去哪裡：** 只透過同一台電腦的 `POST /api/teller/config` 交給 `server.js`，存在它的記憶體裡。不會回傳到頁面、不寫進存檔或 localStorage、不印在終端機。關掉程式就忘記；要長期用就寫進主資料夾的 `.env`（`server.js` 現在也會讀 `.env`）。
 - **誰能改：** 只接受本機連線（連線來源是本機、Host 是 localhost／127.0.0.1、若有 Origin 必須是同一個本機位址），而且只收 `application/json`，別的網頁沒辦法偷改。不想開放這個入口就設 `TELLER_CONFIG=off`。
 - **「讓他試說一句」：** 呼叫 `POST /api/teller/config/test`，用一句固定的話跑一次意圖判讀，只回成功或失敗。
@@ -108,7 +110,8 @@ node server.groq.js
 |---|---|---|
 | GET | `/api/teller/config` | 回傳目前的說書人、名號、位址、`hasKey`（有沒有金鑰）、`keyFrom`（`game`／`env`／`none`），不含金鑰本身 |
 | POST | `/api/teller/config` | `{provider, model, baseUrl, key?, clearKey?}`；格式不對回 `{ok:false, error}` |
-| POST | `/api/teller/config/test` | 試說一句，回 `{ok}` |
+| POST | `/api/teller/config/test` | 試說一句，回 `{ok, model}`；失敗回 `{ok:false, error}`，error 是 `nokey`／`key`／`model`／`nomodel`／`net`／`timeout`／`busy`／`format` 之一 |
+| POST | `/api/teller/config/models` | 列出該服務的模型名號，回 `{ok, models:[…]}` |
 
 `server.js` 現在直接支援 `LLM_PROVIDER=groq`（或只設 `GROQ_API_KEY`），用的是 OpenAI 相容格式；`llm/server.groq.js` 仍保留，它多了「主模型失敗改用備用模型」的功能。
 
@@ -169,3 +172,24 @@ claude.ai 上的公開頁面連不到外部 API，也不放任何金鑰。網頁
 - 刻意保留擲骰：賭骰攤、討價還價、觀察搜尋、守門試煉、有實際危險的行動。
 - 舊存檔：讀檔時把進行中的事件換成新規則。
 - 修改腳本：`dev/修改紀錄/apply29.py`（`python3 apply29.py index.html web/index.html`；`python3 apply29.py --llm server.js llm/server.groq.js`）、`apply30_tell.py`（兩個 html）、`apply30_web.py`（只有 web/index.html）。
+
+## 供應商一覽（apply36，2026-12-15）
+
+| 選項 id | 說書人 | 預設位址 | 預設名號 | 金鑰環境變數 |
+|---|---|---|---|---|
+| `anthropic` | Claude | （SDK） | `claude-opus-5-5` | `ANTHROPIC_API_KEY` 或 `ant auth login` |
+| `openai-api` | OpenAI | `https://api.openai.com/v1` | `gpt-6-luna` | `OPENAI_API_KEY` |
+| `gemini` | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3.8-flash` | `GEMINI_API_KEY`／`GOOGLE_API_KEY` |
+| `groq` | Groq | `https://api.groq.com/openai/v1` | `qwen/qwen3.8-27b` | `GROQ_API_KEY` |
+| `deepseek` | DeepSeek | `https://api.deepseek.com` | `deepseek-flash` | `DEEPSEEK_API_KEY` |
+| `openrouter` | OpenRouter | `https://openrouter.ai/api/v1` | `openrouter/auto` | `OPENROUTER_API_KEY` |
+| `mistral` | Mistral | `https://api.mistral.ai/v1` | `mistral-small-latest` | `MISTRAL_API_KEY` |
+| `ollama` | Ollama | `http://localhost:11434/v1` | 第一個已安裝的 | 不用 |
+| `lmstudio` | LM Studio | `http://localhost:1234/v1` | 第一個已載入的 | 不用 |
+| `llamacpp` | llama.cpp 伺服器 | `http://localhost:8080/v1` | 伺服器上的 | 不用 |
+| `openai` | 其他相容服務（vLLM 等） | 自填 | 第一個 | `LLM_API_KEY`（需要才填） |
+
+- 預設名號是 2026-12 查到的，各家會改名；試說回 `model` 時，按「列出可用的名號」挑一個即可。
+- 相容服務都送 `response_format`（OpenAI、Gemini、LM Studio 用 json_schema，其他用 json_object）；回 400／422 時自動不帶格式再試一次，回來的文字先去掉 `<think>` 段再解析。
+- 本機模型的伺服器等待上限 60 秒（`LLM_TIMEOUT_MS` 可改），`/api/teller/health` 會回 `slow:true`，前端等待放寬為三倍。
+- 這些雲端服務都沒有實際呼叫過，只用假伺服器測過；第一次接上時請先在席上按「讓他試說一句」。

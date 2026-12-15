@@ -36,10 +36,16 @@ node server.js
 
 如果 Claude Code 提示它自己的 `/login` 快到期或已到期，請先在 Claude Code 裡執行 `/login`，再做上面的步驟。
 
-**用本機模型（Ollama、LM Studio 等 OpenAI 相容服務）**
+**用裝在自己電腦上的模型（Ollama、LM Studio、llama.cpp，免金鑰）**
 
 ```bash
-LLM_PROVIDER=openai LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:14b node server.js
+LLM_PROVIDER=ollama node server.js      # 或 lmstudio、llamacpp；名號不填就用第一個已安裝的模型
+```
+
+**用其他雲端服務（OpenAI、Gemini、Groq、DeepSeek、OpenRouter、Mistral）**
+
+```bash
+GEMINI_API_KEY=你的金鑰 node server.js   # 換成哪一家的金鑰，就自動選那一家
 ```
 
 **不連任何模型，只想驗證整條管線**
@@ -56,11 +62,11 @@ LLM_PROVIDER=mock node server.js
 
 | 環境變數 | 預設 | 說明 |
 |---|---|---|
-| `LLM_PROVIDER` | 有 Claude 憑證時為 `anthropic`，有 `GROQ_API_KEY` 時為 `groq`，否則 `off` | `anthropic`／`groq`／`openai`／`mock`／`off` |
+| `LLM_PROVIDER` | 依找到的金鑰自動選（Claude 優先），都沒有就 `off` | `anthropic`／`openai-api`／`gemini`／`groq`／`deepseek`／`openrouter`／`mistral`／`ollama`／`lmstudio`／`llamacpp`／`openai`（其他相容服務）／`mock`／`off` |
 | `TELLER_CONFIG` | 開啟 | 設 `off` 會關掉遊戲內「說書人之席」的設定入口 |
 | `LLM_MODEL` | `claude-opus-5-5` | 想更快可改 `claude-haiku-5-5` |
 | `LLM_EFFORT` | `low` | Claude 的思考深度 |
-| `LLM_TIMEOUT_MS` | `20000` | 伺服器端單次呼叫上限；前端另有 12–15 秒的等待上限 |
+| `LLM_TIMEOUT_MS` | `20000` | 伺服器端單次呼叫上限；前端另有 12–15 秒的等待上限。本機模型改用 60000，前端等待也放寬為三倍 |
 | `LLM_FALLBACKS` | 開啟 | Claude 婉拒時改由伺服器自動換備用模型；設 `off` 關閉 |
 | `PORT`／`HOST` | `8787`／`127.0.0.1` | 對外開放前請自行加上 HTTPS 與流量限制 |
 | `LLM_LOG` | 關閉 | 設 `1` 會在終端機印出每次判讀與敘事結果，方便除錯 |
@@ -239,3 +245,14 @@ LLM_PROVIDER=mock node server.js
 - **小螢幕首屏**：高度 720 以下的手機，場景圖再矮一點、對白行高與留白縮小，375×667、360×640 每一幕剛出現時看得到整張第一張建議卡（商人那一幕買完東西後，對白多了購買結果，仍要往下捲一點）。
 - 判讀測試：`dev/測試工具/cardcheck.js` 新舊結果完全相同；另用 31 種說法跑過全部 44 個事件，只有治療類說法的結果改變。
 - 修改腳本：`dev/修改紀錄/apply35.py`（`python3 apply35.py index.html web/index.html`）。已套用過的檔案會自動跳過。不動說書人介面、不動存檔格式。
+
+## 說書人供應商擴充（apply36，2026-12-15）
+
+- 「說書人之席」分三組：不請說書人（規則之書、練習說書人）、雲端說書人（Claude、OpenAI、Google Gemini、Groq、DeepSeek、OpenRouter、Mistral）、裝在自己電腦上（Ollama、LM Studio、llama.cpp 伺服器、其他相容服務）。
+- 除了 Claude 用自己的 SDK，其他家都走 OpenAI 相容格式，同一段程式。某家不收 JSON 格式要求時，伺服器會自動不帶格式再試一次。
+- 本機模型免金鑰；名號留空就用第一個已安裝的模型；思考型模型的 `<think>` 段會先拿掉；等待上限放寬。
+- 新按鈕「列出可用的名號」（`POST /api/teller/config/models`，同樣只收本機連線）會向該服務問有哪些模型。
+- 試說失敗時會說出原因：沒有金鑰、金鑰不對、找不到名號、連不上（本機會提醒先打開 Ollama／LM Studio）、逾時、太忙。
+- 金鑰每家各存一把，只在伺服器記憶體或 `.env`，頁面拿不到。
+- 網頁版仍只有規則之書和「用我的 Claude 帳號說故事」，席上加一句：想請其他說書人請改用本機版。
+- 修改腳本：`dev/修改紀錄/apply36.py`（`python3 apply36.py index.html web/index.html`），`server.js` 直接修改。已套用過的檔案會自動跳過。不動存檔。

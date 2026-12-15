@@ -13,6 +13,10 @@
  *   LLM_PROVIDER=mock node server.js               → 不連網的假說書人（測試用）
  *   不設任何金鑰                                    → 只提供遊戲頁面，說書人關閉，全程規則引擎
  *   GROQ_API_KEY=... node server.js               → Groq（OpenAI 相容，預設 qwen/qwen3.8-27b）
+ *   OPENAI_API_KEY / GEMINI_API_KEY / DEEPSEEK_API_KEY / OPENROUTER_API_KEY / MISTRAL_API_KEY=... node server.js
+ *                                                  → 對應的雲端供應商（都走 OpenAI 相容格式）
+ *   LLM_PROVIDER=ollama | lmstudio | llamacpp node server.js
+ *                                                  → 裝在自己電腦上的模型，免金鑰；LLM_MODEL 留空就用第一個已安裝的模型
  *   以上都可以寫進同資料夾的 .env（一行一個，例如 GROQ_API_KEY=gsk_...），不要上傳
  *   本機版遊戲大廳的「說書人之席」也能臨時改說書人和金鑰：只接受本機連線，金鑰只放記憶體、不回傳不記錄；
  *   TELLER_CONFIG=off 可關掉這個入口
@@ -33,26 +37,52 @@ try {
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || "127.0.0.1";
 const GAME_FILE = path.join(__dirname, "index.html");
-/* 說書人設定：啟動時讀環境變數；本機版也能從遊戲裡的「說書人之席」改（只存在這支程式的記憶體，關掉就消失）。 */
-const PROVIDERS = ["off","mock","anthropic","openai","groq"];
-const DEFAULT_MODEL = { anthropic:"claude-opus-5-5", groq:"qwen/qwen3.8-27b", openai:"", mock:"", off:"" };
-const DEFAULT_BASE = { groq:"https://api.groq.com/openai/v1", openai:"http://localhost:11434/v1" };
-let PROVIDER = (process.env.LLM_PROVIDER ||
-  (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? "anthropic" :
-   process.env.GROQ_API_KEY ? "groq" : "off")).toLowerCase();
+/* 說書人設定：啟動時讀環境變數；本機版也能從遊戲裡的「說書人之席」改（只存在這支程式的記憶體，關掉就消失）。
+ * 供應商一覽：除了 anthropic 與 mock，其他都走 OpenAI 相容的 /chat/completions。
+ *   json：要求 JSON 的方式。schema＝json_schema、object＝json_object；被拒絕時會自動拿掉重送一次。
+ *   local：裝在自己電腦上，免金鑰，等待時間放寬；名號留空時自動用 /models 列出的第一個。 */
+const CATALOG = {
+  off:        { kind:"off" },
+  mock:       { kind:"mock" },
+  anthropic:  { kind:"anthropic", model:"claude-opus-5-5", keyEnv:["ANTHROPIC_API_KEY"], needKey:true },
+  "openai-api":{ kind:"compat", base:"https://api.openai.com/v1", model:"gpt-6-luna", keyEnv:["OPENAI_API_KEY"], needKey:true, json:"schema", effort:true, noTemp:true },
+  gemini:     { kind:"compat", base:"https://generativelanguage.googleapis.com/v1beta/openai", model:"gemini-3.8-flash", keyEnv:["GEMINI_API_KEY","GOOGLE_API_KEY"], needKey:true, json:"schema", effort:true },
+  groq:       { kind:"compat", base:"https://api.groq.com/openai/v1", model:"qwen/qwen3.8-27b", keyEnv:["GROQ_API_KEY"], needKey:true, json:"object" },
+  deepseek:   { kind:"compat", base:"https://api.deepseek.com", model:"deepseek-flash", keyEnv:["DEEPSEEK_API_KEY"], needKey:true, json:"object" },
+  openrouter: { kind:"compat", base:"https://openrouter.ai/api/v1", model:"openrouter/auto", keyEnv:["OPENROUTER_API_KEY"], needKey:true, json:"object" },
+  mistral:    { kind:"compat", base:"https://api.mistral.ai/v1", model:"mistral-small-latest", keyEnv:["MISTRAL_API_KEY"], needKey:true, json:"object" },
+  ollama:     { kind:"compat", base:"http://localhost:11434/v1", model:"", local:true, json:"object" },
+  lmstudio:   { kind:"compat", base:"http://localhost:1234/v1", model:"", local:true, json:"schema" },
+  llamacpp:   { kind:"compat", base:"http://localhost:8080/v1", model:"", local:true, json:"object" },
+  openai:     { kind:"compat", base:"http://localhost:11434/v1", model:"", json:"object" } /* 其他相容服務（vLLM、自架等）；舊設定 LLM_PROVIDER=openai 照舊可用 */
+};
+const PROVIDERS = Object.keys(CATALOG);
+const DEFAULT_MODEL = {}, DEFAULT_BASE = {};
+PROVIDERS.forEach(p => { DEFAULT_MODEL[p] = CATALOG[p].model || ""; if (CATALOG[p].base) DEFAULT_BASE[p] = CATALOG[p].base; });
+const ENV_ORDER = ["anthropic","groq","openai-api","gemini","deepseek","openrouter","mistral"];
+function envDetect(){
+  if (process.env.ANTHROPIC_AUTH_TOKEN) return "anthropic";
+  for (const p of ENV_ORDER){ if (CATALOG[p].keyEnv.some(k => process.env[k])) return p; }
+  return "off";
+}
+let PROVIDER = (process.env.LLM_PROVIDER || envDetect()).toLowerCase();
 if (PROVIDERS.indexOf(PROVIDER) < 0) PROVIDER = "off";
 let MODEL = process.env.LLM_MODEL || DEFAULT_MODEL[PROVIDER] || "";
 let BASE_URL = (process.env.LLM_BASE_URL || (PROVIDER === "groq" ? process.env.GROQ_BASE_URL : "") || DEFAULT_BASE[PROVIDER] || "").replace(/\/$/, "");
-let RUNTIME_KEY = ""; /* 從遊戲內設定填入的金鑰：只在記憶體，永不回傳、永不寫進紀錄 */
+const RUNTIME_KEYS = {}; /* 從遊戲內設定填入的金鑰：每家各一把，只在記憶體，永不回傳、永不寫進紀錄 */
 const CONFIG_ON = process.env.TELLER_CONFIG !== "off";
-function envKey(){
-  if (PROVIDER === "groq") return process.env.GROQ_API_KEY || process.env.LLM_API_KEY || "";
-  if (PROVIDER === "anthropic") return process.env.ANTHROPIC_API_KEY || "";
-  return process.env.LLM_API_KEY || "";
+function envKey(p){
+  p = p || PROVIDER;
+  const c = CATALOG[p] || {};
+  for (const k of (c.keyEnv || [])){ if (process.env[k]) return process.env[k]; }
+  if (c.kind === "compat") return process.env.LLM_API_KEY || "";
+  return "";
 }
-function activeKey(){ return RUNTIME_KEY || envKey(); }
+function activeKey(p){ p = p || PROVIDER; return RUNTIME_KEYS[p] || envKey(p); }
+function isLocal(p){ return !!(CATALOG[p || PROVIDER] || {}).local; }
 const EFFORT = process.env.LLM_EFFORT || "low";
 const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS || 20000);
+const LOCAL_TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS || 60000); /* 自己電腦上的模型通常比較慢 */
 const MOCK_BAD = process.env.MOCK_BAD === "1"; /* 測試用：讓假說書人故意說錯，驗證事後檢查 */
 
 /* ---------------- 共用常數（與前端同步） ---------------- */
@@ -229,7 +259,7 @@ let anthropic = null;
 function getAnthropic(){
   if (!anthropic){
     const Anthropic = require("@anthropic-ai/sdk").default;
-    anthropic = new Anthropic(Object.assign({ timeout:TIMEOUT_MS, maxRetries:1 }, RUNTIME_KEY ? { apiKey:RUNTIME_KEY } : {}));
+    anthropic = new Anthropic(Object.assign({ timeout:TIMEOUT_MS, maxRetries:1 }, RUNTIME_KEYS.anthropic ? { apiKey:RUNTIME_KEYS.anthropic } : {}));
   }
   return anthropic;
 }
@@ -252,24 +282,69 @@ async function callAnthropic(job){
   const text = resp.content.filter(b => b.type === "text").map(b => b.text).join("");
   return parseJsonLoose(text);
 }
-async function callOpenAI(job){
-  const base = (BASE_URL || DEFAULT_BASE[PROVIDER] || "http://localhost:11434/v1").replace(/\/$/, "");
-  const key = activeKey();
+function errCode(code){ const e = new Error(code); e.code = code; return e; }
+function compatBase(){ return (BASE_URL || DEFAULT_BASE[PROVIDER] || "http://localhost:11434/v1").replace(/\/$/, ""); }
+async function httpJson(url, opt, ms){
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(base + "/chat/completions", {
-      method:"POST", signal:ctl.signal,
-      headers: Object.assign({ "content-type":"application/json" },
-        key ? { authorization:"Bearer " + key } : {}),
-      body: JSON.stringify({ model: MODEL, temperature: 0.6,
-        response_format: { type:"json_object" },
-        messages: [{ role:"system", content: job.system }, { role:"user", content: job.user }] })
-    });
-    if (!r.ok) throw new Error("http " + r.status);
-    const j = await r.json();
-    return parseJsonLoose(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
+    let r;
+    try { r = await fetch(url, Object.assign({ signal:ctl.signal }, opt)); }
+    catch (e){ throw errCode(ctl.signal.aborted ? "timeout" : "net"); }
+    let j = null;
+    try { j = await r.json(); } catch (e){ j = null; }
+    return { status:r.status, ok:r.ok, j };
   } finally { clearTimeout(timer); }
+}
+function statusCode(st){
+  if (st === 401 || st === 403) return "key";
+  if (st === 404) return "model";
+  if (st === 429) return "busy";
+  return "http";
+}
+/* 本機模型沒填名號時，問一次 /models 拿第一個，記下來 */
+const autoModel = {};
+async function listCompatModels(base, key, ms){
+  const r = await httpJson(base + "/models", { headers: key ? { authorization:"Bearer " + key } : {} }, ms || 8000);
+  if (!r.ok) throw errCode(statusCode(r.status));
+  const arr = (r.j && (r.j.data || r.j.models)) || [];
+  return arr.map(m => String((m && (m.id || m.name)) || "").replace(/^models\//, "")).filter(x => x && x.length <= 120 && !/[\s"'<>]/.test(x)).slice(0, 300);
+}
+async function compatModel(){
+  if (MODEL) return MODEL;
+  const base = compatBase();
+  if (!isLocal() && PROVIDER !== "openai") throw errCode("model");
+  if (autoModel[base]) return autoModel[base];
+  const ids = await listCompatModels(base, activeKey(), 8000);
+  const pick = ids.find(x => !/embed|whisper|tts|rerank/i.test(x)) || ids[0];
+  if (!pick) throw errCode("nomodel");
+  autoModel[base] = pick;
+  return pick;
+}
+function stripThink(t){ return String(t || "").replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, ""); }
+async function callOpenAI(job){
+  const c = CATALOG[PROVIDER] || {};
+  const base = compatBase();
+  const key = activeKey();
+  const model = await compatModel();
+  const ms = isLocal() ? LOCAL_TIMEOUT_MS : TIMEOUT_MS;
+  const messages = [{ role:"system", content: job.system }, { role:"user", content: job.user }];
+  const full = { model, messages };
+  if (!c.noTemp) full.temperature = 0.6;
+  if (c.json === "schema") full.response_format = { type:"json_schema", json_schema:{ name:"teller", strict:false, schema: job.schema } };
+  else full.response_format = { type:"json_object" };
+  if (c.effort) full.reasoning_effort = "low";
+  const headers = Object.assign({ "content-type":"application/json" }, key ? { authorization:"Bearer " + key } : {});
+  if (PROVIDER === "openrouter") headers["x-title"] = "huixiang";
+  let r = await httpJson(base + "/chat/completions", { method:"POST", headers, body:JSON.stringify(full) }, ms);
+  /* 有的服務不收 JSON 格式要求、溫度或思考力度：拿掉這些再試一次，提示詞本身已經要求輸出 JSON */
+  if (r.status === 400 || r.status === 422){
+    r = await httpJson(base + "/chat/completions", { method:"POST", headers, body:JSON.stringify({ model, messages }) }, ms);
+  }
+  if (!r.ok) throw errCode(statusCode(r.status));
+  const msg = r.j && r.j.choices && r.j.choices[0] && r.j.choices[0].message;
+  if (!msg || !msg.content) throw errCode("format");
+  try { return parseJsonLoose(stripThink(msg.content)); } catch (e){ throw errCode("format"); }
 }
 /* 假說書人：不連網，供測試整條管線（含失敗與事後檢查） */
 async function callMock(job, kind, payload){
@@ -309,7 +384,7 @@ async function callMock(job, kind, payload){
 }
 async function runJob(kind, job, payload){
   if (PROVIDER === "anthropic") return callAnthropic(job);
-  if (PROVIDER === "openai" || PROVIDER === "groq") return callOpenAI(job);
+  if ((CATALOG[PROVIDER] || {}).kind === "compat") return callOpenAI(job);
   if (PROVIDER === "mock") return callMock(job, kind, payload);
   throw new Error("off");
 }
@@ -337,9 +412,21 @@ function localOnly(req){
   return true;
 }
 function configView(){
+  const catalog = {};
+  PROVIDERS.forEach(p => {
+    const c = CATALOG[p];
+    catalog[p] = { needKey:!!c.needKey, local:!!c.local, compat:c.kind === "compat", hasKey:!!activeKey(p),
+      keyFrom: RUNTIME_KEYS[p] ? "game" : (envKey(p) ? "env" : "none"), keyEnv:(c.keyEnv || [])[0] || (c.kind === "compat" ? "LLM_API_KEY" : "") };
+  });
   return { configurable:true, provider:PROVIDER, model:MODEL, baseUrl:BASE_URL,
-    hasKey: !!activeKey(), keyFrom: RUNTIME_KEY ? "game" : (envKey() ? "env" : "none"),
-    providers:PROVIDERS, defaults:{ model:DEFAULT_MODEL, baseUrl:DEFAULT_BASE } };
+    hasKey: !!activeKey(), keyFrom: RUNTIME_KEYS[PROVIDER] ? "game" : (envKey() ? "env" : "none"),
+    providers:PROVIDERS, catalog, defaults:{ model:DEFAULT_MODEL, baseUrl:DEFAULT_BASE } };
+}
+function checkBase(base){
+  if (!base) return true;
+  if (base.length > 300) return false;
+  let u; try { u = new URL(base); } catch (e){ return false; }
+  return /^https?:$/.test(u.protocol) && !u.username && !u.password;
 }
 function applyConfig(b){
   const prov = String(b.provider || "").toLowerCase();
@@ -347,23 +434,39 @@ function applyConfig(b){
   let model = typeof b.model === "string" ? b.model.trim() : "";
   if (model.length > 120 || /[\s"'<>]/.test(model)) return "model";
   let base = typeof b.baseUrl === "string" ? b.baseUrl.trim().replace(/\/$/, "") : "";
-  if (base){
-    if (base.length > 300) return "baseUrl";
-    let u; try { u = new URL(base); } catch (e){ return "baseUrl"; }
-    if (!/^https?:$/.test(u.protocol) || u.username || u.password) return "baseUrl";
-  }
+  if (!checkBase(base)) return "baseUrl";
   if (typeof b.key === "string" && b.key){
     const k = b.key.trim();
     if (k.length < 8 || k.length > 400 || /[\s"'<>]/.test(k)) return "key";
-    RUNTIME_KEY = k;
+    RUNTIME_KEYS[prov] = k;
   }
-  if (b.clearKey === true) RUNTIME_KEY = "";
-  if (prov !== PROVIDER) anthropic = null;
-  if (b.key || b.clearKey) anthropic = null;
+  if (b.clearKey === true) delete RUNTIME_KEYS[prov];
+  if (prov === "anthropic" && (prov !== PROVIDER || b.key || b.clearKey)) anthropic = null;
   PROVIDER = prov;
   MODEL = model || DEFAULT_MODEL[prov] || "";
   BASE_URL = base || DEFAULT_BASE[prov] || "";
   return null;
+}
+/* 列出某家供應商目前能用的名號：只在本機設定頁用，金鑰沿用已填的，不回傳 */
+async function listModels(b){
+  const prov = String(b.provider || "").toLowerCase();
+  const c = CATALOG[prov];
+  if (!c || c.kind === "off" || c.kind === "mock") return { ok:false, error:"provider" };
+  let base = typeof b.baseUrl === "string" ? b.baseUrl.trim().replace(/\/$/, "") : "";
+  if (!checkBase(base)) return { ok:false, error:"baseUrl" };
+  if (c.needKey && !activeKey(prov)) return { ok:false, error:"nokey" };
+  try {
+    if (c.kind === "anthropic"){
+      const Anthropic = require("@anthropic-ai/sdk").default;
+      const cli = new Anthropic(Object.assign({ timeout:10000, maxRetries:0 }, RUNTIME_KEYS.anthropic ? { apiKey:RUNTIME_KEYS.anthropic } : {}));
+      const page = await cli.models.list({ limit:100 });
+      return { ok:true, models:(page.data || []).map(m => m.id).filter(Boolean).slice(0, 300) };
+    }
+    const ids = await listCompatModels(base || c.base, activeKey(prov), c.local ? 8000 : 12000);
+    return { ok:true, models:ids };
+  } catch (e){
+    return { ok:false, error:(e && e.code) || (e && e.status === 401 ? "key" : "fail") };
+  }
 }
 function readBody(req){
   return new Promise((resolve, reject) => {
@@ -407,7 +510,7 @@ const server = http.createServer(async (req, res) => {
     });
     return;
   }
-  if (url.pathname === "/api/teller/config" || url.pathname === "/api/teller/config/test"){
+  if (url.pathname === "/api/teller/config" || url.pathname === "/api/teller/config/test" || url.pathname === "/api/teller/config/models"){
     if (!CONFIG_ON || !localOnly(req)) return send(res, 404, { ok:false });
     if (req.method === "GET" && url.pathname === "/api/teller/config") return send(res, 200, configView());
     if (req.method !== "POST" || !/^application\/json/.test(req.headers["content-type"] || "")) return send(res, 400, { ok:false });
@@ -418,14 +521,19 @@ const server = http.createServer(async (req, res) => {
       if (err) return send(res, 200, Object.assign(configView(), { ok:false, error:err }));
       return send(res, 200, Object.assign(configView(), { ok:true }));
     }
+    if (url.pathname === "/api/teller/config/models") return send(res, 200, await listModels(body || {}));
     if (PROVIDER === "off") return send(res, 200, { ok:false, error:"off" });
+    if ((CATALOG[PROVIDER] || {}).needKey && !activeKey()) return send(res, 200, { ok:false, error:"nokey" });
     try {
       const out = await handleApi("intent", { text:"我仔細觀察四周的霧", ctx:{ phase:"explore", inventory:[], all_items:[], npcs:[] } });
-      return send(res, 200, { ok: !!(out && out.ok) , error: out && out.ok ? null : "bad" });
-    } catch (e){ return send(res, 200, { ok:false, error:"fail" }); }
+      return send(res, 200, { ok: !!(out && out.ok) , error: out && out.ok ? null : "bad", model: out && out.ok ? (MODEL || autoModel[compatBase()] || "") : undefined });
+    } catch (e){
+      const code = (e && e.code) || (e && (e.status === 401 || e.status === 403) ? "key" : e && e.status === 404 ? "model" : "fail");
+      return send(res, 200, { ok:false, error:code });
+    }
   }
   if (req.method === "GET" && url.pathname === "/api/teller/health"){
-    return send(res, 200, { ok: PROVIDER !== "off" });
+    return send(res, 200, { ok: PROVIDER !== "off", slow: isLocal() });
   }
   const m = url.pathname.match(/^\/api\/teller\/(intent|narrate|npc)$/);
   if (req.method === "POST" && m){
@@ -445,7 +553,7 @@ const server = http.createServer(async (req, res) => {
 });
 if (require.main === module){
   server.listen(PORT, HOST, () => {
-    console.log("回響大陸：http://" + HOST + ":" + PORT + "/  說書人：" + (PROVIDER === "off" ? "關閉（規則引擎）" : PROVIDER + (MODEL ? " / " + MODEL : "")));
+    console.log("回響大陸：http://" + HOST + ":" + PORT + "/  說書人：" + (PROVIDER === "off" ? "關閉（規則引擎）" : PROVIDER + (MODEL ? " / " + MODEL : (isLocal() ? " / 自動選第一個已安裝的模型" : ""))));
   });
 }
-module.exports = { validateIntent, checkStory, intentPrompt, narratePrompt, npcPrompt, server };
+module.exports = { validateIntent, checkStory, intentPrompt, narratePrompt, npcPrompt, server, CATALOG };

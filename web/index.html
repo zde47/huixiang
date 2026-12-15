@@ -10805,7 +10805,7 @@ function codexEraList(){
 (function(){
   function seatHtml(){
     var on = WebTeller.wanted();
-    return "<p class='sys-note'>說書人替你把擲骰的結果說成故事。成敗、數值和獎勵永遠由規則之書決定，說書人只負責把話說好。</p>" +
+    return "<p class='sys-note'>說書人替你把擲骰的結果說成故事。成敗、數值和獎勵永遠由規則之書決定，說書人只負責把話說好。</p><p class='sys-note'>想請其他說書人，例如 Gemini、DeepSeek，或裝在自己電腦上的 Ollama、LM Studio，請改用本機版。</p>" +
       "<div class='skill-form tc-form'>" +
       "<div class='tc-choice' role='radiogroup' aria-label='由誰來說'>" +
       "<button type='button' class='btn" + (on ? " ghost" : "") + "' id='tw-off' role='radio' aria-checked='" + !on + "'>規則之書（預設）</button>" +
