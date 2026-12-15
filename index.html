@@ -11559,7 +11559,20 @@ var NovelDesk = (function(){
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ fallbackCopy(t); done(); });
       else { fallbackCopy(t); done(); }
     });
+    /* 擴充（三十七）· 存檔可以換成別的做法（網頁版用頁面的存檔能力），拿不到就收起按鈕 */
+    var sv = document.getElementById("nv-save");
+    if (sv && NovelDesk.canSave === false) sv.hidden = true;
     on("nv-save", function(){
+      var fname = (n.title.replace(/[\\/:*?"<>|]/g, "") || "回響大陸") + ".txt";
+      if (typeof NovelDesk.saveFile === "function"){
+        NovelDesk.saveFile(fname, plainText(n)).then(function(){ st("已經存成文字檔。"); }, function(e){
+          var c = e && e.code;
+          st(c === "declined" ? "沒有存檔。想留下來，可以再按一次或改用「複製全文」。"
+            : c === "rate_limited" ? "存檔的確認還開著，稍等一下再試。"
+            : "這裡沒辦法存檔，請改用「複製全文」。");
+        });
+        return;
+      }
       try {
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([plainText(n)], { type:"text/plain;charset=utf-8" }));

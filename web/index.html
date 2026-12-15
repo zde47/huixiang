@@ -11797,7 +11797,20 @@ var NovelDesk = (function(){
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ fallbackCopy(t); done(); });
       else { fallbackCopy(t); done(); }
     });
+    /* 擴充（三十七）· 存檔可以換成別的做法（網頁版用頁面的存檔能力），拿不到就收起按鈕 */
+    var sv = document.getElementById("nv-save");
+    if (sv && NovelDesk.canSave === false) sv.hidden = true;
     on("nv-save", function(){
+      var fname = (n.title.replace(/[\\/:*?"<>|]/g, "") || "回響大陸") + ".txt";
+      if (typeof NovelDesk.saveFile === "function"){
+        NovelDesk.saveFile(fname, plainText(n)).then(function(){ st("已經存成文字檔。"); }, function(e){
+          var c = e && e.code;
+          st(c === "declined" ? "沒有存檔。想留下來，可以再按一次或改用「複製全文」。"
+            : c === "rate_limited" ? "存檔的確認還開著，稍等一下再試。"
+            : "這裡沒辦法存檔，請改用「複製全文」。");
+        });
+        return;
+      }
       try {
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([plainText(n)], { type:"text/plain;charset=utf-8" }));
@@ -11860,6 +11873,19 @@ var NovelDesk = (function(){
 /* 網頁版：說書人用玩家自己的 Claude 帳號寫；先說清楚再請他入席 */
 NovelDesk.FAIL.net = "說書人沒有回應，可以再試一次。";
 NovelDesk.FAIL.off = NovelDesk.FAIL.not_granted + "想改變心意，再按一次「用我的 Claude 帳號請他寫」。";
+/* 擴充（三十七）· 網頁版存小說：用頁面的存檔能力；拿不到（例如沒登入的訪客）就不顯示存檔按鈕 */
+NovelDesk.canSave = false;
+(function(){
+  try {
+    if (!window.claude || typeof window.claude.use !== "function") return;
+    window.claude.use("downloads").then(function(d){
+      if (!d || typeof d.save !== "function") return;
+      NovelDesk.canSave = true;
+      NovelDesk.saveFile = function(filename, text){ return d.save({ filename:filename, data:text }); };
+      var sv = document.getElementById("nv-save"); if (sv) sv.hidden = false;
+    }, function(){});
+  } catch (e){}
+})();
 NovelDesk.gate = function(go){
   if (WebTeller.available()) return go();
   NovelDesk.modal("<p class='sys-note'>說書人會用<b>你自己</b>的 Claude 帳號和額度，照這一輪的紀錄寫一篇短篇小說。第一次會跳出 Claude 的確認，按允許才會開始；寫一篇小說要等一會兒。</p>" +
