@@ -21,6 +21,7 @@ function boot(){
       if (mobile){ Object.defineProperty(w,'innerWidth',{value:390,configurable:true}); Object.defineProperty(w,'innerHeight',{value:844,configurable:true}); }
       if (storePath && fs.existsSync(storePath)){ const st = JSON.parse(fs.readFileSync(storePath,'utf8')); for (const k in st) w.localStorage.setItem(k, st[k]); }
       w.fetch = (u,o)=>global.fetch(new URL(String(u), w.location.href), o); w.AbortController = global.AbortController;
+      if (process.env.FAKE_CLAUDE) w.eval(fs.readFileSync(process.env.FAKE_CLAUDE,'utf8'));
     }});
 }
 boot();
