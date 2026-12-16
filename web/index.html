@@ -4185,7 +4185,7 @@ function authReportHtml(v, t, trades){
     (v.hits.length ? "（強度詞：" + v.hits.join("、") + "）" : "") + (v.over ? "，超出上限，權柄被削弱。" : "，在上限之內。"));
   v.seals.forEach(function(n){ rows.push("② 特殊能力：" + n); });
   rows.push("③ 對照技能庫：專精技能 +3（3 次、冷卻 2 幕）；任意判定 +2。這份權柄 " +
-    (v.attr === "all" ? "任意" : ATTR_NAME[v.attr]) + "判定 +" + sk.bonus + "，" + sk.uses + " 次，冷卻 " + sk.cooldown + " 幕。");
+    (v.attr === "all" && !(v.attrs && v.attrs.length) ? "任意" : skillAttrName(v)) + "判定 +" + sk.bonus + "，" + sk.uses + " 次，冷卻 " + sk.cooldown + " 幕。");
   rows.push("④ 三種難度試擲（以" + who + "修正 " + fmtSigned(mod) + " 估算）：" +
     [["日常", 10], ["險境", 13], ["守護者", 16]].map(function(x){
       return x[0] + "（難度 " + x[1] + "）" + authRate(x[1], mod, 0) + "% → " + authRate(x[1], mod, sk.bonus) + "%";
@@ -4209,7 +4209,8 @@ function authReportHtml(v, t, trades){
     "<div class='auth-trades'>" + tradeBtns + "</div>" +
     "<div style='margin-top:12px;display:flex;gap:8px;flex-wrap:wrap'>" +
     "<button type='button' class='btn sys-btn' data-sys='auth-accept'>接受這份權柄</button>" +
-    "<button type='button' class='btn ghost sys-btn' data-sys='auth-back'>改寫願望</button></div></div>";
+    "<button type='button' class='btn ghost sys-btn' data-sys='auth-back'>改寫願望</button>" +
+    "<button type='button' class='btn ghost sys-btn' data-sys='auth-cancel'>取消</button></div></div>";
 }
 function openAuthority(){
   var m = loadMeta(), t = activeTraveler(m);
@@ -5338,7 +5339,7 @@ function resolveAction(cfg){
         think:"就差一點。答案的輪廓浮出來了，只差最後一塊拼圖。",
         flee:"就差一點。出口就在眼前，霧卻先一步合攏——你記住了它合攏的節奏。"
       };
-      resText = (nmMap[cfg.intent] || "就差一點。霧在最後一刻偏了方向，你伸手抓了個空——但它偏的方向，你看懂了。") + resText;
+      resText = (typeof nearMissLine === "function" ? nearMissLine(cfg) : (nmMap[cfg.intent] || nmMap.think)) + resText;
     }
     if (cfg._payNote) resText += cfg._payNote;
     if (cfg.extraIntents && cfg.extraIntents.length)
@@ -7369,20 +7370,23 @@ function renderSkillVerdict(v){
   v.seals.forEach(function(n){ rows += '<div class="vc-row">封印：' + esc(n) + "</div>"; });
   if (v.effect) rows += '<div class="vc-row">特色保留：' + esc(v.effect.label) + "——" +
     (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。</div>";
-  rows += '<div class="vc-row">賦予權柄：<b>〈' + esc(v.name) + "〉</b>" + (v.attr === "all" ? "任意判定" : ATTR_NAME[v.attr] + "判定") +
+  rows += '<div class="vc-row">賦予權柄：<b>〈' + esc(v.name) + "〉</b>" + (v.attr === "all" && !(v.attrs && v.attrs.length) ? "任意判定" : skillAttrName(v) + "判定") +
     " <b>+" + v.bonus + "</b> · 共 " + v.uses + " 次 · 冷卻 " + v.cooldown + " 幕" +
     (v.debuff ? " · " + esc(v.debuff) : "") + (v.unlock ? " · " + esc(v.unlock) : "") + "</div>";
   area.innerHTML = '<div class="verdict-card"><span class="vc-k">主 神 裁 定</span>' +
     '<div class="vc-name">〈' + esc(v.name) + "〉</div>" + rows +
     '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
     '<button type="button" class="btn" id="skill-accept">接受這份權柄</button>' +
-    '<button type="button" class="btn ghost" id="skill-reedit">改寫願望</button></div></div>';
+    '<button type="button" class="btn ghost" id="skill-reedit">改寫願望</button>' +
+    '<button type="button" class="btn ghost" id="skill-cancel">取消</button></div></div>';
   $("skill-accept").addEventListener("click", function(){
     learnSkill({ id:"custom-" + Date.now(), name:v.name, icon:"✦", attr:v.attr, bonus:v.bonus,
       uses:v.uses, maxUses:v.uses, cooldown:v.cooldown, cdUntil:0,
       desc:v.desc, debuff:v.debuff, effect:v.effect || null, attrs:v.attrs || null, custom:true, verdict:{ requested:v.requested, maxBonus:v.maxBonus, seals:v.seals } });
   });
-  $("skill-reedit").addEventListener("click", function(){ S._skillVerdict = null; presentSkillLearn(); });
+  $("skill-reedit").addEventListener("click", function(){ S._skillVerdict = null; presentSkillLearn();
+    var n44 = $("skill-name"), d44 = $("skill-desc"); if (n44) n44.value = v.originalName || v.name || ""; if (d44) d44.value = v.desc || ""; });
+  $("skill-cancel").addEventListener("click", function(){ S._skillVerdict = null; presentSkillLearn(); });
 }
 function learnSkill(sk){
   if (!S.skills) S.skills = [];
@@ -8541,6 +8545,10 @@ else if (e.k === "me") lastMe = e;
 else if (e.k === "npc") lastNpc = e;
 });
 function idx(e){ return e ? tail.indexOf(e) : -1; }
+/* 一回合＝上一段結果之後到這一段結果；更早的輸入與骰子屬於上一回合（擴充四十四） */
+if (lastRes){ var prevRes = -1; for (var pr = idx(lastRes) - 1; pr >= 0; pr--){ if (tail[pr].k === "res"){ prevRes = pr; break; } }
+  if (lastMe && idx(lastMe) < prevRes) lastMe = null;
+  if (lastRoll && idx(lastRoll) < prevRes) lastRoll = null; }
 /* 直接回應玩家輸入的 sys/npc（結算後打字、NPC 聽不懂、升級/重擲時打字）
    必須顯示，不能被上一段結果或事件描述蓋掉，否則送出後看起來像沒反應。 */
 var direct = null;
@@ -10823,6 +10831,7 @@ function tradeGuardian(kind, compId){
   S.guardianFails = 0;
   codexUnlock("guardians", R.id);
   deltas.push({ t:"歸還碎片 +1（" + S.shards + "/3）", up:true });
+  pushStory("me", kind === "gold" ? "以物換門：交出 " + GUARDIAN_TRADE_GOLD + " 枚金幣" : "讓" + ((COMPANIONS[compId] || {}).name || "同伴") + "留下來替你守門");
   pushStory("res", text, { deltas:deltas });
   S.log.push({ turn:S.turnsUsed, type:"guardian-trade", how:kind, companion:compId || null, region:R.id, regionName:R.name, guardian:R.guardian, shards:S.shards });
   S._travelFrom = { regionId:R.id, guardian:R.guardian, kind:"shard" };
@@ -11042,7 +11051,7 @@ function computeIdentity(type){
     var tag = document.querySelector("#statusbar .regiontag");
     if (!tag) return;
     var bits = [];
-    if (S.party.length) bits.push('<span class="partytag">同行 <b>' + esc(partyNames().join("、")) + "</b></span>");
+    if (S.party.length){ var pn44 = partyNames(); bits.push('<span class="partytag" title="同行：' + esc(pn44.join("、")) + '">同行 <b class="pt-full">' + esc(pn44.join("、")) + '</b><b class="pt-short">' + esc(pn44.length > 1 ? pn44[0] + "等 " + pn44.length + " 人" : pn44[0]) + "</b></span>"); }
     if (S.notoriety >= 2) bits.push('<span class="partytag">名聲 <b>' + S.notoriety + "</b></span>");
     if (bits.length) tag.insertAdjacentHTML("afterend", bits.join(""));
   };
@@ -11969,7 +11978,7 @@ function endSummaryWrap(html){
     var scene = document.getElementById("stage-scene"), dock = document.getElementById("bubble-dock");
     if (!scene || !dock) return;
     var b = scene.querySelector(".bubble");
-    if (b && mq.matches){ dock.innerHTML = ""; dock.appendChild(b); dock.hidden = false; }
+    if (b && (mq.matches || String(b.textContent || "").length > 40)){ dock.innerHTML = ""; dock.appendChild(b); dock.hidden = false; }
   }
   function put(){
     document.head.appendChild(st);
@@ -13142,7 +13151,8 @@ var Coherence = (function(){
       h += DEL === sk.id
         ? "<div class='auth-del'><button type='button' class='btn ghost sys-btn' data-sys='auth-delok' data-arg='" + esc(sk.id) + "'>確定抹去〈" + esc(sk.name) + "〉</button>" +
           "<button type='button' class='btn ghost sys-btn' data-sys='auth-delno'>留著</button></div>"
-        : "<div class='auth-del'><button type='button' class='btn ghost sys-btn' data-sys='auth-del' data-arg='" + esc(sk.id) + "'>從技能庫抹去</button></div>";
+        : "<div class='auth-del'><button type='button' class='btn ghost sys-btn' data-sys='auth-edit' data-arg='" + esc(sk.id) + "'>改寫</button>" +
+          "<button type='button' class='btn ghost sys-btn' data-sys='auth-del' data-arg='" + esc(sk.id) + "'>從技能庫抹去</button></div>";
     }
     return h + "</div>";
   }
@@ -13161,7 +13171,7 @@ var Coherence = (function(){
       "目前旅人 <b>" + esc(t.name) + "</b> Lv." + (t.level || 1) + "，還能挑 <b>" + pts + "</b> 份。");
     h += "<div class='sys-row'><span class='sys-shop-main'><b>帶在身上的權柄</b><br /><small>" +
       (owned.length ? owned.map(function(sk){
-        return esc((sk.icon || "✦") + " " + sk.name) + "（" + attrTxt(sk.attr) + " +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + "）" +
+        return esc((sk.icon || "✦") + " " + sk.name) + "（" + (sk.attrs && sk.attrs.length ? skillAttrName(sk) : attrTxt(sk.attr)) + " +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + "）" +
           " <button type='button' class='btn ghost sys-btn auth-unpick' data-sys='auth-unpick' data-arg='" + esc(sk.id) + "'>放回技能庫</button>";
       }).join("<br />") : "還沒有。") + "</small></span></div>";
     if (!pts && owned.length >= Math.floor((t.level || 1) / 2)){
@@ -13173,6 +13183,7 @@ var Coherence = (function(){
     h += "<p class='sys-note'><b>技能庫</b>：" + (pts ? "挑一份帶在身上。" : "現在沒有空位，先放回一份才能挑。") + "</p><div class='lvl-grid'>" +
       base.map(function(sk){ return card(sk, pts, false); }).join("") + mine.map(function(sk){ return card(sk, pts, true); }).join("") + "</div>";
     var d = DRAFT || { name:"", desc:"" };
+    if (d.replaces){ var rp = L.filter(function(x){ return x.id === d.replaces; })[0]; if (rp) h += sysNote("正在改寫〈" + esc(rp.name) + "〉：重新交給主神裁定，接受後會取代技能庫裡原本那一份。"); }
     h += "<div class='skill-form'><b>自創權柄</b>" +
       "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='16' autocomplete='off' placeholder='例如：讀心術' value='" + esc(d.name) + "' />" +
       "<label for='auth-desc'>技能描述（寫清楚它能做什麼）</label><textarea id='auth-desc' maxlength='120' placeholder='例如：能讀取所有人的心思，隨時使用'>" + esc(d.desc) + "</textarea>" +
@@ -13203,6 +13214,13 @@ var Coherence = (function(){
       toast("〈" + s.name + "〉放回了技能庫。"); return;
     }
     if (act === "auth-del"){ DEL = arg; openAuthority(); return; }
+    if (act === "auth-cancel"){ AUTH_V = null; DRAFT = null; openAuthority(); return; }
+    if (act === "auth-edit"){
+      var ed = L.filter(function(x){ return x.id === arg; })[0];
+      if (ed && (t.skills || []).some(function(x){ return x.id === arg; })){ toast("先把〈" + ed.name + "〉放回技能庫，才能改寫。"); return; }
+      if (ed){ AUTH_V = null; DRAFT = { name:ed.name, desc:ed.desc || "", replaces:ed.id }; }
+      openAuthority(); return;
+    }
     if (act === "auth-delno"){ DEL = null; openAuthority(); return; }
     if (act === "auth-delok"){
       var g = L.filter(function(x){ return x.id === arg; })[0];
@@ -13215,18 +13233,19 @@ var Coherence = (function(){
     if (act === "auth-eval"){
       var name = stripTags(($("auth-name") || {}).value || "").trim();
       var desc = stripTags(($("auth-desc") || {}).value || "").trim();
-      DRAFT = { name:name, desc:desc };
+      DRAFT = { name:name, desc:desc, replaces:(DRAFT && DRAFT.replaces) || null };
       if (!name || !desc){ toast("先寫下技能名稱與描述，主神才能裁定。"); return; }
-      if (L.length >= LIB_MAX){ toast("技能庫已經放滿了，先抹去一份自創權柄。"); return; }
+      if (L.length >= LIB_MAX && !DRAFT.replaces){ toast("技能庫已經放滿了，先抹去一份自創權柄。"); return; }
       AUTH_V = { v:SkillEvaluator.evaluate(name, desc, t.level || 1), trades:[] };
       openAuthority(); return;
     }
     if (act === "auth-back"){
-      if (AUTH_V && AUTH_V.v) DRAFT = { name:AUTH_V.v.originalName || (DRAFT && DRAFT.name) || "", desc:AUTH_V.v.desc || (DRAFT && DRAFT.desc) || "" };
+      if (AUTH_V && AUTH_V.v) DRAFT = { name:AUTH_V.v.originalName || (DRAFT && DRAFT.name) || "", desc:AUTH_V.v.desc || (DRAFT && DRAFT.desc) || "", replaces:(DRAFT && DRAFT.replaces) || null };
       AUTH_V = null; openAuthority(); return;
     }
     if (act === "auth-accept" && AUTH_V){
       var v = AUTH_V.v, k = authApplyTrades(v, AUTH_V.trades);
+      if (DRAFT && DRAFT.replaces && !(t.skills || []).some(function(x){ return x.id === DRAFT.replaces; })) L = L.filter(function(x){ return x.id !== DRAFT.replaces; });
       L.push({ id:"custom-" + Date.now(), name:v.name, icon:"✦", attr:v.attr, bonus:k.bonus,
         uses:k.uses, maxUses:k.uses, cooldown:k.cooldown, cdUntil:0, desc:v.desc, debuff:k.debuff,
         effect:v.effect || null, attrs:v.attrs || null, custom:true, verdict:{ requested:v.requested, maxBonus:v.maxBonus, seals:v.seals, trades:AUTH_V.trades.slice() } });
@@ -13298,7 +13317,7 @@ var ActorArt = (function(){
     return m ? (REV[m[1]] || "scene") : "scene";
   }
   function isFigure(key){ return !!DEPICTS[key] || /^(char|npc)\./.test(key); }
-  function neutral(regionId){ return artImg(ART.bg(regionId || "forest")); }
+  function neutral(regionId){ return '<span class="fig-none" aria-hidden="true"><svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><path d="M50 8c-11 0-19 9-19 21 0 8 4 15 10 18-15 5-27 17-31 34L4 120h92l-6-39c-4-17-16-29-31-34 6-3 10-10 10-18 0-12-8-21-19-21z" fill="#0b130e" stroke="rgba(217,180,92,.35)" stroke-width="1.2"/></svg></span>'; }
   /* 依身分給出應放的圖；回傳 null 表示原本的圖可以留著 */
   function fix(identity, key, regionId, npcId){
     var want = null;
@@ -14556,6 +14575,7 @@ function aftermathOnce(text, add){
     var ok = outcome === "success" || outcome === "crit";
     var away = /^disengage|cold-farewell/.test(cfg.verdictRoute || "") || cfg.intent === "flee" || cfg.intent === "leave";
     var pool = away ? AFTER.away : (ok ? AFTER.ok : AFTER.fail);
+    if (typeof afterLine === "function") return afterLine(away ? "away" : (ok ? "ok" : "fail"));
     S._afterN = (S._afterN || 0) + 1;
     return pool[S._afterN % pool.length];
   }
@@ -15264,6 +15284,202 @@ var Creature = (function(){
     "#free-send:disabled{ opacity:.5; }"
   ].join("\n");
   document.head.appendChild(css);
+})();
+
+/* ============================================================
+   擴充（四十四）：依 12/16 複測回報補修剩下的項目（從成因修）
+   一、結果區只顯示「這一回合」的輸入與骰子：以上一段結果為界，不跨回合抓舊的輸入。
+      以物換門／讓同伴留下也記成你這一回合做的事。
+   二、狀態列的同行者：寬度不夠時改用短寫（「洛恩」「洛恩等 2 人」），不靠裁切。
+   三、同一類句子不連著重複：失敗的「就差一點」與結果補句由同一個挑句器挑，
+      會避開最近用過的句子，也會看對象是人、野獸還是機關。
+   四、對同伴說的請求（「請洛恩……」）在守護者面前也算數，走同伴那條路，吃同伴加成。
+   五、自創權柄：裁定與技能庫照實寫出兩種屬性；自己寫的生命代價會換威力；
+      裁定可以取消，技能庫裡的自創權柄可以改寫。
+   六、舞台：沒有專屬人像的對象改用剪影，不再把區域風景裁一塊當人像；
+      人像不再套第二層框；長台詞移到舞台下方，不在泡泡裡捲動。
+   七、版面：四張行動卡排成兩排兩張；短標不留孤字；手機輸入列固定在下方。
+   ============================================================ */
+
+/* ---------- 三、挑句器：避開最近用過的句子 ---------- */
+var LinePick = (function(){
+  function mem(){
+    if (!S) return { recent:[] };
+    if (!S._lp || !S._lp.recent) S._lp = { recent:[] };
+    return S._lp;
+  }
+  function pick(pool){
+    pool = (pool || []).filter(Boolean);
+    if (!pool.length) return "";
+    var m = mem(), start = ((S && S.turnsUsed) || 0) % pool.length;
+    for (var i = 0; i < pool.length; i++){
+      var line = pool[(start + i) % pool.length];
+      if (m.recent.indexOf(line) < 0){ remember(line); return line; }
+    }
+    /* 全都用過：挑最久以前用的那一句 */
+    var best = pool[0], at = Infinity;
+    pool.forEach(function(l){ var k = m.recent.indexOf(l); if (k < at){ at = k; best = l; } });
+    remember(best);
+    return best;
+  }
+  function remember(line){
+    var m = mem();
+    m.recent = m.recent.filter(function(x){ return x !== line; });
+    m.recent.push(line);
+    if (m.recent.length > 24) m.recent = m.recent.slice(-24);
+  }
+  return { pick:pick, remember:remember };
+})();
+
+/* 這一幕的對象是哪一類：人、野獸、機關石像、地方或東西 */
+function sceneTargetKind(cfg){
+  try {
+    if (cfg && cfg.special === "guardian") return "guardian";
+    if (!S || !S.current || !S.current.skel) return "place";
+    var sk = S.current.skel, a = EVENT_ACTOR[sk.id] || "monster";
+    if (S.current.npcId || a === "npc" || a === "stall" || a === "traveler" || (typeof HUMAN_FOE !== "undefined" && HUMAN_FOE[sk.id])) return "person";
+    if (a === "monster"){
+      var id = typeof ActorArt === "object" ? ActorArt.identityOf(sk.id, sk.actorLabel || "") : "beast";
+      var R = regionNow();
+      if (/^(person|lone|group|vendor|npc:|comp:)/.test(id)) return "person";
+      if (sk.id === "ambush" && /傀儡|魔像|機關|石像/.test(R.creature || "")) return "machine";
+      return "beast";
+    }
+    if (a === "trap" || a === "runes" || a === "altar") return "machine";
+    return "place";
+  } catch (e){ return "place"; }
+}
+
+var NEAR_MISS = {
+  attack:{ any:["就差一點。你的攻擊擦過要害，偏的那一下你看得很清楚。",
+                "就差一點。刃口碰到了，卻沒能吃進去；下一次你知道該壓低半寸。",
+                "就差一點。對方側身的時機比你預想的早，你把那個節奏記住了。"] },
+  search:{ any:["就差一點。關鍵的細節在指尖前滑走，你卻看清了它藏身的方向。",
+                "就差一點。你翻到了邊角，最要緊的那一塊還壓在底下。",
+                "就差一點。痕跡斷在半路，可你知道它是往哪邊去的。"] },
+  talk:{ person:["就差一點。話到嘴邊，對方的眼神鬆動了一瞬，下一句你知道該怎麼說了。",
+                 "就差一點。對方差點點頭，最後還是把話吞了回去。",
+                 "就差一點。你看見對方嘴角動了一下，那是快被說動的樣子。"],
+         beast:["就差一點。牠停下來歪著頭聽，像在分辨你的聲音，最後還是退回了原地。",
+                "就差一點。你放低聲音，牠的耳朵轉向你，喉嚨裡的低吼小了一點。",
+                "就差一點。牠沒有撲上來，只是死死盯著你，在等你下一步。"],
+         machine:["就差一點。話音落下，齒輪停了一拍，又照原來的節奏轉起來。",
+                  "就差一點。石面上的刻痕亮了一瞬，像聽見了，又暗了下去。"],
+         guardian:["就差一點。守護者的光晃了一下，像是聽進去了一半。",
+                    "就差一點。守護者沉默得比平常久，碎片的光微微一顫。"],
+         place:["就差一點。你的話落進霧裡，回聲比剛才近了一些。"] },
+  move:{ any:["就差一點。指尖擦過落點，身體卻記住了那個距離。",
+              "就差一點。腳下一滑，你及時抓住了邊緣，下一次會踩得更穩。"] },
+  think:{ any:["就差一點。答案的輪廓浮出來了，只差最後一塊。",
+               "就差一點。你想到一半，有一個環節還接不上。"] },
+  flee:{ any:["就差一點。出口就在眼前，霧卻先一步合攏，你記住了它合攏的節奏。",
+              "就差一點。你衝出幾步，又被逼了回來，退路的形狀卻看清了。"] },
+  any:{ any:["就差一點。霧在最後一刻偏了方向，你伸手抓了個空，但它偏的方向你看懂了。",
+             "就差一點。事情只差一步沒成，那一步在哪裡，你心裡有數。"] }
+};
+function nearMissLine(cfg){
+  var set = NEAR_MISS[cfg && cfg.intent] || NEAR_MISS.any;
+  var kind = sceneTargetKind(cfg);
+  var pool = set[kind] || set.any || (kind === "machine" ? set.place : null) || set.person || NEAR_MISS.any.any;
+  return LinePick.pick(pool);
+}
+
+/* 結果補句：依結果與對象挑，避開最近用過的 */
+var AFTER_LINES = {
+  ok:["你鬆了一口氣，手心還留著一點汗。", "四周安靜下來，只剩霧貼著地面慢慢流動。", "這件事算是過去了，你把它記在心裡。",
+      "你把呼吸放慢，等心跳跟上腳步。", "你拍掉袖口的灰，往前看了一眼。", "肩上那股緊繃鬆了下來。",
+      "霧往後退了一點，路比剛才清楚。", "你點點頭，把這一步走穩了。"],
+  fail:["你咬了咬牙，把剛才的狼狽吞了回去。", "你站在原地緩了一口氣，記下這次的教訓。", "你甩了甩發麻的手，沒讓自己停太久。",
+        "膝蓋還在發軟，你撐著站直了。", "你抹掉額上的汗，重新估量眼前的情況。", "這一下吃了虧，你把它記在帳上。",
+        "你把氣息壓穩，沒讓慌亂寫在臉上。", "疼歸疼，你還站得住。"],
+  away:["你沒有回頭。霧很快把剛才那一幕蓋住了。", "你把這件事留在身後，腳下沒有停。", "身後安靜下來，你也沒再多想。",
+        "你繞開了，腳步聲很快被霧吞掉。", "那一幕留在原地，你走你的路。"]
+};
+function afterLine(which){ return LinePick.pick(AFTER_LINES[which] || AFTER_LINES.ok); }
+
+/* ---------- 四、對同伴說的請求 ---------- */
+(function(){
+  if (typeof Understand !== "object") return;
+  var REQ = /(請|讓|幫|拜託|麻煩|叫|託|問問)/;
+  var up = Understand.prepare;
+  Understand.prepare = function(text, parse){
+    var out = up.apply(this, arguments);
+    try {
+      if (!S || !parse || parse.cheat || parse.modern || S.mode === "tavern") return out;
+      if (S.phase !== "guardian" && !(S.phase === "event" && !parse.intent)) return out;
+      var t = String(text || ""), p = S.party || [];
+      for (var i = 0; i < p.length; i++){
+        var C = COMPANIONS[p[i].id], at = C ? t.indexOf(C.name) : -1;
+        if (at < 0) continue;
+        var m = REQ.exec(t);
+        if (!m || IntentParser._negated(t, m.index)) continue;
+        parse.intent = "help";
+        parse.intents = [{ id:"help" }].concat((parse.intents || []).filter(function(x){ return x && x.id !== "help"; }));
+        parse.unknown = false; parse.question = false;
+        (parse._understood = parse._understood || []).push("companion-request");
+        break;
+      }
+    } catch (e){}
+    return out;
+  };
+})();
+
+/* ---------- 五、自創權柄：自己寫的生命代價換威力 ---------- */
+(function(){
+  var ev = SkillEvaluator.evaluate;
+  SkillEvaluator.evaluate = function(name, desc, level){
+    var v = ev.apply(this, arguments);
+    try {
+      var m = /HP -(\d+)（自訂代價）/.exec(v.debuff || "");
+      if (m && Number(m[1]) >= 3 && v.bonus < v.maxBonus){
+        v.bonus += 1;
+        v.debuff = "使用後 HP -" + m[1] + "（自訂代價，換威力 +1）";
+      }
+    } catch (e){}
+    return v;
+  };
+})();
+
+/* ---------- 二、六、七：樣式 ---------- */
+(function(){
+  var st = document.createElement("style");
+  st.id = "fix-44";
+  st.textContent = [
+    /* 同行者：寬的時候全名，窄的時候短寫；不靠裁切 */
+    "html body .statusbar .partytag .pt-short{ display:none; }",
+    "@media (max-width:1100px){",
+    "  html body .statusbar > span.partytag{ flex:0 0 auto !important; min-width:auto !important; overflow:visible !important; text-overflow:clip !important; }",
+    "  html body .statusbar .partytag .pt-full{ display:none; }",
+    "  html body .statusbar .partytag .pt-short{ display:inline; }",
+    "  html body .statusbar > span.bondtag, html body .statusbar > span.daytag{ flex:0 1 auto; min-width:0; }",
+    "}",
+    /* 舞台人像：圖本身有框，不再套第二層 */
+    "html body .stage .actor .fig{ border:0; outline:0; background:transparent; box-shadow:none; }",
+    "html body .stage .actor .fig::before{ content:none; }",
+    "html body .stage .actor .fig .art-img{ filter:drop-shadow(0 8px 14px rgba(0,0,0,.5)); }",
+    /* 沒有專屬人像：剪影 */
+    "html body .fig-none{ display:block; position:relative; aspect-ratio:5/6; width:100%; }",
+    "html body .fig-none svg{ position:absolute; left:12%; right:12%; bottom:0; width:76%; height:auto; opacity:.82; }",
+    "html body .fig-none::after{ content:\"\"; position:absolute; left:8%; right:8%; bottom:-4%; height:14%; border-radius:50%; background:radial-gradient(ellipse at center, rgba(0,0,0,.45), transparent 70%); }",
+    /* 泡泡不捲動；長台詞改在舞台下方 */
+    "html body .bubble{ scrollbar-width:none; }",
+    "html body .bubble::-webkit-scrollbar{ display:none; width:0; height:0; }",
+    "@media (min-width:641px){",
+    "  html body #bubble-dock:not([hidden]){ display:block; margin:8px 0 2px; }",
+    "  html body #bubble-dock .bubble{ position:relative; display:block; inset:auto; margin:0 0 0 auto; width:auto; max-width:none; max-height:none; overflow:visible; animation:none; }",
+    "  html body #bubble-dock .bubble::after{ right:calc(18% - 8px); top:-10px; bottom:auto; background:inherit; transform:rotate(-135deg); }",
+    "}",
+    /* 四張行動卡：兩排兩張 */
+    "html body #choices:has(> :nth-child(4):last-child){ grid-template-columns:repeat(2,minmax(0,1fr)); }",
+    /* 短標不留孤字 */
+    "html body .hall-icon .hi-sub, html body .hall-icon .hi-plain, html body .avatar-opt small, html body .avatar-opt b, html body .avatar-opt strong, html body .choice-btn > span{ text-wrap:balance; }",
+    /* 手機：輸入列固定在下方 */
+    "@media (max-width:640px){",
+    "  html body #action-area .inputrow.big{ position:sticky; bottom:0; z-index:6; margin:10px -8px 0; padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px)); background:var(--bar-bg,#0a120e); box-shadow:0 -6px 14px rgba(0,0,0,.35); }",
+    "}"
+  ].join("\n");
+  function put(){ document.head.appendChild(st); }
+  if (document.head) put(); else document.addEventListener("DOMContentLoaded", put);
 })();
 
 </script>
