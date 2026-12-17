@@ -105,3 +105,9 @@ jsdom 沒有版面計算，**排版、捲軸、手機寬度只能在真瀏覽器
 - 判定五層成因修（fix54.js＋apply54.py，兩份 html，版號 `v54`，保留找貓與 v53 文本）：意圖先分類（注入／問句／背包查詢／否定／善意動作在動作關鍵字前攔截，LLM parseOverride 同守衛）、守護者認結構（證據＋結論完整句、否定擴整句、堆疊不直過、同義許諾／歸來／信守、別區不加分）、未知／泛稱交談不映射說謊等有代價選項、冪等（proceedNext／以血換門／守護者交易／學技能／商店／stale 按鈕只結算一次）、道具全域加成計入各屬性上限不白吃。
 - 邊界測試常駐 `dev/測試工具/boundary54.js`（31 項，兩份 html 全過，含舊存檔刪新欄位讀檔）；三輪完整到結局 `dev/測試工具/full54.js`（root 點卡 seed42、web 打字 seed7、root 點卡 seed99，皆 return-memory 16 幕 3 碎片）。
 - 未驗證：真金鑰 BYOK、真手機版面／連點手感、找貓完整一輪、留下／迷失結局。先不推，等核准。
+
+## v55（2026-12-17 深夜，未推）
+- LLM P0+P1 成因修（fix55.js＋apply55.py，兩份 html＋server.js，版號 `v55`，保留找貓/v53/v54）：server CSP connect-src 加四家 API origin；換 provider 清金鑰欄；入座真測試（選定模型跑 intent+narrate 斷言，狀態分已設定未驗證／已驗證／已停用，驗證標記只存 sessionStorage）；失敗可見（lastError、missesByKind、退場 toast 一次）；主線驗證收緊（{} 拒絕、narrate 非字串拒絕、enum 正規化）；找貓容錯正規化＋格式重試一次＋錯誤類別；protectedTail 補代價句、ctx 帶 story revealed/price 與 must_keep；守護者 coreIdx 修復、問句短路；content normalize（array/reasoning/think 未閉合/trailing comma/雙 JSON 取第一個）；錯誤 body 分類；BYOK 逾時真取消（AbortSignal 串到 fetch）；provider 統一 json_schema（400 降級 json_object→plain）、max_tokens、reasoning_effort、Anthropic output_config；技能明示規則天平非說書人、找貓明示只判讀自由輸入。
+- 測試：`dev/測試工具/llm55.js` mock 偏差格式兩份各 15/15；`boundary55.js` 兩份各 31/31；`full55.js` 三輪無金鑰規則引擎（結果見回報）。
+- 注意：apply55 的 call 錨點須限定 BYOK 版（Promise.race），web 版 WebTeller 另有同名 call，勿用貪婪 regex 跨段匹配。
+- 未驗證：四家真金鑰、真手機、找貓完整一輪、留下／迷失結局。先不推，等核准；html 需網頁上傳覆蓋。

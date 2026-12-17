@@ -100,10 +100,44 @@ function clip(s, n){ s = String(s == null ? "" : s); return s.length > n ? s.sli
 function clean(s, n){ return clip(String(s == null ? "" : s).replace(/[<>]/g, "").replace(/\s+/g, " ").trim(), n); }
 function hasMeta(t){ return META_WORDS.some(w => t.indexOf(w) >= 0); }
 function parseJsonLoose(text){
-  const t = String(text || "").replace(/^```(?:json)?/i, "").replace(/```\s*$/, "").trim();
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a < 0 || b < a) throw new Error("no json");
-  return JSON.parse(t.slice(a, b + 1));
+  let t = String(text == null ? "" : text);
+  t = t.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  if (/<think>/i.test(t)) t = t.replace(/[\s\S]*<think>[\s\S]*?(?=\{)/i, ""); /* 未閉合 think：只取其後 JSON */
+  t = t.replace(/```(?:json)?/gi, "").trim();
+  const a = t.indexOf("{");
+  if (a < 0) throw new Error("no json");
+  let depth = 0, inStr = false, esc = false, end = -1;
+  for (let i = a; i < t.length; i++){
+    const ch = t[i];
+    if (inStr){ if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}"){ depth--; if (depth === 0){ end = i; break; } }
+  }
+  if (end < 0) throw new Error("no json");
+  let raw = t.slice(a, end + 1);
+  try { return JSON.parse(raw); } catch (e){}
+  raw = raw.replace(/,\s*([}\]])/g, "$1"); /* trailing comma */
+  return JSON.parse(raw);
+}
+function contentText55(msg){
+  if (!msg) return "";
+  let c = msg.content;
+  if (Array.isArray(c)) c = c.map(b => typeof b === "string" ? b : (b && (b.text || b.content)) || "").join("");
+  if (typeof c === "string" && c.trim()) return c;
+  const r = msg.reasoning_content || msg.reasoning || "";
+  if (Array.isArray(r)) return r.map(b => typeof b === "string" ? b : (b && (b.text || b.content)) || "").join("");
+  return typeof r === "string" ? r : "";
+}
+function classifyHttp55(st, j){
+  const msg = JSON.stringify((j && (j.error || j.message || j)) || "").toLowerCase();
+  if (/insufficient|quota|credit|billing|payment|balance/.test(msg)) return "busy";
+  if (/api[_ ]?key|unauthorized|authentication|permission|forbidden/.test(msg)) return "key";
+  if (/model.*(not found|does not exist|unknown|invalid)|no such model|unknown model/.test(msg)) return "model";
+  if (st === 401 || st === 403) return "key";
+  if (st === 404) return "model";
+  if (st === 429 || st === 402) return "busy";
+  return "http";
 }
 function ctxBlock(ctx){
   /* 只把前端給的結構化狀態原樣交給模型，這是「當前世界狀態」唯一來源 */
@@ -207,7 +241,8 @@ function narratePrompt(ctx, payload){
   const ruling = {
     outcome: payload.outcome, template: clip(payload.template, 700),
     gained: (payload.gained || []).slice(0, 5), lost: (payload.lost || []).slice(0, 5),
-    changes: (payload.changes || []).slice(0, 8)
+    changes: (payload.changes || []).slice(0, 8), must_keep: (payload.must_keep || []).slice(0, 3),
+    story: payload.ctx && payload.ctx.story ? payload.ctx.story : undefined
   };
   const user = ctxBlock(ctx) + "\n<ruling>\n" + JSON.stringify(ruling) + "\n</ruling>\n" + playerBlock(payload.input || "");
   return { system, user, schema:NARR_SCHEMA, maxTokens:3000 };
@@ -235,25 +270,36 @@ function npcPrompt(ctx, payload){
 
 /* ---------------- 事後檢查 ---------------- */
 function validateIntent(o, ctx){
-  if (!o || typeof o !== "object") throw new Error("bad intent");
-  const inv = (ctx.inventory || []).map(String);
-  const out = {
-    kind: KINDS.includes(o.kind) ? o.kind : "unclear",
-    intent: INTENT_IDS.includes(o.intent) ? o.intent : null,
-    attr: ATTRS.includes(o.attr) ? o.attr : null,
-    echo: ECHOS.includes(o.echo) ? o.echo : null,
-    items: Array.isArray(o.items) ? o.items.map(String).filter(n => inv.includes(n)).slice(0, 3) : [],
-    background: ["help","hinder","none"].includes(o.background) ? o.background : "none",
-    stance: ["accept","neutral","decline","dismiss","mock","hostile"].includes(o.stance) ? o.stance : "neutral",
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("bad intent");
+  const norm = v => typeof v === "string" ? v.trim().toLowerCase() : v;
+  const KIND_ALIAS = { "行動":"action", "提問":"question", "休息":"rest", "使用道具":"use_item",
+    "組合":"combo", "背包":"inventory", "前進":"advance", "作弊":"cheat", "不清楚":"unclear" };
+  const INTENT_ALIAS = { "感知":"search", "觀察":"search", "搜尋":"search", "交談":"talk", "幫助":"help",
+    "攻擊":"attack", "逃跑":"flee", "交易":"trade", "承諾":"promise", "說謊":"lie", "威脅":"threaten",
+    "治療":"heal", "潛行":"sneak", "祈禱":"pray", "思考":"think", "移動":"move", "前進":"advance", "順從":"yield" };
+  let kind = norm(o.kind); kind = KIND_ALIAS[kind] || kind;
+  if (!KINDS.includes(kind)) throw new Error("bad intent kind"); /* {}／找貓格式／缺 kind 一律拒絕，不假成功 */
+  let intent = norm(o.intent); intent = INTENT_ALIAS[intent] || intent;
+  if ((kind === "action" || kind === "combo") && !INTENT_IDS.includes(intent)) throw new Error("bad intent id");
+  const inv = ((ctx && ctx.inventory) || []).map(String);
+  const attrRaw = typeof o.attr === "string" ? o.attr.trim() : o.attr;
+  const echoRaw = norm(o.echo);
+  return {
+    kind: kind,
+    intent: INTENT_IDS.includes(intent) ? intent : null,
+    attr: ATTRS.includes(attrRaw) ? attrRaw : null,
+    echo: ECHOS.includes(echoRaw) ? echoRaw : null,
+    items: Array.isArray(o.items) ? o.items.filter(x => typeof x === "string").map(x => x.trim()).filter(n => inv.includes(n)).slice(0, 3) : [],
+    background: ["help","hinder","none"].includes(norm(o.background)) ? norm(o.background) : "none",
+    stance: ["accept","neutral","decline","dismiss","mock","hostile"].includes(norm(o.stance)) ? norm(o.stance) : "neutral",
     risky: o.risky === true,
-    clarify: Array.isArray(o.clarify) ? o.clarify.map(s => clean(s, 30)).filter(s => s && !hasMeta(s)).slice(0, 3) : [],
-    summary: clean(o.summary, 40)
+    clarify: Array.isArray(o.clarify) ? o.clarify.filter(x => typeof x === "string").map(s => clean(s, 30)).filter(s => s && !hasMeta(s)).slice(0, 3) : [],
+    summary: typeof o.summary === "string" ? clean(o.summary, 40) : ""
   };
-  if ((out.kind === "action" || out.kind === "combo") && !out.intent) out.kind = "unclear";
-  return out;
 }
 /* 敘事不得出現不存在之物：背包外道具、不在場人物、別區守護者、遊戲外詞 */
 function checkStory(text, ctx, extraAllowed, opts){
+  if (typeof text !== "string") return { ok:false, reason:"bad-type" };
   const t = clean(text, 400);
   if (t.length < 12) return { ok:false, reason:"too-short" };
   if (t.length > 300) return { ok:false, reason:"too-long" };
@@ -306,7 +352,7 @@ async function callAnthropic(job){
   }
   if (resp.stop_reason === "refusal") throw new Error("refusal");
   if (resp.stop_reason === "max_tokens") throw new Error("max_tokens");
-  const text = resp.content.filter(b => b.type === "text").map(b => b.text).join("");
+  const text = contentText55({ content: resp.content });
   return parseJsonLoose(text);
 }
 function errCode(code){ const e = new Error(code); e.code = code; return e; }
@@ -323,17 +369,12 @@ async function httpJson(url, opt, ms){
     return { status:r.status, ok:r.ok, j };
   } finally { clearTimeout(timer); }
 }
-function statusCode(st){
-  if (st === 401 || st === 403) return "key";
-  if (st === 404) return "model";
-  if (st === 429) return "busy";
-  return "http";
-}
+function statusCode(st, j){ return classifyHttp55(st, j); }
 /* 本機模型沒填名號時，問一次 /models 拿第一個，記下來 */
 const autoModel = {};
 async function listCompatModels(base, key, ms){
   const r = await httpJson(base + "/models", { headers: key ? { authorization:"Bearer " + key } : {} }, ms || 8000);
-  if (!r.ok) throw errCode(statusCode(r.status));
+  if (!r.ok) throw errCode(statusCode(r.status, r.j));
   const arr = (r.j && (r.j.data || r.j.models)) || [];
   return arr.map(m => String((m && (m.id || m.name)) || "").replace(/^models\//, "")).filter(x => x && x.length <= 120 && !/[\s"'<>]/.test(x)).slice(0, 300);
 }
@@ -356,23 +397,25 @@ async function callOpenAI(job){
   const model = await compatModel();
   const ms = job.timeout ? (isLocal() ? Math.max(job.localTimeout || job.timeout, LOCAL_TIMEOUT_MS) : job.timeout) : (isLocal() ? LOCAL_TIMEOUT_MS : TIMEOUT_MS);
   const messages = [{ role:"system", content: job.system }, { role:"user", content: job.user }];
-  const full = { model, messages };
-  if (!c.noTemp) full.temperature = 0.6;
-  if (c.json === "schema") full.response_format = { type:"json_schema", json_schema:{ name:"teller", strict:false, schema: job.schema } };
-  else full.response_format = { type:"json_object" };
-  if (c.effort) full.reasoning_effort = "low";
-  if (job.maxOut) full.max_tokens = job.maxOut; /* 小說比較長，有的服務預設上限太短 */
+  const full = { model, messages, max_tokens: job.maxOut || job.maxTokens || 2000 };
+  if (!c.noTemp) full.temperature = 0.2;
+  full.response_format = { type:"json_schema", json_schema:{ name:"teller", strict:false, schema: job.schema } };
+  if (c.effort || /qwen3|deepseek|gpt-5|^o[134]/i.test(model)) full.reasoning_effort = "low";
   const headers = Object.assign({ "content-type":"application/json" }, key ? { authorization:"Bearer " + key } : {});
   if (PROVIDER === "openrouter") headers["x-title"] = "huixiang";
   let r = await httpJson(base + "/chat/completions", { method:"POST", headers, body:JSON.stringify(full) }, ms);
   /* 有的服務不收 JSON 格式要求、溫度或思考力度：拿掉這些再試一次，提示詞本身已經要求輸出 JSON */
   if (r.status === 400 || r.status === 422){
-    r = await httpJson(base + "/chat/completions", { method:"POST", headers, body:JSON.stringify({ model, messages }) }, ms);
+    r = await httpJson(base + "/chat/completions", { method:"POST", headers, body:JSON.stringify(Object.assign({}, full, { response_format:{ type:"json_object" } })) }, ms);
   }
-  if (!r.ok) throw errCode(statusCode(r.status));
+  if (r.status === 400 || r.status === 422){
+    r = await httpJson(base + "/chat/completions", { method:"POST", headers, body:JSON.stringify({ model, messages, max_tokens:full.max_tokens }) }, ms);
+  }
+  if (!r.ok) throw errCode(statusCode(r.status, r.j));
   const msg = r.j && r.j.choices && r.j.choices[0] && r.j.choices[0].message;
-  if (!msg || !msg.content) throw errCode("format");
-  try { return parseJsonLoose(stripThink(msg.content)); } catch (e){ throw errCode("format"); }
+  const content = contentText55(msg);
+  if (!content) throw errCode("format");
+  try { return parseJsonLoose(content); } catch (e){ throw errCode("format"); }
 }
 /* 假說書人：不連網，供測試整條管線（含失敗與事後檢查） */
 async function callMock(job, kind, payload){
@@ -676,30 +719,48 @@ const QuestIntentProtocol = (function(){
   const schema = object({ protocol:{ type:"string", enum:[protocol] }, kind:{ type:"string", enum:["action","clarify","reject"] },
     goal:{ type:"string" }, reason:{ type:"string" }, steps:{ type:"array", items:stepSchema } });
 
-  function exact(value, spec){
-    return value && typeof value === "object" && !Array.isArray(value) &&
-      Object.keys(value).length === spec.required.length &&
-      spec.required.every(key => Object.prototype.hasOwnProperty.call(value, key));
-  }
   function validId(value){ return typeof value === "string" && /^[a-z][a-z0-9_]{0,39}$/i.test(value); }
   function ids(value, limit){
     return Array.isArray(value) && value.length <= limit && value.every(validId) && new Set(value).size === value.length;
   }
-  function validate(value){
-    if (!exact(value, schema) || value.protocol !== protocol || !schema.properties.kind.enum.includes(value.kind) ||
-        typeof value.goal !== "string" || value.goal.length > 100 ||
-        typeof value.reason !== "string" || value.reason.length > 160 || !Array.isArray(value.steps)) return null;
-    if (value.kind !== "action") return value.steps.length === 0 ? value : null;
-    if (!value.goal.trim() || value.steps.length < 1 || value.steps.length > maxSteps) return null;
-    for (const step of value.steps){
-      if (!exact(step, stepSchema) || !validId(step.actionType) || !validId(step.targetId) ||
-          !ids(step.toolIds, 4) || !ids(step.evidenceIds, 4) || (step.skillId !== "" && !validId(step.skillId))) return null;
+  function normalize(value){
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const v = Object.assign({}, value);
+    if (v.protocol !== protocol) return null;
+    if (!schema.properties.kind.enum.includes(v.kind)) return null;
+    v.goal = typeof v.goal === "string" ? v.goal.slice(0, 100) : "";
+    v.reason = typeof v.reason === "string" ? v.reason.slice(0, 160) : "";
+    if (!Array.isArray(v.steps)) v.steps = [];
+    if (v.kind !== "action") return { protocol:protocol, kind:v.kind, goal:v.goal, reason:v.reason, steps:[] };
+    if (!v.goal.trim() || v.steps.length < 1 || v.steps.length > maxSteps) return null;
+    const steps = [];
+    for (const raw of v.steps){
+      if (!raw || typeof raw !== "object") return null;
+      const step = {
+        actionType: raw.actionType, targetId: raw.targetId,
+        toolIds: Array.isArray(raw.toolIds) ? raw.toolIds.slice(0, 4) : [],
+        evidenceIds: Array.isArray(raw.evidenceIds) ? raw.evidenceIds.slice(0, 4) : [],
+        skillId: typeof raw.skillId === "string" ? raw.skillId : "",
+        suggestedCheck: (raw.suggestedCheck && typeof raw.suggestedCheck === "object")
+          ? { attribute: raw.suggestedCheck.attribute, dc: raw.suggestedCheck.dc }
+          : { attribute:"none", dc:0 }
+      };
+      const ATTR_ALIAS = { "力量":"力", "敏捷":"敏", "感知":"感", "魅力":"魅", "智力":"智", "none":"none" };
+      step.suggestedCheck.attribute = ATTR_ALIAS[step.suggestedCheck.attribute] || step.suggestedCheck.attribute;
+      if (!validId(step.actionType) || !validId(step.targetId) ||
+          !ids(step.toolIds, 4) || !ids(step.evidenceIds, 4) ||
+          (step.skillId !== "" && !validId(step.skillId))) return null;
       const check = step.suggestedCheck;
-      if (!exact(check, checkSchema) || !Number.isInteger(check.dc) ||
-          (check.attribute === "none" ? check.dc !== 0 : !attributes.includes(check.attribute) || check.dc < 1 || check.dc > 30)) return null;
+      if (check.attribute === "none") check.dc = 0;
+      else {
+        if (!attributes.includes(check.attribute)) { check.attribute = "none"; check.dc = 0; }
+        else check.dc = Math.max(1, Math.min(30, Math.round(Number(check.dc) || 12)));
+      }
+      steps.push(step);
     }
-    return value;
+    return { protocol:protocol, kind:"action", goal:v.goal, reason:v.reason, steps:steps };
   }
+  function validate(value){ return normalize(value); }
   function job(task, text){
     const system = [
       "你為桌上角色扮演遊戲解讀旅人以自然語言描述的嘗試。只產生意圖提案；程式規則實際驗證、擲骰及執行。",
@@ -719,7 +780,12 @@ const QuestIntentProtocol = (function(){
     if (blocked.test(text)) return { ok:true, result:rejection() };
     if (!Array.isArray(task.actions) || !task.actions.length || task.actions.length > 65 ||
         JSON.stringify(task).length > 10000) return { ok:false, error:"quest-context" };
-    const result = validate(await runJob("intent", job(task, text), { text:text, questIntent:true }));
+    let result = validate(await runJob("intent", job(task, text), { text:text, questIntent:true }));
+    if (!result){
+      const j2 = job(task, text);
+      j2.user += "\n上一次回覆格式不合格。只輸出 quest-intent-v1 JSON：protocol、kind、goal、reason、steps；每步含 actionType、targetId、toolIds、evidenceIds、skillId、suggestedCheck{attribute,dc}。不要多餘文字。";
+      try { result = validate(await runJob("intent", j2, { text:text, questIntent:true, repair:true })); } catch (e){ result = null; }
+    }
     return result ? { ok:true, result:result } : { ok:false, error:"quest-format" };
   }
   return { protocol:protocol, validate:validate, handle:handle, blocked:blocked };
@@ -734,7 +800,8 @@ async function handleApi(kind, body){
       return QuestIntentProtocol.handle(ctx.task, text, runJob);
     if (CHEAT_RE.test(text)) return { ok:true, result:{ kind:"cheat", intent:null, attr:null, echo:null, items:[], background:"none", risky:false, clarify:[], summary:"" } };
     const raw = await runJob("intent", intentPrompt(ctx, text), { text, ctx });
-    return { ok:true, result: validateIntent(raw, ctx) };
+    try { return { ok:true, result: validateIntent(raw, ctx) }; }
+    catch (e){ return { ok:false, error:"format", reason:"bad-intent" }; }
   }
   if (kind === "narrate"){
     const raw = await runJob("narrate", narratePrompt(ctx, body), body);
@@ -769,7 +836,7 @@ const server = http.createServer(async (req, res) => {
     fs.readFile(GAME_FILE, (err, buf) => {
       if (err){ res.writeHead(404); return res.end("index.html not found"); }
       res.writeHead(200, { "content-type":"text/html; charset=utf-8",
-        "content-security-policy":"default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'" });
+        "content-security-policy":"default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self' https://api.groq.com https://generativelanguage.googleapis.com https://openrouter.ai https://api.anthropic.com" });
       res.end(buf);
     });
     return;
