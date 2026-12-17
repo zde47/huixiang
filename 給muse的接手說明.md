@@ -111,3 +111,9 @@ jsdom 沒有版面計算，**排版、捲軸、手機寬度只能在真瀏覽器
 - 測試：`dev/測試工具/llm55.js` mock 偏差格式兩份各 15/15；`boundary55.js` 兩份各 31/31；`full55.js` 三輪無金鑰規則引擎（結果見回報）。
 - 注意：apply55 的 call 錨點須限定 BYOK 版（Promise.race），web 版 WebTeller 另有同名 call，勿用貪婪 regex 跨段匹配。
 - 未驗證：四家真金鑰、真手機、找貓完整一輪、留下／迷失結局。先不推，等核准；html 需網頁上傳覆蓋。
+
+## v56（2026-12-18 凌晨，未推）
+- 說書人之席離席（fix56.js＋apply56.py，兩份 html，版號 `v56`）：成因是 v55 清除金鑰只清 BYOK，`Teller.init()` 又回原有請法（server health／WebTeller pref）把 LLM 開回來。新增「請說書人離席（無 LLM，規則之書）」一鍵：清 BYOK＋驗證標記、WebTeller pref off、離席旗標 `huixiang_teller_off_v1`（sessionStorage）擋 init/_post/小說請求與 health 非同步回呼，狀態顯示無說書人；清除金鑰＝離席；重新入座驗證成功才解除，失敗恢復離席。主線／找貓自由輸入因 `Teller.on=false` 退規則引擎。
+- 介面一致：開局旅人／天賦／世界異象三卡高度依內容（拿掉 aspect-ratio/min-height）、旅人卡拆來歷／特質弱點道具／屬性五行、天賦異象分行、手機單欄；主線與支線舞台／狀態列／對話框／行動卡／建議卡／輸入同規格（ui56 style 後移覆蓋找貓樣式）。
+- 測試：`seat56.js` 兩份各 17/17（入座→離席→重新入座→清除離席→無 LLM 主線一輪零請求→找貓自由輸入不發請求）；`ui56.js` 桌面+手機寬結構與 computed style 量測；`boundary56.js` 31 項。
+- 未驗證：真瀏覽器／真手機截圖（本機 Chromium 無法啟動）、真金鑰、找貓完整一輪、留下／迷失結局。先不推，等核准；html 需網頁上傳覆蓋。

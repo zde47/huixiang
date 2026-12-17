@@ -1,0 +1,73 @@
+// v56 介面量測（jsdom 結構+computed style；無 layout，截圖需真瀏覽器）：node ui56.js [html]
+const fs = require('fs'), path = require('path');
+const { JSDOM, VirtualConsole } = require('jsdom');
+const file = process.argv[2] || path.join(__dirname, '..', '..', 'index.html');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pass = 0, fail = 0;
+const check = (n, c, x) => { c ? pass++ : fail++; console.log((c ? 'ok  ' : 'FAIL ') + n + (c ? '' : ' :: ' + (x || ''))); };
+async function run(width) {
+  const dom = new JSDOM(fs.readFileSync(file, 'utf8'), {
+    runScripts: 'dangerously', pretendToBeVisual: true,
+    url: 'https://zde47.github.io/huixiang/', virtualConsole: new VirtualConsole(),
+    beforeParse(w) {
+      Object.defineProperty(w, 'innerWidth', { value: width, configurable: true });
+      w.matchMedia = q => {
+        const m = /max-width:(\d+)px/.exec(q);
+        return { matches: m ? width <= +m[1] : false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} };
+      };
+      w.Element.prototype.scrollIntoView = function () {}; w.scrollTo = () => {};
+      if (w.HTMLMediaElement) w.HTMLMediaElement.prototype.play = () => Promise.resolve();
+      w.fetch = () => Promise.reject(new Error('offline'));
+    }
+  });
+  const w = dom.window, ev = js => w.eval(js);
+  await sleep(900);
+  const label = width > 640 ? 'desktop' : 'mobile';
+  check(label + ' 版號 v56', ev('window.GAME_VERSION') === 'v56');
+  check(label + ' ui56 style 注入', ev('!!document.getElementById("ui56-style")'));
+  const css = ev('document.getElementById("ui56-style").textContent');
+  check(label + ' 三卡拿掉撐高', /#summon-cards \.card\{aspect-ratio:auto!important;min-height:0!important/.test(css));
+  check(label + ' 手機三卡單欄', /@media \(max-width:640px\)[\s\S]*#summon-cards\.cards\{grid-template-columns:minmax\(0,1fr\)/.test(css));
+  ev(`document.getElementById("btn-new-journey").click();
+      document.getElementById("btn-trial-gate").click();
+      document.getElementById("char-name").value="無名旅人";
+      var b=document.getElementById("char-bg"); b.value="一個普通人，醒來就在這裡";
+      b.dispatchEvent(new Event("input"));
+      document.getElementById("alloc-avg").click();
+      document.getElementById("seed-input").value="42";
+      document.getElementById("btn-summon").click(); 1`);
+  await sleep(2600);
+  check(label + ' 三卡結構', ev('document.querySelectorAll("#summon-cards .card").length') === 3);
+  check(label + ' 旅人卡拆行(來歷/特質弱點/屬性5)', ev(`!!document.querySelector("#summon-cards .summon-bg") &&
+    !!document.querySelector("#summon-cards .summon-meta") &&
+    document.querySelectorAll("#summon-cards .summon-stats span").length===5`),
+    ev('document.querySelector("#summon-cards .card .front").innerText'));
+  check(label + ' 天賦異象分行', ev('document.querySelectorAll("#summon-cards .summon-lines").length') === 2);
+  const spec = sel => JSON.parse(ev(`JSON.stringify((function(){var e=document.querySelector(${JSON.stringify(sel)});
+    if(!e)return null;var s=getComputedStyle(e);
+    return {minHeight:s.minHeight,padding:s.padding,fontSize:s.fontSize,lineHeight:s.lineHeight};})())`));
+  ev('document.getElementById("btn-enter").click(); 1'); await sleep(2200);
+  const main = { choice: spec('#choices .choice-btn'), input: spec('#free-input'),
+    send: spec('#free-send'), status: spec('#statusbar'), dialogue: spec('#dialogue') };
+  console.log(label, 'main', JSON.stringify(main));
+  ev(`localStorage.clear(); showView("start"); showHallHome();
+      document.getElementById("btn-quests").click(); 1`); await sleep(600);
+  ev('document.querySelector(\'[data-sys="quest"][data-arg="cat"]\').click(); 1'); await sleep(1200);
+  const cat = { choice: spec('#choices .choice-btn'), input: spec('#free-input'),
+    send: spec('#free-send'), status: spec('#statusbar'), dialogue: spec('#dialogue'), info: spec('#cat-scene-info') };
+  console.log(label, 'cat', JSON.stringify(cat));
+  const same = (a, b) => a && b && a.minHeight === b.minHeight && a.padding === b.padding && a.fontSize === b.fontSize;
+  check(label + ' 主支線按鈕同規格', same(main.choice, cat.choice), JSON.stringify({ main: main.choice, cat: cat.choice }));
+  check(label + ' 主支線輸入同規格', same(main.input, cat.input), JSON.stringify({ main: main.input, cat: cat.input }));
+  check(label + ' 主支線送出同規格', same(main.send, cat.send), JSON.stringify({ main: main.send, cat: cat.send }));
+  check(label + ' 主支線狀態列同規格', same(main.status, cat.status), JSON.stringify({ main: main.status, cat: cat.status }));
+  check(label + ' 主支線對話框同規格', main.dialogue && cat.dialogue && main.dialogue.padding === cat.dialogue.padding,
+    JSON.stringify({ main: main.dialogue, cat: cat.dialogue }));
+  dom.window.close();
+}
+(async () => {
+  await run(1100);
+  await run(390);
+  console.log('\nui56: ' + pass + '/' + (pass + fail) + ' (' + path.basename(file) + ')');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
