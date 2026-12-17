@@ -4259,7 +4259,7 @@ function openAuthority(){
   h += "<div class='skill-form'><b>自創權柄</b>" +
     "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='16' autocomplete='off' placeholder='例如：讀心術' />" +
     "<label for='auth-desc'>技能描述（寫清楚它能做什麼）</label><textarea id='auth-desc' maxlength='120' placeholder='例如：能讀取所有人的心思，隨時使用'></textarea>" +
-    "<div style='margin-top:10px'><button type='button' class='btn sys-btn' data-sys='auth-eval'>交給主神裁定</button></div>" +
+    "<div style='margin-top:10px'><button type='button' class='btn sys-btn' data-sys='auth-eval'>交給規則天平裁定</button></div>" +
     "<p class='sys-note'>主神會用固定的步驟秤它：強度、特殊能力、和技能庫比、三種難度試擲、不同長度的故事。太重的願望會被削弱或封印，你也可以自己提出代價換更強。</p></div>";
   openHomeModal("權柄之座", h); bindModalButtons();
 }
@@ -6282,10 +6282,44 @@ function clip(s, n){ s = String(s == null ? "" : s); return s.length > n ? s.sli
 function clean(s, n){ return clip(String(s == null ? "" : s).replace(/[<>]/g, "").replace(/\s+/g, " ").trim(), n); }
 function hasMeta(t){ return META_WORDS.some(w => t.indexOf(w) >= 0); }
 function parseJsonLoose(text){
-  const t = String(text || "").replace(/^```(?:json)?/i, "").replace(/```\s*$/, "").trim();
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a < 0 || b < a) throw new Error("no json");
-  return JSON.parse(t.slice(a, b + 1));
+  let t = String(text == null ? "" : text);
+  t = t.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  if (/<think>/i.test(t)) t = t.replace(/[\s\S]*<think>[\s\S]*?(?=\{)/i, ""); /* 未閉合 think：只取其後 JSON */
+  t = t.replace(/```(?:json)?/gi, "").trim();
+  const a = t.indexOf("{");
+  if (a < 0) throw new Error("no json");
+  let depth = 0, inStr = false, esc = false, end = -1;
+  for (let i = a; i < t.length; i++){
+    const ch = t[i];
+    if (inStr){ if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}"){ depth--; if (depth === 0){ end = i; break; } }
+  }
+  if (end < 0) throw new Error("no json");
+  let raw = t.slice(a, end + 1);
+  try { return JSON.parse(raw); } catch (e){}
+  raw = raw.replace(/,\s*([}\]])/g, "$1"); /* trailing comma */
+  return JSON.parse(raw);
+}
+function contentText55(msg){
+  if (!msg) return "";
+  let c = msg.content;
+  if (Array.isArray(c)) c = c.map(b => typeof b === "string" ? b : (b && (b.text || b.content)) || "").join("");
+  if (typeof c === "string" && c.trim()) return c;
+  const r = msg.reasoning_content || msg.reasoning || "";
+  if (Array.isArray(r)) return r.map(b => typeof b === "string" ? b : (b && (b.text || b.content)) || "").join("");
+  return typeof r === "string" ? r : "";
+}
+function classifyHttp55(st, j){
+  const msg = JSON.stringify((j && (j.error || j.message || j)) || "").toLowerCase();
+  if (/insufficient|quota|credit|billing|payment|balance/.test(msg)) return "busy";
+  if (/api[_ ]?key|unauthorized|authentication|permission|forbidden/.test(msg)) return "key";
+  if (/model.*(not found|does not exist|unknown|invalid)|no such model|unknown model/.test(msg)) return "model";
+  if (st === 401 || st === 403) return "key";
+  if (st === 404) return "model";
+  if (st === 429 || st === 402) return "busy";
+  return "http";
 }
 function ctxBlock(ctx){
   /* 只把前端給的結構化狀態原樣交給模型，這是「當前世界狀態」唯一來源 */
@@ -6388,7 +6422,8 @@ function narratePrompt(ctx, payload){
   const ruling = {
     outcome: payload.outcome, template: clip(payload.template, 700),
     gained: (payload.gained || []).slice(0, 5), lost: (payload.lost || []).slice(0, 5),
-    changes: (payload.changes || []).slice(0, 8)
+    changes: (payload.changes || []).slice(0, 8), must_keep: (payload.must_keep || []).slice(0, 3),
+    story: payload.ctx && payload.ctx.story ? payload.ctx.story : undefined
   };
   const user = ctxBlock(ctx) + "\n<ruling>\n" + JSON.stringify(ruling) + "\n</ruling>\n" + playerBlock(payload.input || "");
   return { system, user, schema:NARR_SCHEMA, maxTokens:3000 };
@@ -6416,25 +6451,36 @@ function npcPrompt(ctx, payload){
 
 /* ---------------- 事後檢查 ---------------- */
 function validateIntent(o, ctx){
-  if (!o || typeof o !== "object") throw new Error("bad intent");
-  const inv = (ctx.inventory || []).map(String);
-  const out = {
-    kind: KINDS.includes(o.kind) ? o.kind : "unclear",
-    intent: INTENT_IDS.includes(o.intent) ? o.intent : null,
-    attr: ATTRS.includes(o.attr) ? o.attr : null,
-    echo: ECHOS.includes(o.echo) ? o.echo : null,
-    items: Array.isArray(o.items) ? o.items.map(String).filter(n => inv.includes(n)).slice(0, 3) : [],
-    background: ["help","hinder","none"].includes(o.background) ? o.background : "none",
-    stance: ["accept","neutral","decline","dismiss","mock","hostile"].includes(o.stance) ? o.stance : "neutral",
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("bad intent");
+  const norm = v => typeof v === "string" ? v.trim().toLowerCase() : v;
+  const KIND_ALIAS = { "行動":"action", "提問":"question", "休息":"rest", "使用道具":"use_item",
+    "組合":"combo", "背包":"inventory", "前進":"advance", "作弊":"cheat", "不清楚":"unclear" };
+  const INTENT_ALIAS = { "感知":"search", "觀察":"search", "搜尋":"search", "交談":"talk", "幫助":"help",
+    "攻擊":"attack", "逃跑":"flee", "交易":"trade", "承諾":"promise", "說謊":"lie", "威脅":"threaten",
+    "治療":"heal", "潛行":"sneak", "祈禱":"pray", "思考":"think", "移動":"move", "前進":"advance", "順從":"yield" };
+  let kind = norm(o.kind); kind = KIND_ALIAS[kind] || kind;
+  if (!KINDS.includes(kind)) throw new Error("bad intent kind"); /* {}／找貓格式／缺 kind 一律拒絕，不假成功 */
+  let intent = norm(o.intent); intent = INTENT_ALIAS[intent] || intent;
+  if ((kind === "action" || kind === "combo") && !INTENT_IDS.includes(intent)) throw new Error("bad intent id");
+  const inv = ((ctx && ctx.inventory) || []).map(String);
+  const attrRaw = typeof o.attr === "string" ? o.attr.trim() : o.attr;
+  const echoRaw = norm(o.echo);
+  return {
+    kind: kind,
+    intent: INTENT_IDS.includes(intent) ? intent : null,
+    attr: ATTRS.includes(attrRaw) ? attrRaw : null,
+    echo: ECHOS.includes(echoRaw) ? echoRaw : null,
+    items: Array.isArray(o.items) ? o.items.filter(x => typeof x === "string").map(x => x.trim()).filter(n => inv.includes(n)).slice(0, 3) : [],
+    background: ["help","hinder","none"].includes(norm(o.background)) ? norm(o.background) : "none",
+    stance: ["accept","neutral","decline","dismiss","mock","hostile"].includes(norm(o.stance)) ? norm(o.stance) : "neutral",
     risky: o.risky === true,
-    clarify: Array.isArray(o.clarify) ? o.clarify.map(s => clean(s, 30)).filter(s => s && !hasMeta(s)).slice(0, 3) : [],
-    summary: clean(o.summary, 40)
+    clarify: Array.isArray(o.clarify) ? o.clarify.filter(x => typeof x === "string").map(s => clean(s, 30)).filter(s => s && !hasMeta(s)).slice(0, 3) : [],
+    summary: typeof o.summary === "string" ? clean(o.summary, 40) : ""
   };
-  if ((out.kind === "action" || out.kind === "combo") && !out.intent) out.kind = "unclear";
-  return out;
 }
 /* 敘事不得出現不存在之物：背包外道具、不在場人物、別區守護者、遊戲外詞 */
 function checkStory(text, ctx, extraAllowed, opts){
+  if (typeof text !== "string") return { ok:false, reason:"bad-type" };
   const t = clean(text, 400);
   if (t.length < 12) return { ok:false, reason:"too-short" };
   if (t.length > 300) return { ok:false, reason:"too-long" };
@@ -6588,37 +6634,38 @@ function checkScene(raw, ctx, payload){
   if (options.length < 2) return { ok:false, reason:"options" };
   return { ok:true, opening:op.text, options:options.slice(0, 4) };
 }
-async function handleApi(kind, body){
+async function handleApi(kind, body, signal){
   const ctx = (body && typeof body.ctx === "object" && body.ctx) || {};
   if (kind === "intent"){
     const text = clean(body.text, 240);
     if (!text) return { ok:false };
     if (ctx.task && ctx.task.protocol === QuestIntentProtocol.protocol)
-      return QuestIntentProtocol.handle(ctx.task, text, runJob);
+      return QuestIntentProtocol.handle(ctx.task, text, function(k, j, p){ return runJob(k, j, p, signal); });
     if (CHEAT_RE.test(text)) return { ok:true, result:{ kind:"cheat", intent:null, attr:null, echo:null, items:[], background:"none", risky:false, clarify:[], summary:"" } };
-    const raw = await runJob("intent", intentPrompt(ctx, text), { text, ctx });
-    return { ok:true, result: validateIntent(raw, ctx) };
+    const raw = await runJob("intent", intentPrompt(ctx, text), { text, ctx }, signal);
+    try { return { ok:true, result: validateIntent(raw, ctx) }; }
+    catch (e){ return { ok:false, error:"format", reason:"bad-intent" }; }
   }
   if (kind === "narrate"){
-    const raw = await runJob("narrate", narratePrompt(ctx, body), body);
+    const raw = await runJob("narrate", narratePrompt(ctx, body), body, signal);
     const chk = checkStory(raw && raw.text, ctx, body.gained || [], { template: body.template });
     return chk.ok ? { ok:true, text:chk.text } : { ok:false, reason:chk.reason };
   }
   if (kind === "novel"){
     const job = novelPrompt(body);
     if (!job.journey.scenes.length) return { ok:false, error:"empty" };
-    const raw = await runJob("novel", job, job.journey);
+    const raw = await runJob("novel", job, job.journey, signal);
     const chk = checkNovel(raw, job.journey);
     return chk.ok ? { ok:true, novel:chk.novel, trimmed:chk.trimmed } : { ok:false, error:"bad", reason:chk.reason };
   }
   if (kind === "scene"){
     if (!body.event || !Array.isArray(body.effects) || !body.effects.length) return { ok:false };
-    const raw = await runJob("scene", scenePrompt(ctx, body), body);
+    const raw = await runJob("scene", scenePrompt(ctx, body), body, signal);
     const chk = checkScene(raw, ctx, body);
     return chk.ok ? { ok:true, opening:chk.opening, options:chk.options } : { ok:false, reason:chk.reason };
   }
   if (kind === "npc"){
-    const raw = await runJob("npc", npcPrompt(ctx, body), body);
+    const raw = await runJob("npc", npcPrompt(ctx, body), body, signal);
     const chk = checkStory(raw && raw.text, Object.assign({}, ctx, { speaker: body.persona && body.persona.name }), [], { allowDigits:true });
     if (!chk.ok) return { ok:false, reason:chk.reason };
     if (/(給你|送你)[^。」]{0,6}(碎片|金幣|道具)/.test(chk.text)) return { ok:false, reason:"gift" };
@@ -6630,19 +6677,18 @@ async function handleApi(kind, body){
   function pref(){ try { return localStorage.getItem(PREF_KEY) === "claude" ? "claude" : "off"; } catch (e){ return "off"; } }
   function setPref(v){ try { localStorage.setItem(PREF_KEY, v === "claude" ? "claude" : "off"); } catch (e){} }
   var current = null;
-  async function runJob(kind, job){
+  async function runJob(kind, job, payload, signal){
     if (!SAMPLE) throw new Error("no-sample");
     var input = job.system + "\n\n" + job.user + "\n\n只輸出一個 JSON 物件，不要其他文字。";
-    var r = await SAMPLE(input, { modelTier:"quick", cache:false, signal: current ? current.signal : undefined });
+    var r = await SAMPLE(input, { modelTier:"quick", cache:false, signal: signal || (current ? current.signal : undefined) });
     return parseJsonLoose(r && r.text);
   }
   function call(kind, body, ms){
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     current = ctl;
-    var timer;
-    var limit = new Promise(function(_, rej){ timer = setTimeout(function(){ if (ctl) ctl.abort(); rej(new Error("timeout")); }, ms); });
-    return Promise.race([handleApi(kind, body), limit]).then(function(j){ clearTimeout(timer); return j; },
-      function(e){ clearTimeout(timer); throw e; });
+    var timer = setTimeout(function(){ if (ctl) ctl.abort(); }, ms || 20000);
+    return handleApi(kind, body, ctl ? ctl.signal : null).then(function(j){ clearTimeout(timer); return j; },
+      function(e){ clearTimeout(timer); var er = (ctl && ctl.signal.aborted) ? new Error("timeout") : e; if (ctl && ctl.signal.aborted) er.code = "timeout"; throw er; });
   }
   return {
     available:function(){ return !!SAMPLE; },
@@ -6660,14 +6706,14 @@ Teller._post = function(kind, body, ms){
   if (!this.on) return Promise.reject(new Error("teller-off"));
   return WebTeller.call(kind, body, Math.max(ms || 12000, 12000) + 8000).then(function(j){
     if (j && j.ok){ self._misses = 0; return j; }
-    throw new Error("teller-miss");
+    throw Object.assign(new Error((j && (j.error || j.reason)) || "teller-miss"), { code:(j && (j.error || j.reason)) || "bad" });
   }).catch(function(e){
     self._misses++;
     if (e && (e.code === "rate_limited" || e.code === "not_granted")){
       WebTeller.markTired(); self.on = false;
       if (typeof toast === "function") toast(e.code === "rate_limited" ? "說書人累了，接下來由規則之書講述。" : "說書人沒有入座，旅程由規則之書講述。");
     }
-    if (self._misses >= 4) self.on = false; /* 連續失手就安靜退場，整局改用規則引擎 */
+    if (self._misses >= 4) self.on = false;
     throw e;
   });
 };
@@ -7373,12 +7419,12 @@ function presentSkillLearn(){
       '<span class="mark">' + esc(sk.icon) + '</span><span class="name">' + esc(sk.name) + '</span>' +
       '<span class="desc">' + esc(sk.desc) + "<br />" + sk.uses + " 次 · 冷卻 " + sk.cooldown + " 幕</span></button>";
   }).join("");
-  area.innerHTML = '<div class="hint-card"><span class="h-label">主神權柄 · 每 2 級可學技能</span>從技能庫選一個，或在下方自創——自創技能會經主神天平評估，超模會被削弱、封印或限制次數。</div>' +
+  area.innerHTML = '<div class="hint-card"><span class="h-label">主神權柄 · 每 2 級可學技能</span>從技能庫選一個，或在下方自創——自創技能會經規則天平評估（不經說書人判讀），超模會被削弱、封印或限制次數。</div>' +
     '<div class="lvl-grid">' + cards + "</div>" +
     '<div class="skill-form"><b>自創技能（主神賦予權柄）</b>' +
     '<label for="skill-name">技能名稱</label><input id="skill-name" type="text" maxlength="16" autocomplete="off" placeholder="例如：讀心術" />' +
     '<label for="skill-desc">技能描述（寫清楚它能做什麼）</label><textarea id="skill-desc" maxlength="120" placeholder="例如：能讀取所有人的心思，隨時使用"></textarea>' +
-    '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="skill-submit">提交主神裁定</button></div>' +
+    '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="skill-submit">提交規則天平裁定</button></div>' +
     '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">天平稱的是你的請求有多重；太重的願望，會被祂輕輕按住。</p></div>';
   Array.prototype.forEach.call(area.querySelectorAll("[data-libskill]"), function(btn){
     btn.addEventListener("click", function(){
@@ -11390,92 +11436,178 @@ function codexEraList(){
   };
 })();
 
-/* ===== apply28 · 網頁版說書人之席：規則之書，或用玩家自己的 Claude 帳號說故事 ===== */
+/* ===== 擴充（三十五）：說書人之席（只在本機版；設定交給同一台電腦上的 server.js，金鑰不留在頁面、不進存檔）
+   多家雲端說書人＋裝在自己電腦上的說書人。見 dev/修改紀錄/apply36.py ===== */
 (function(){
-  function seatHtml(){
-    var on = WebTeller.wanted();
-    return "<p class='sys-note'>說書人替你把擲骰的結果說成故事。成敗、數值和獎勵永遠由規則之書決定，說書人只負責把話說好。</p><p class='sys-note'>想請其他說書人，例如 Gemini、DeepSeek，或裝在自己電腦上的 Ollama、LM Studio，請改用本機版。</p>" +
+  var TELLER_GROUPS = [
+    ["不請說書人", [
+      ["off", "規則之書", "照規則講述，不連外"],
+      ["mock", "練習說書人", "不連網，只用來試流程"]]],
+    ["雲端說書人（需要金鑰）", [
+      ["anthropic", "Claude（Anthropic）", ""],
+      ["openai-api", "OpenAI", ""],
+      ["gemini", "Google Gemini", ""],
+      ["groq", "Groq", "回應快"],
+      ["deepseek", "DeepSeek", ""],
+      ["openrouter", "OpenRouter", "一把金鑰可用很多家"],
+      ["mistral", "Mistral", ""]]],
+    ["裝在自己電腦上（免金鑰）", [
+      ["ollama", "Ollama", ""],
+      ["lmstudio", "LM Studio", ""],
+      ["llamacpp", "llama.cpp 伺服器", ""],
+      ["openai", "其他相容服務", "vLLM、自架服務等，可填金鑰"]]]
+  ];
+  var LOCAL = { ollama:1, lmstudio:1, llamacpp:1 };
+  var CFG = null;
+  function cat(v){ return (CFG && CFG.catalog && CFG.catalog[v]) || {}; }
+  function tcFetch(url, body){
+    var opt = body ? { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify(body) } : {};
+    return fetch(url, opt).then(function(r){ return r.ok ? r.json() : null; });
+  }
+  function keyStateText(v){
+    var c = cat(v);
+    if (!c.hasKey) return "還沒有金鑰" + (c.keyEnv ? "（也可以寫進 .env 的 " + c.keyEnv + "）" : "");
+    return c.keyFrom === "game" ? "已有金鑰（這次在這裡填的，關掉程式就會忘記）" : "已有金鑰（來自 .env 或啟動設定）";
+  }
+  function tcHtml(c){
+    var opts = TELLER_GROUPS.map(function(g){
+      return "<optgroup label='" + esc(g[0]) + "'>" + g[1].filter(function(o){ return !c.providers || c.providers.indexOf(o[0]) >= 0; }).map(function(o){
+        return "<option value='" + o[0] + "'" + (c.provider === o[0] ? " selected" : "") + ">" + esc(o[1]) + (o[2] ? "｜" + esc(o[2]) : "") + "</option>";
+      }).join("") + "</optgroup>";
+    }).join("");
+    return "<p class='sys-note'>說書人替你把擲骰的結果說成故事。成敗、數值和獎勵永遠由規則之書決定。沒請說書人時，由規則之書照常講述，一樣能走完一整輪；說書人臨時說不出話，也會自動換回規則之書。</p>" +
       "<div class='skill-form tc-form'>" +
-      "<div class='tc-choice' role='radiogroup' aria-label='由誰來說'>" +
-      "<button type='button' class='btn" + (on ? " ghost" : "") + "' id='tw-off' role='radio' aria-checked='" + !on + "'>規則之書（預設）</button>" +
-      "<button type='button' class='btn" + (on ? "" : " ghost") + "' id='tw-claude' role='radio' aria-checked='" + on + "'>用我的 Claude 帳號說故事</button></div>" +
-      "<p class='sys-note'>選了 Claude 之後，說書人會用<b>你自己</b>的 Claude 帳號和額度，回應會比規則之書慢一點。第一次會跳出 Claude 的確認，按允許才會開始。說書人說不出話、額度用完或你沒有允許時，旅程會自動換回規則之書，照樣能走完。</p>" +
-      "<div class='tc-actions'><button type='button' class='btn ghost' id='tw-test'>讓他試說一句</button></div>" +
-      "<p class='sys-note' id='tw-status' role='status' aria-live='polite'>" + (WebTeller.available() ? "說書人已在席上等候。" : (on ? "說書人還沒入席，按「讓他試說一句」請他過來。" : "")) + "</p></div>";
+      "<label for='tc-provider'>由誰來說</label><select id='tc-provider'>" + opts + "</select>" +
+      "<p class='sys-note' id='tc-local-note' hidden>先打開這個程式並下載一個模型。名號留空，就用你電腦上第一個已安裝的模型。自己電腦上的說書人說得比較慢，等他的時間會放寬。</p>" +
+      "<div id='tc-model-wrap'><label for='tc-model'>說書人名號（模型名稱，留空用預設）</label><input id='tc-model' type='text' maxlength='120' autocomplete='off' spellcheck='false' list='tc-model-list' value='' />" +
+      "<datalist id='tc-model-list'></datalist>" +
+      "<div class='tc-actions'><button type='button' class='btn ghost' id='tc-list'>列出可用的名號</button></div></div>" +
+      "<div id='tc-base-wrap'><label for='tc-base'>服務位址（Base URL，留空用預設）</label><input id='tc-base' type='text' maxlength='300' autocomplete='off' spellcheck='false' value='' /></div>" +
+      "<div id='tc-key-wrap'><label for='tc-key'>金鑰（只交給你電腦上的 server.js）</label><input id='tc-key' type='password' maxlength='400' autocomplete='new-password' spellcheck='false' />" +
+      "<p class='sys-note' id='tc-keystate'></p></div>" +
+      "<div class='tc-actions'><button type='button' class='btn' id='tc-save'>請這位說書人</button>" +
+      "<button type='button' class='btn ghost' id='tc-test'>讓他試說一句</button>" +
+      "<button type='button' class='btn ghost' id='tc-clear'>忘掉這次填的金鑰</button></div>" +
+      "<p class='sys-note' id='tc-status' role='status' aria-live='polite'></p>" +
+      "<p class='sys-note'>金鑰只存在這支程式的記憶體裡，每家各記一把：不會出現在畫面、不會寫進存檔，關掉程式就要重填。想長期使用，請照交接文件寫進 .env。</p></div>";
   }
-  function status(t){ var el = document.getElementById("tw-status"); if (el) el.textContent = t; }
-  function testOnce(){
-    if (!WebTeller.available()){
-      status("正在請說書人入席……");
-      fetchSample(true).then(function(ok){
-        if (ok) testOnce();
-        else status("這裡請不到說書人：請先登入 Claude，再從自己的 Claude 帳號打開這一頁，並在跳出的確認裡按允許。沒請到之前，旅程照樣由規則之書講述。");
-      });
-      return;
+  function tcStatus(t){ var el = document.getElementById("tc-status"); if (el) el.textContent = t; }
+  function el(id){ return document.getElementById(id); }
+  function tcSync(keepValues){
+    var p = el("tc-provider"); if (!p) return;
+    var v = p.value, c = cat(v);
+    var compat = !!c.compat, local = !!LOCAL[v];
+    el("tc-model-wrap").hidden = (v === "off" || v === "mock");
+    el("tc-base-wrap").hidden = !compat;
+    el("tc-key-wrap").hidden = !(c.needKey || v === "openai");
+    el("tc-local-note").hidden = !local;
+    el("tc-clear").hidden = !(c.needKey || v === "openai");
+    var d = CFG && CFG.defaults ? CFG.defaults : { model:{}, baseUrl:{} };
+    if (!keepValues){
+      var same = CFG && v === CFG.provider;
+      el("tc-model").value = same ? (CFG.model && CFG.model !== d.model[v] ? CFG.model : "") : "";
+      el("tc-base").value = same ? (CFG.baseUrl && CFG.baseUrl !== d.baseUrl[v] ? CFG.baseUrl : "") : "";
+      el("tc-model-list").innerHTML = "";
     }
-    status("說書人清了清喉嚨……");
-    WebTeller.call("intent", { text:"我仔細觀察四周的霧", ctx:{ phase:"explore", inventory:[], all_items:[], npcs:[] } }, 30000)
-      .then(function(j){
-        if (j && j.ok && j.result && j.result.kind){ Teller._misses = 0; Teller.init(); status("說書人聽懂了，接下來的旅程由他來說。"); }
-        else { Teller.on = false; status("說書人這次沒說好，旅程仍由規則之書講述，可以再試一次。"); }
-      }, function(e){
-        Teller.on = false;
-        if (e && e.code === "not_granted") status("你沒有允許，旅程由規則之書講述。想改變心意，再按一次「用我的 Claude 帳號說故事」。");
-        else if (e && e.code === "rate_limited") status("說書人累了（額度暫時用完），旅程由規則之書講述，晚點再試。");
-        else status("說書人沒有回應，旅程仍由規則之書講述。");
+    el("tc-model").placeholder = d.model[v] ? ("預設：" + d.model[v]) : (compat ? "留空＝用第一個已安裝的模型" : "這位不需要");
+    el("tc-base").placeholder = d.baseUrl[v] ? ("預設：" + d.baseUrl[v]) : "";
+    el("tc-key").placeholder = c.hasKey ? "留空＝沿用現有金鑰" : (v === "openai" ? "沒有就留空" : "貼上金鑰");
+    el("tc-keystate").textContent = keyStateText(v);
+  }
+  var ERR = { provider:"沒有這位說書人。", model:"名號裡不能有空白或引號。", baseUrl:"服務位址要是 http 或 https 開頭的網址。", key:"金鑰格式看起來不對（太短，或含空白、引號）。" };
+  function failText(code){
+    var local = LOCAL[(el("tc-provider") || {}).value];
+    var t = {
+      nokey:"這位說書人需要金鑰：先貼上金鑰，再按「請這位說書人」。",
+      key:"金鑰不對，或這把金鑰沒有權限。",
+      model:"找不到這個名號：按「列出可用的名號」挑一個，或留空用預設。",
+      nomodel:"你電腦上的說書人還沒有任何模型，先在程式裡下載一個再試。",
+      net: local ? "連不到你電腦上的說書人：請確認程式已經打開、服務已經啟動，位址和連接埠也對。" : "連不上這家服務：請檢查網路，或服務位址有沒有打錯。",
+      timeout: local ? "說書人想太久了。可以換一個小一點的模型再試。" : "說書人想太久了，晚點再試一次。",
+      busy:"這家服務現在太忙，或額度用完了，晚點再試。",
+      format:"說書人回了話，但說得不成樣子。換一個名號試試。",
+      bad:"說書人回了話，但說得不成樣子。換一個名號試試。"
+    }[code];
+    return (t || "說書人沒有回應（金鑰、名號或位址可能不對）。") + "旅程仍會由規則之書照常講述。";
+  }
+  function tcRecheck(){ if (typeof Teller === "object"){ Teller._misses = 0; Teller.on = false; Teller.init(); } }
+  function openTellerSeat(){
+    tcFetch("/api/teller/config").then(function(c){
+      if (!c || !c.configurable){ toast("這裡沒有說書人可請，規則之書會照常講述。"); return; }
+      CFG = c;
+      openHomeModal("說書人之席", tcHtml(c));
+      var key = el("tc-key");
+      el("tc-provider").addEventListener("change", function(){ tcSync(false); tcStatus(""); });
+      tcSync(false);
+      el("tc-save").addEventListener("click", function(){
+        var body = { provider:el("tc-provider").value, model:el("tc-model").value, baseUrl:el("tc-base").value };
+        if (key.value) body.key = key.value;
+        tcStatus("說書人正在入座……");
+        tcFetch("/api/teller/config", body).then(function(r){
+          key.value = "";
+          if (!r){ tcStatus("請不到說書人，規則之書會照常講述。"); return; }
+          if (!r.ok){ tcStatus(ERR[r.error] || "設定沒有成功。"); return; }
+          CFG = r;
+          tcSync(true);
+          tcRecheck();
+          tcStatus(r.provider === "off" ? "改由規則之書講述。" : "說書人已入座。可以按「讓他試說一句」確認他聽得懂。");
+        }).catch(function(){ key.value = ""; tcStatus("請不到說書人，規則之書會照常講述。"); });
       });
+      el("tc-test").addEventListener("click", function(){
+        if (CFG && el("tc-provider").value !== CFG.provider){ tcStatus("先按「請這位說書人」，再讓他試說一句。"); return; }
+        tcStatus("說書人清了清喉嚨……" + (LOCAL[CFG.provider] ? "（自己電腦上的說書人，第一次開口可能要等一下）" : ""));
+        tcFetch("/api/teller/config/test", {}).then(function(r){
+          if (r && r.ok){ tcRecheck(); tcStatus("說書人聽懂了，接下來的旅程由他來說。" + (r.model && !CFG.model ? "（用的是 " + r.model + "）" : "")); }
+          else if (r && r.error === "off") tcStatus("現在是規則之書在講述，不用試。");
+          else { if (typeof Teller === "object") Teller.on = false; tcStatus(failText(r && r.error)); }
+        }).catch(function(){ tcStatus(failText("")); });
+      });
+      el("tc-list").addEventListener("click", function(){
+        var body = { provider:el("tc-provider").value, baseUrl:el("tc-base").value };
+        tcStatus("正在問這家有哪些說書人……");
+        tcFetch("/api/teller/config/models", body).then(function(r){
+          if (!r || !r.ok){ tcStatus(r && r.error === "nokey" ? "要先填好金鑰並按「請這位說書人」，才能列出名號。" : failText(r && r.error)); return; }
+          var list = el("tc-model-list");
+          list.innerHTML = r.models.map(function(m){ return "<option value='" + esc(m) + "'></option>"; }).join("");
+          tcStatus(r.models.length ? "找到 " + r.models.length + " 個名號" + (r.models.length <= 6 ? "：" + r.models.join("、") : "") + "。點名號欄就能挑。" : "這家目前沒有可用的名號。");
+          el("tc-model").focus();
+        }).catch(function(){ tcStatus(failText("net")); });
+      });
+      el("tc-clear").addEventListener("click", function(){
+        var v = el("tc-provider").value;
+        tcFetch("/api/teller/config", { provider:v, model:el("tc-model").value, baseUrl:el("tc-base").value, clearKey:true }).then(function(r){
+          if (r && r.ok){ CFG = r; key.value = ""; tcSync(true); tcRecheck(); tcStatus("已忘掉這次填的金鑰。"); }
+        });
+      });
+    }).catch(function(){ toast("這裡沒有說書人可請，規則之書會照常講述。"); });
   }
-  function openSeat(){
-    openHomeModal("說書人之席", seatHtml());
-    document.getElementById("tw-off").addEventListener("click", function(){
-      WebTeller.setPref("off"); Teller.on = false; openSeat(); status("改由規則之書講述。");
-    });
-    document.getElementById("tw-claude").addEventListener("click", function(){
-      WebTeller.setPref("claude"); openSeat(); testOnce();
-    });
-    document.getElementById("tw-test").addEventListener("click", testOnce);
+  window.openTellerSeat = openTellerSeat;
+  /* 自己電腦上的說書人：等他的時間放寬三倍 */
+  if (typeof Teller === "object" && typeof Teller._post === "function"){
+    var tp = Teller._post;
+    Teller._post = function(kind, body, ms){ return tp.call(this, kind, body, (ms || 12000) * (this.slow ? 3 : 1)); };
   }
-  function addIcon(){
-    var grid = document.querySelector(".hall-icons");
-    if (!grid || document.getElementById("btn-teller-seat")) return;
-    var st = document.createElement("style");
-    st.textContent = ".tc-choice{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; } .tc-choice .btn{ flex:1 1 180px; }" +
-      ".tc-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .tc-actions .btn{ flex:1 1 150px; }";
-    document.head.appendChild(st);
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "hall-icon"; b.id = "btn-teller-seat";
-    b.setAttribute("aria-label", "說書人之席：選擇由誰講述");
-    b.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 42V26a12 12 0 0 1 24 0v16"/><path d="M8 42h32"/><circle cx="24" cy="12" r="5"/><path d="M18 30h12M18 35h12"/></svg>' +
-      '<span class="hi-name">說書人之席</span><span class="hi-sub">由誰講述</span><span class="hi-plain">說書人設定</span>';
-    b.addEventListener("click", openSeat);
-    grid.appendChild(b);
-  }
-  window.openTellerSeat = openSeat;
-  window.askTellerSample = function(again){ return fetchSample(again); };
-  /* apply30：入口永遠放進大廳；說書人能否入席另外去請，請不到就由規則之書講述 */
-  var asking = null;
-  function fetchSample(again){
-    if (WebTeller.available()) return Promise.resolve(true);
-    if (asking && !again) return asking;
-    if (!(window.claude && typeof window.claude.use === "function")) return Promise.resolve(false);
-    var wait = new Promise(function(res){ setTimeout(function(){ res(null); }, again ? 20000 : 90000); });
-    asking = Promise.race([window.claude.use("sample"), wait]).then(function(s){
-      if (!s) { asking = null; return false; }
-      WebTeller.setSample(s);
-      if (typeof Teller === "object") Teller.init();
-      return true;
-    }, function(){ asking = null; return false; });
-    return asking;
-  }
-  function placeIcon(){
-    addIcon();
-    if (!document.getElementById("btn-teller-seat")){
-      var tries = 0, iv = setInterval(function(){ addIcon(); if (document.getElementById("btn-teller-seat") || ++tries > 40) clearInterval(iv); }, 250);
-    }
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(placeIcon, 0); });
-  else setTimeout(placeIcon, 0);
-  fetchSample(false);
+  document.addEventListener("DOMContentLoaded", function(){
+    if (!/^https?:$/.test(location.protocol) || typeof fetch !== "function") return;
+    if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+    tcFetch("/api/teller/config").then(function(c){
+      if (!c || !c.configurable) return;
+      var grid = document.querySelector(".hall-icons");
+      if (!grid || document.getElementById("btn-teller-seat")) return;
+      var st = document.createElement("style");
+      st.textContent = ".tc-form select{ width:100%; min-height:44px; font:inherit; padding:8px; background:transparent; color:inherit; border:1px solid var(--line); }" +
+        ".tc-form select option, .tc-form select optgroup{ color:#111; } .tc-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .tc-actions .btn{ flex:1 1 150px; }" +
+        ".tc-form [hidden]{ display:none !important; }";
+      document.head.appendChild(st);
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "hall-icon"; b.id = "btn-teller-seat";
+      b.setAttribute("aria-label", "說書人之席：選擇由誰講述");
+      b.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 42V26a12 12 0 0 1 24 0v16"/><path d="M8 42h32"/><circle cx="24" cy="12" r="5"/><path d="M18 30h12M18 35h12"/></svg>' +
+        '<span class="hi-name">說書人之席</span><span class="hi-sub">由誰講述</span><span class="hi-plain">說書人設定</span>';
+      b.addEventListener("click", openTellerSeat);
+      grid.appendChild(b);
+    }).catch(function(){});
+  });
 })();
 
 /* ============================================================
@@ -12379,38 +12511,14 @@ var NovelDesk = (function(){
   return { open:open, start:start, refresh:refresh, fail:fail, modal:modal, on:on,
     fallbackBtns:fallbackBtns, bindFallback:bindFallback, FAIL:FAIL, source:source, request:null, gate:null };
 })();
-/* 網頁版：說書人用玩家自己的 Claude 帳號寫；先說清楚再請他入席 */
-NovelDesk.FAIL.net = "說書人沒有回應，可以再試一次。";
-NovelDesk.FAIL.off = NovelDesk.FAIL.not_granted + "想改變心意，再按一次「用我的 Claude 帳號請他寫」。";
-/* 擴充（三十七）· 網頁版存小說：用頁面的存檔能力；拿不到（例如沒登入的訪客）就不顯示存檔按鈕 */
-NovelDesk.canSave = false;
-(function(){
-  try {
-    if (!window.claude || typeof window.claude.use !== "function") return;
-    window.claude.use("downloads").then(function(d){
-      if (!d || typeof d.save !== "function") return;
-      NovelDesk.canSave = true;
-      NovelDesk.saveFile = function(filename, text){ return d.save({ filename:filename, data:text }); };
-      var sv = document.getElementById("nv-save"); if (sv) sv.hidden = false;
-    }, function(){});
-  } catch (e){}
-})();
-NovelDesk.gate = function(go){
-  if (WebTeller.available()) return go();
-  NovelDesk.modal("<p class='sys-note'>說書人會用<b>你自己</b>的 Claude 帳號和額度，照這一輪的紀錄寫一篇短篇小說。第一次會跳出 Claude 的確認，按允許才會開始；寫一篇小說要等一會兒。</p>" +
-    NovelDesk.fallbackBtns("<button type='button' class='btn' id='nv-go'>用我的 Claude 帳號請他寫</button>"));
-  NovelDesk.bindFallback(); NovelDesk.on("nv-go", go);
-};
+/* 本機版：交給同一台電腦上的說書人伺服器 */
+NovelDesk.gate = function(go){ go(); };
 NovelDesk.request = function(src){
-  var run = function(){
-    return WebTeller.call("novel", src, 240000).catch(function(e){
-      var c = e && e.code;
-      return { ok:false, error:c === "rate_limited" ? "busy" : (c === "not_granted" ? "not_granted" : (e && e.message === "timeout" ? "timeout" : "bad")) };
-    });
-  };
-  if (WebTeller.available()) return run();
-  if (typeof window.askTellerSample !== "function") return Promise.resolve({ ok:false, error:"off" });
-  return window.askTellerSample(true).then(function(ok){ return ok ? run() : { ok:false, error:"not_granted" }; });
+  if (!/^https?:$/.test(location.protocol) || typeof fetch !== "function") return Promise.resolve({ ok:false, error:"file" });
+  return Teller._fetch("/api/teller/health", null, 4000).then(function(h){
+    if (!h || !h.ok) return { ok:false, error:"off" };
+    return Teller._fetch("/api/teller/novel", src, h.slow ? 450000 : 200000);
+  }).catch(function(e){ return { ok:false, error:(e && e.name === "AbortError") ? "timeout" : "net" }; });
 };
 /* ---------- 擴充（三十九）：第一階段——共用目前狀態、條件標籤、節奏、敘事風格、說書人改寫場景 ----------
    1. World.state()：同行者、剛拒絕的人、羈絆、傷勢、先前選擇、節奏階段，全部從 S 與日誌推出來，
@@ -13230,11 +13338,11 @@ var Coherence = (function(){
     h += "<p class='sys-note'><b>技能庫</b>：" + (pts ? "挑一份帶在身上。" : "現在沒有空位，先放回一份才能挑。") + "</p><div class='lvl-grid'>" +
       base.map(function(sk){ return card(sk, pts, false); }).join("") + mine.map(function(sk){ return card(sk, pts, true); }).join("") + "</div>";
     var d = DRAFT || { name:"", desc:"" };
-    if (d.replaces){ var rp = L.filter(function(x){ return x.id === d.replaces; })[0]; if (rp) h += sysNote("正在改寫〈" + esc(rp.name) + "〉：重新交給主神裁定，接受後會取代技能庫裡原本那一份。"); }
+    if (d.replaces){ var rp = L.filter(function(x){ return x.id === d.replaces; })[0]; if (rp) h += sysNote("正在改寫〈" + esc(rp.name) + "〉：重新交給規則天平裁定，接受後會取代技能庫裡原本那一份。"); }
     h += "<div class='skill-form'><b>自創權柄</b>" +
       "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='16' autocomplete='off' placeholder='例如：讀心術' value='" + esc(d.name) + "' />" +
       "<label for='auth-desc'>技能描述（寫清楚它能做什麼）</label><textarea id='auth-desc' maxlength='120' placeholder='例如：能讀取所有人的心思，隨時使用'>" + esc(d.desc) + "</textarea>" +
-      "<div style='margin-top:10px'><button type='button' class='btn sys-btn' data-sys='auth-eval'>交給主神裁定</button></div>" +
+      "<div style='margin-top:10px'><button type='button' class='btn sys-btn' data-sys='auth-eval'>交給規則天平裁定</button></div>" +
       "<p class='sys-note'>主神秤過之後，這份權柄會放進技能庫，再從技能庫挑選帶上。太重的願望會被削弱或封印，你也可以自己提出代價換更強。</p></div>";
     openHomeModal("權柄之座", h); bindModalButtons();
   };
@@ -16062,12 +16170,13 @@ var ByokTeller = (function(){
   function configured(){ return !!load(); }
   function publicCfg(){ var c = load(); return c ? { provider:c.provider, model:c.model, hasKey:true } : null; }
   function err(code){ var e = new Error(code); e.code = code; return e; }
-  function statusCode(st){ return st === 401 || st === 403 ? "key" : st === 404 ? "model" : st === 429 ? "busy" : "http"; }
-  function httpJson(url, opt, ms){
+  function statusCode(st, j){ return classifyHttp55(st, j); }
+  function httpJson(url, opt, ms, signal){
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = setTimeout(function(){ if (ctl) ctl.abort(); }, ms || 20000);
     var o = {}; for (var k in opt) o[k] = opt[k];
     if (ctl) o.signal = ctl.signal;
+    if (signal && ctl){ if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", function(){ ctl.abort(); }, { once:true }); }
     return fetch(url, o).then(function(r){
       clearTimeout(timer);
       return r.json().catch(function(){ return null; }).then(function(j){ return { status:r.status, ok:r.ok, j:j }; });
@@ -16093,10 +16202,44 @@ function clip(s, n){ s = String(s == null ? "" : s); return s.length > n ? s.sli
 function clean(s, n){ return clip(String(s == null ? "" : s).replace(/[<>]/g, "").replace(/\s+/g, " ").trim(), n); }
 function hasMeta(t){ return META_WORDS.some(w => t.indexOf(w) >= 0); }
 function parseJsonLoose(text){
-  const t = String(text || "").replace(/^```(?:json)?/i, "").replace(/```\s*$/, "").trim();
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a < 0 || b < a) throw new Error("no json");
-  return JSON.parse(t.slice(a, b + 1));
+  let t = String(text == null ? "" : text);
+  t = t.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  if (/<think>/i.test(t)) t = t.replace(/[\s\S]*<think>[\s\S]*?(?=\{)/i, ""); /* 未閉合 think：只取其後 JSON */
+  t = t.replace(/```(?:json)?/gi, "").trim();
+  const a = t.indexOf("{");
+  if (a < 0) throw new Error("no json");
+  let depth = 0, inStr = false, esc = false, end = -1;
+  for (let i = a; i < t.length; i++){
+    const ch = t[i];
+    if (inStr){ if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}"){ depth--; if (depth === 0){ end = i; break; } }
+  }
+  if (end < 0) throw new Error("no json");
+  let raw = t.slice(a, end + 1);
+  try { return JSON.parse(raw); } catch (e){}
+  raw = raw.replace(/,\s*([}\]])/g, "$1"); /* trailing comma */
+  return JSON.parse(raw);
+}
+function contentText55(msg){
+  if (!msg) return "";
+  let c = msg.content;
+  if (Array.isArray(c)) c = c.map(b => typeof b === "string" ? b : (b && (b.text || b.content)) || "").join("");
+  if (typeof c === "string" && c.trim()) return c;
+  const r = msg.reasoning_content || msg.reasoning || "";
+  if (Array.isArray(r)) return r.map(b => typeof b === "string" ? b : (b && (b.text || b.content)) || "").join("");
+  return typeof r === "string" ? r : "";
+}
+function classifyHttp55(st, j){
+  const msg = JSON.stringify((j && (j.error || j.message || j)) || "").toLowerCase();
+  if (/insufficient|quota|credit|billing|payment|balance/.test(msg)) return "busy";
+  if (/api[_ ]?key|unauthorized|authentication|permission|forbidden/.test(msg)) return "key";
+  if (/model.*(not found|does not exist|unknown|invalid)|no such model|unknown model/.test(msg)) return "model";
+  if (st === 401 || st === 403) return "key";
+  if (st === 404) return "model";
+  if (st === 429 || st === 402) return "busy";
+  return "http";
 }
 function ctxBlock(ctx){
   /* 只把前端給的結構化狀態原樣交給模型，這是「當前世界狀態」唯一來源 */
@@ -16199,7 +16342,8 @@ function narratePrompt(ctx, payload){
   const ruling = {
     outcome: payload.outcome, template: clip(payload.template, 700),
     gained: (payload.gained || []).slice(0, 5), lost: (payload.lost || []).slice(0, 5),
-    changes: (payload.changes || []).slice(0, 8)
+    changes: (payload.changes || []).slice(0, 8), must_keep: (payload.must_keep || []).slice(0, 3),
+    story: payload.ctx && payload.ctx.story ? payload.ctx.story : undefined
   };
   const user = ctxBlock(ctx) + "\n<ruling>\n" + JSON.stringify(ruling) + "\n</ruling>\n" + playerBlock(payload.input || "");
   return { system, user, schema:NARR_SCHEMA, maxTokens:3000 };
@@ -16227,25 +16371,36 @@ function npcPrompt(ctx, payload){
 
 /* ---------------- 事後檢查 ---------------- */
 function validateIntent(o, ctx){
-  if (!o || typeof o !== "object") throw new Error("bad intent");
-  const inv = (ctx.inventory || []).map(String);
-  const out = {
-    kind: KINDS.includes(o.kind) ? o.kind : "unclear",
-    intent: INTENT_IDS.includes(o.intent) ? o.intent : null,
-    attr: ATTRS.includes(o.attr) ? o.attr : null,
-    echo: ECHOS.includes(o.echo) ? o.echo : null,
-    items: Array.isArray(o.items) ? o.items.map(String).filter(n => inv.includes(n)).slice(0, 3) : [],
-    background: ["help","hinder","none"].includes(o.background) ? o.background : "none",
-    stance: ["accept","neutral","decline","dismiss","mock","hostile"].includes(o.stance) ? o.stance : "neutral",
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("bad intent");
+  const norm = v => typeof v === "string" ? v.trim().toLowerCase() : v;
+  const KIND_ALIAS = { "行動":"action", "提問":"question", "休息":"rest", "使用道具":"use_item",
+    "組合":"combo", "背包":"inventory", "前進":"advance", "作弊":"cheat", "不清楚":"unclear" };
+  const INTENT_ALIAS = { "感知":"search", "觀察":"search", "搜尋":"search", "交談":"talk", "幫助":"help",
+    "攻擊":"attack", "逃跑":"flee", "交易":"trade", "承諾":"promise", "說謊":"lie", "威脅":"threaten",
+    "治療":"heal", "潛行":"sneak", "祈禱":"pray", "思考":"think", "移動":"move", "前進":"advance", "順從":"yield" };
+  let kind = norm(o.kind); kind = KIND_ALIAS[kind] || kind;
+  if (!KINDS.includes(kind)) throw new Error("bad intent kind"); /* {}／找貓格式／缺 kind 一律拒絕，不假成功 */
+  let intent = norm(o.intent); intent = INTENT_ALIAS[intent] || intent;
+  if ((kind === "action" || kind === "combo") && !INTENT_IDS.includes(intent)) throw new Error("bad intent id");
+  const inv = ((ctx && ctx.inventory) || []).map(String);
+  const attrRaw = typeof o.attr === "string" ? o.attr.trim() : o.attr;
+  const echoRaw = norm(o.echo);
+  return {
+    kind: kind,
+    intent: INTENT_IDS.includes(intent) ? intent : null,
+    attr: ATTRS.includes(attrRaw) ? attrRaw : null,
+    echo: ECHOS.includes(echoRaw) ? echoRaw : null,
+    items: Array.isArray(o.items) ? o.items.filter(x => typeof x === "string").map(x => x.trim()).filter(n => inv.includes(n)).slice(0, 3) : [],
+    background: ["help","hinder","none"].includes(norm(o.background)) ? norm(o.background) : "none",
+    stance: ["accept","neutral","decline","dismiss","mock","hostile"].includes(norm(o.stance)) ? norm(o.stance) : "neutral",
     risky: o.risky === true,
-    clarify: Array.isArray(o.clarify) ? o.clarify.map(s => clean(s, 30)).filter(s => s && !hasMeta(s)).slice(0, 3) : [],
-    summary: clean(o.summary, 40)
+    clarify: Array.isArray(o.clarify) ? o.clarify.filter(x => typeof x === "string").map(s => clean(s, 30)).filter(s => s && !hasMeta(s)).slice(0, 3) : [],
+    summary: typeof o.summary === "string" ? clean(o.summary, 40) : ""
   };
-  if ((out.kind === "action" || out.kind === "combo") && !out.intent) out.kind = "unclear";
-  return out;
 }
 /* 敘事不得出現不存在之物：背包外道具、不在場人物、別區守護者、遊戲外詞 */
 function checkStory(text, ctx, extraAllowed, opts){
+  if (typeof text !== "string") return { ok:false, reason:"bad-type" };
   const t = clean(text, 400);
   if (t.length < 12) return { ok:false, reason:"too-short" };
   if (t.length > 300) return { ok:false, reason:"too-long" };
@@ -16399,37 +16554,38 @@ function checkScene(raw, ctx, payload){
   if (options.length < 2) return { ok:false, reason:"options" };
   return { ok:true, opening:op.text, options:options.slice(0, 4) };
 }
-async function handleApi(kind, body){
+async function handleApi(kind, body, signal){
   const ctx = (body && typeof body.ctx === "object" && body.ctx) || {};
   if (kind === "intent"){
     const text = clean(body.text, 240);
     if (!text) return { ok:false };
     if (ctx.task && ctx.task.protocol === QuestIntentProtocol.protocol)
-      return QuestIntentProtocol.handle(ctx.task, text, runJob);
+      return QuestIntentProtocol.handle(ctx.task, text, function(k, j, p){ return runJob(k, j, p, signal); });
     if (CHEAT_RE.test(text)) return { ok:true, result:{ kind:"cheat", intent:null, attr:null, echo:null, items:[], background:"none", risky:false, clarify:[], summary:"" } };
-    const raw = await runJob("intent", intentPrompt(ctx, text), { text, ctx });
-    return { ok:true, result: validateIntent(raw, ctx) };
+    const raw = await runJob("intent", intentPrompt(ctx, text), { text, ctx }, signal);
+    try { return { ok:true, result: validateIntent(raw, ctx) }; }
+    catch (e){ return { ok:false, error:"format", reason:"bad-intent" }; }
   }
   if (kind === "narrate"){
-    const raw = await runJob("narrate", narratePrompt(ctx, body), body);
+    const raw = await runJob("narrate", narratePrompt(ctx, body), body, signal);
     const chk = checkStory(raw && raw.text, ctx, body.gained || [], { template: body.template });
     return chk.ok ? { ok:true, text:chk.text } : { ok:false, reason:chk.reason };
   }
   if (kind === "novel"){
     const job = novelPrompt(body);
     if (!job.journey.scenes.length) return { ok:false, error:"empty" };
-    const raw = await runJob("novel", job, job.journey);
+    const raw = await runJob("novel", job, job.journey, signal);
     const chk = checkNovel(raw, job.journey);
     return chk.ok ? { ok:true, novel:chk.novel, trimmed:chk.trimmed } : { ok:false, error:"bad", reason:chk.reason };
   }
   if (kind === "scene"){
     if (!body.event || !Array.isArray(body.effects) || !body.effects.length) return { ok:false };
-    const raw = await runJob("scene", scenePrompt(ctx, body), body);
+    const raw = await runJob("scene", scenePrompt(ctx, body), body, signal);
     const chk = checkScene(raw, ctx, body);
     return chk.ok ? { ok:true, opening:chk.opening, options:chk.options } : { ok:false, reason:chk.reason };
   }
   if (kind === "npc"){
-    const raw = await runJob("npc", npcPrompt(ctx, body), body);
+    const raw = await runJob("npc", npcPrompt(ctx, body), body, signal);
     const chk = checkStory(raw && raw.text, Object.assign({}, ctx, { speaker: body.persona && body.persona.name }), [], { allowDigits:true });
     if (!chk.ok) return { ok:false, reason:chk.reason };
     if (/(給你|送你)[^。」]{0,6}(碎片|金幣|道具)/.test(chk.text)) return { ok:false, reason:"gift" };
@@ -16439,7 +16595,7 @@ async function handleApi(kind, body){
 }
 
   /* 直連供應商：格式照 server.js callOpenAI / callAnthropic */
-  async function runJob(kind, job){
+  async function runJob(kind, job, payload, signal){
     var c = load();
     if (!c) throw err("off");
     var p = PROVIDERS[c.provider], model = c.model || p.model;
@@ -16449,37 +16605,38 @@ async function handleApi(kind, body){
         method:"POST",
         headers:{ "content-type":"application/json", "x-api-key":c.key,
           "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
-        body:JSON.stringify({ model:model, max_tokens:job.maxTokens || 2000, system:job.system,
+        body:JSON.stringify({ model:model, max_tokens:job.maxTokens || 2000, system:job.system, output_config:{ format:{ type:"json_schema", schema:job.schema } },
           messages:[{ role:"user", content:job.user + "\n\n只輸出一個 JSON 物件，不要其他文字。" }] })
-      }, ms);
-      if (!r.ok) throw err(statusCode(r.status));
+      }, ms, signal);
+      if (!r.ok) throw err(statusCode(r.status, r.j));
       if (r.j && r.j.stop_reason === "refusal") throw err("format");
-      var text = ((r.j && r.j.content) || []).filter(function(b){ return b.type === "text"; })
-        .map(function(b){ return b.text; }).join("");
+      var text = contentText55({ content: r.j && r.j.content });
       try { return parseJsonLoose(text); } catch (e){ throw err("format"); }
     }
     var messages = [{ role:"system", content:job.system }, { role:"user", content:job.user }];
-    var full = { model:model, messages:messages, temperature:0.6 };
-    if (p.json === "schema") full.response_format = { type:"json_schema", json_schema:{ name:"teller", strict:false, schema:job.schema } };
-    else full.response_format = { type:"json_object" };
-    if (p.effort) full.reasoning_effort = "low";
-    if (job.maxOut) full.max_tokens = job.maxOut;
+    var full = { model:model, messages:messages, temperature:0.2, max_tokens: job.maxOut || job.maxTokens || 2000 };
+    full.response_format = { type:"json_schema", json_schema:{ name:"teller", strict:false, schema:job.schema } };
+    if (p.effort || /qwen3|deepseek|gpt-5|^o[134]/i.test(model)) full.reasoning_effort = "low";
     var headers = { "content-type":"application/json", authorization:"Bearer " + c.key };
     if (c.provider === "openrouter") headers["x-title"] = "huixiang";
-    var rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify(full) }, ms);
+    var rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify(full) }, ms, signal);
+    if (rr.status === 400 || rr.status === 422){
+      var full2 = Object.assign({}, full, { response_format:{ type:"json_object" } });
+      rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify(full2) }, ms, signal);
+    }
     if (rr.status === 400 || rr.status === 422)
-      rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify({ model:model, messages:messages }) }, ms);
-    if (!rr.ok) throw err(statusCode(rr.status));
+      rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify({ model:model, messages:messages, max_tokens:full.max_tokens }) }, ms, signal);
+    if (!rr.ok) throw err(statusCode(rr.status, rr.j));
     var msg = rr.j && rr.j.choices && rr.j.choices[0] && rr.j.choices[0].message;
-    if (!msg || !msg.content) throw err("format");
-    try { return parseJsonLoose(stripThink(msg.content)); } catch (e){ throw err("format"); }
+    var content = contentText55(msg);
+    if (!content) throw err("format");
+    try { return parseJsonLoose(content); } catch (e){ throw err("format"); }
   }
   function call(kind, body, ms){
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
-    var timer;
-    var limit = new Promise(function(_, rej){ timer = setTimeout(function(){ rej(err("timeout")); }, ms || 20000); });
-    return Promise.race([handleApi(kind, body), limit]).then(function(j){ clearTimeout(timer); return j; },
-      function(e){ clearTimeout(timer); throw e; });
+    var timer = setTimeout(function(){ if (ctl) ctl.abort(); }, ms || 20000);
+    return handleApi(kind, body, ctl ? ctl.signal : null).then(function(j){ clearTimeout(timer); return j; },
+      function(e){ clearTimeout(timer); throw (ctl && ctl.signal.aborted) ? err("timeout") : e; });
   }
   function test(){
     return call("intent", { text:"我仔細觀察四周的霧", ctx:{ phase:"explore", inventory:[], all_items:[], npcs:[] } }, 30000)
@@ -16665,14 +16822,13 @@ async function handleApi(kind, body){
     return fetch(p.base + "/models", opt).then(function(r){
       clearTimeout(timer);
       return r.json().catch(function(){ return null; }).then(function(j){
-        if (!r.ok) fail(r.status === 401 || r.status === 403 ? "key" :
-          r.status === 429 ? "busy" : r.status === 404 ? "model" : "http");
+        if (!r.ok) fail(classifyHttp55(r.status, j));
         var data = (j && Array.isArray(j.data)) ? j.data : [];
         var seen = {}, out = [];
         data.forEach(function(m){
           var id = String((m && (m.id || m.name)) || "").trim();
           if (provider === "gemini") id = id.replace(/^models\//, "");
-          if (!id || seen[id]) return;
+          if (!id || seen[id] || /embed|whisper|tts|rerank|guard|moderation/i.test(id)) return;
           seen[id] = 1;
           out.push({ id:id, label:String((m && (m.display_name || m.name)) || id).replace(/^models\//, "") });
         });
@@ -18479,7 +18635,7 @@ function story51LastEntry(kind){
    玩家可見、低調呈現，不堆開發術語。不動存檔與玩法。
    ============================================================ */
 
-var GAME_VERSION = "v54";
+var GAME_VERSION = "v55";
 window.GAME_VERSION = GAME_VERSION;
 
 (function(){
@@ -18531,30 +18687,48 @@ const QuestIntentProtocol = (function(){
   const schema = object({ protocol:{ type:"string", enum:[protocol] }, kind:{ type:"string", enum:["action","clarify","reject"] },
     goal:{ type:"string" }, reason:{ type:"string" }, steps:{ type:"array", items:stepSchema } });
 
-  function exact(value, spec){
-    return value && typeof value === "object" && !Array.isArray(value) &&
-      Object.keys(value).length === spec.required.length &&
-      spec.required.every(key => Object.prototype.hasOwnProperty.call(value, key));
-  }
   function validId(value){ return typeof value === "string" && /^[a-z][a-z0-9_]{0,39}$/i.test(value); }
   function ids(value, limit){
     return Array.isArray(value) && value.length <= limit && value.every(validId) && new Set(value).size === value.length;
   }
-  function validate(value){
-    if (!exact(value, schema) || value.protocol !== protocol || !schema.properties.kind.enum.includes(value.kind) ||
-        typeof value.goal !== "string" || value.goal.length > 100 ||
-        typeof value.reason !== "string" || value.reason.length > 160 || !Array.isArray(value.steps)) return null;
-    if (value.kind !== "action") return value.steps.length === 0 ? value : null;
-    if (!value.goal.trim() || value.steps.length < 1 || value.steps.length > maxSteps) return null;
-    for (const step of value.steps){
-      if (!exact(step, stepSchema) || !validId(step.actionType) || !validId(step.targetId) ||
-          !ids(step.toolIds, 4) || !ids(step.evidenceIds, 4) || (step.skillId !== "" && !validId(step.skillId))) return null;
+  function normalize(value){
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const v = Object.assign({}, value);
+    if (v.protocol !== protocol) return null;
+    if (!schema.properties.kind.enum.includes(v.kind)) return null;
+    v.goal = typeof v.goal === "string" ? v.goal.slice(0, 100) : "";
+    v.reason = typeof v.reason === "string" ? v.reason.slice(0, 160) : "";
+    if (!Array.isArray(v.steps)) v.steps = [];
+    if (v.kind !== "action") return { protocol:protocol, kind:v.kind, goal:v.goal, reason:v.reason, steps:[] };
+    if (!v.goal.trim() || v.steps.length < 1 || v.steps.length > maxSteps) return null;
+    const steps = [];
+    for (const raw of v.steps){
+      if (!raw || typeof raw !== "object") return null;
+      const step = {
+        actionType: raw.actionType, targetId: raw.targetId,
+        toolIds: Array.isArray(raw.toolIds) ? raw.toolIds.slice(0, 4) : [],
+        evidenceIds: Array.isArray(raw.evidenceIds) ? raw.evidenceIds.slice(0, 4) : [],
+        skillId: typeof raw.skillId === "string" ? raw.skillId : "",
+        suggestedCheck: (raw.suggestedCheck && typeof raw.suggestedCheck === "object")
+          ? { attribute: raw.suggestedCheck.attribute, dc: raw.suggestedCheck.dc }
+          : { attribute:"none", dc:0 }
+      };
+      const ATTR_ALIAS = { "力量":"力", "敏捷":"敏", "感知":"感", "魅力":"魅", "智力":"智", "none":"none" };
+      step.suggestedCheck.attribute = ATTR_ALIAS[step.suggestedCheck.attribute] || step.suggestedCheck.attribute;
+      if (!validId(step.actionType) || !validId(step.targetId) ||
+          !ids(step.toolIds, 4) || !ids(step.evidenceIds, 4) ||
+          (step.skillId !== "" && !validId(step.skillId))) return null;
       const check = step.suggestedCheck;
-      if (!exact(check, checkSchema) || !Number.isInteger(check.dc) ||
-          (check.attribute === "none" ? check.dc !== 0 : !attributes.includes(check.attribute) || check.dc < 1 || check.dc > 30)) return null;
+      if (check.attribute === "none") check.dc = 0;
+      else {
+        if (!attributes.includes(check.attribute)) { check.attribute = "none"; check.dc = 0; }
+        else check.dc = Math.max(1, Math.min(30, Math.round(Number(check.dc) || 12)));
+      }
+      steps.push(step);
     }
-    return value;
+    return { protocol:protocol, kind:"action", goal:v.goal, reason:v.reason, steps:steps };
   }
+  function validate(value){ return normalize(value); }
   function job(task, text){
     const system = [
       "你為桌上角色扮演遊戲解讀旅人以自然語言描述的嘗試。只產生意圖提案；程式規則實際驗證、擲骰及執行。",
@@ -18574,7 +18748,12 @@ const QuestIntentProtocol = (function(){
     if (blocked.test(text)) return { ok:true, result:rejection() };
     if (!Array.isArray(task.actions) || !task.actions.length || task.actions.length > 65 ||
         JSON.stringify(task).length > 10000) return { ok:false, error:"quest-context" };
-    const result = validate(await runJob("intent", job(task, text), { text:text, questIntent:true }));
+    let result = validate(await runJob("intent", job(task, text), { text:text, questIntent:true }));
+    if (!result){
+      const j2 = job(task, text);
+      j2.user += "\n上一次回覆格式不合格。只輸出 quest-intent-v1 JSON：protocol、kind、goal、reason、steps；每步含 actionType、targetId、toolIds、evidenceIds、skillId、suggestedCheck{attribute,dc}。不要多餘文字。";
+      try { result = validate(await runJob("intent", j2, { text:text, questIntent:true, repair:true })); } catch (e){ result = null; }
+    }
     return result ? { ok:true, result:result } : { ok:false, error:"quest-format" };
   }
   return { protocol:protocol, validate:validate, handle:handle, blocked:blocked };
@@ -21425,6 +21604,222 @@ window.Guard54 = Guard54;
       return r;
     };
   }
+})();
+
+
+/* ============================================================
+   v55 LLM P0+P1（成因修）：
+   一、入座真測試：選定模型跑 intent+narrate 斷言通過才算已驗證；
+       狀態分已設定未驗證／已驗證／已停用，換供應商清金鑰欄。
+   二、失敗可見：lastError、分類計數、退場 toast 一次。
+   三、保護代價句：ctx 帶 revealed/price、must_keep、protectedTail 補回。
+   四、守護者 coreIdx 修復、問句短路不花判讀呼叫。
+   五、技能明示規則天平非說書人；找貓明示只判讀自由輸入。
+   ============================================================ */
+(function(){
+  if (typeof Teller !== "object") return;
+  var VKEY = "huixiang_byok_verified_v1";
+  var ERR55 = { key:"金鑰不對或無權限", model:"找不到這個名號", busy:"額度用完或太忙",
+    timeout:"判讀逾時", format:"回覆格式不合格", "net-cors":"連不上（網路或 CORS）",
+    http:"服務回了不尋常的答覆", bad:"這次沒說好", off:"還沒填金鑰",
+    "quest-format":"找貓判讀格式不合格", "quest-context":"找貓情境過大" };
+  function verifiedCfg(){
+    try { return JSON.parse(sessionStorage.getItem(VKEY) || "null"); } catch(e){ return null; }
+  }
+  function isVerified(){
+    if (typeof ByokTeller !== "object" || !ByokTeller.configured()) return false;
+    var c = ByokTeller.publicCfg(), v = verifiedCfg();
+    return !!(v && c && v.provider === c.provider && v.model === c.model);
+  }
+  function setVerified(c){
+    try {
+      if (c) sessionStorage.setItem(VKEY, JSON.stringify({ provider:c.provider, model:c.model }));
+      else sessionStorage.removeItem(VKEY);
+    } catch(e){}
+  }
+  Teller.lastError = null;
+  Teller.missesByKind = {};
+  Teller._disabledToast55 = false;
+  Teller.tellerState55 = function(){
+    if (typeof ByokTeller === "object" && ByokTeller.configured())
+      return this.on ? (isVerified() ? "verified" : "configured") : (this.lastError ? "disabled" : "configured");
+    return this.on ? "verified" : "off";
+  };
+  var prevInit55 = Teller.init;
+  Teller.init = function(){
+    if (typeof ByokTeller === "object" && ByokTeller.configured()){
+      this.provider = "byok";
+      this.on = isVerified() && !this._disabled55;
+      return;
+    }
+    this._disabled55 = false;
+    return prevInit55.apply(this, arguments);
+  };
+  /* ctx 帶三表帳本：已揭曉與代價，模型不得重複揭曉或丟掉代價句 */
+  var prevCtx55 = Teller.ctx;
+  if (typeof prevCtx55 === "function"){
+    Teller.ctx = function(){
+      var c = prevCtx55.apply(this, arguments);
+      try {
+        var s = (typeof Story53 === "object" && Story53.st) ? Story53.st() : null;
+        c.story = { revealed: s ? Object.keys(s.revealed || {}) : [],
+          price: !!(s && s.price), priceWarned: !!(s && s.priceWarned) };
+      } catch(e){ c.story = { revealed:[], price:false }; }
+      return c;
+    };
+  }
+  var PRICE_TAIL = "碎片落進掌心時，你腦子裡有什麼輕輕斷了——媽媽在廚房喊你名字的聲音，水壺叫得尖，她喊的那個調子，你想不起來了。記得她會喊，記不得怎麼喊。";
+  var prevPost55 = Teller._post;
+  Teller._post = function(kind, body, ms){
+    var self = this;
+    body = body || {};
+    try {
+      if (kind === "narrate"){
+        var s = (typeof Story53 === "object" && Story53.st) ? Story53.st() : null;
+        body.must_keep = body.must_keep || [];
+        if (s && s.price && body.must_keep.indexOf(PRICE_TAIL) < 0) body.must_keep.push(PRICE_TAIL);
+        if (body.template && body.template.indexOf("喊你名字") >= 0 && body.must_keep.indexOf(PRICE_TAIL) < 0)
+          body.must_keep.push(PRICE_TAIL);
+        if (!body.ctx) body.ctx = this.ctx();
+        if (body.ctx && !body.ctx.story) body.ctx.story = { revealed: s ? Object.keys(s.revealed || {}) : [], price: !!(s && s.price) };
+      }
+    } catch(e){}
+    return prevPost55.call(this, kind, body, ms).then(function(j){
+      if (j && j.ok){
+        self.missesByKind[kind] = 0;
+        if (kind === "narrate" && typeof j.text === "string" && body.must_keep){
+          body.must_keep.forEach(function(t){
+            if (t && j.text.indexOf("喊你名字") < 0) j.text += t; /* protectedTail */
+          });
+        }
+        return j;
+      }
+      var code = (j && (j.error || j.reason)) || "bad";
+      throw Object.assign(new Error(code), { code:code });
+    }).catch(function(e){
+      var code = (e && e.code) || (e && /timeout/i.test(e.message || "") ? "timeout" : "bad");
+      self.lastError = { kind:kind, code:code, at:Date.now() };
+      self.missesByKind[kind] = (self.missesByKind[kind] || 0) + 1;
+      var total = Object.keys(self.missesByKind).reduce(function(a,k){ return a + self.missesByKind[k]; }, 0);
+      if ((self._misses >= 4 || total >= 4) && self.on){
+        self.on = false; self._disabled55 = true;
+        if (!self._disabledToast55){
+          self._disabledToast55 = true;
+          if (typeof toast === "function")
+            toast("說書人連續失手（" + (ERR55[code] || code) + "），已停用，接下來由規則之書講述。可到說書人之席重新驗證。");
+        }
+      }
+      throw e;
+    });
+  };
+  /* 守護者 coreIdx：tellCore 被去重改寫找不到時，整段當 template 改寫，不靜默失效 */
+  var prevNarrate55 = Teller.narrate;
+  if (typeof prevNarrate55 === "function"){
+    Teller.narrate = function(entry, core, coreIdx, cfg, outcome, deltas, invBefore){
+      if (entry && coreIdx < 0 && entry.t)
+        return prevNarrate55.call(this, entry, entry.t, 0, cfg, outcome, deltas, invBefore);
+      return prevNarrate55.apply(this, arguments);
+    };
+  }
+  /* 守護者問句短路：不先花一次判讀再丟棄 */
+  var prevRoute55 = Teller.routeFree;
+  if (typeof prevRoute55 === "function"){
+    Teller.routeFree = function(raw){
+      var text = String(raw || "").trim();
+      if (typeof S === "object" && S && S.phase === "guardian" &&
+          /(嗎|呢|為什麼|為何|怎麼|什麼|誰|哪裡|是不是|可不可以|能不能)[？?。\s]*$/.test(text) &&
+          typeof handleFreeInner === "function"){
+        try { handleFreeInner(text); } catch(err){ if (typeof recoverFromError === "function") recoverFromError(err); }
+        if (typeof scrollDialogue === "function") scrollDialogue();
+        return;
+      }
+      return prevRoute55.apply(this, arguments);
+    };
+  }
+  /* 入座真測試 */
+  function verifySeat(provider, model, key, status){
+    var old = (typeof ByokTeller === "object") ? ByokTeller._load() : null;
+    ByokTeller.set({ provider:provider, model:model, key:key });
+    status("正在驗證說書人判讀與敘事……");
+    var ctx = { phase:"explore", inventory:[], all_items:[], other_guardians:[], story:{ revealed:[], price:false } };
+    return ByokTeller.call("intent", { text:"我仔細觀察四周的霧", ctx:ctx }, 30000).then(function(j){
+      if (!j || !j.ok || !j.result || !j.result.kind) throw Object.assign(new Error("format"), { code:"format" });
+      return ByokTeller.call("narrate", { ctx:ctx, input:"我仔細觀察四周的霧",
+        template:"你蹲下來，霧貼著地面慢慢流，遠處有水聲。你把手按在濕冷的石頭上，等霧散開一點。",
+        outcome:"成功", gained:[], lost:[], changes:[] }, 30000);
+    }).then(function(j){
+      if (!j || !j.ok || typeof j.text !== "string" || j.text.length < 8)
+        throw Object.assign(new Error("format"), { code:"format" });
+      setVerified({ provider:provider, model:model });
+      Teller._misses = 0; Teller.missesByKind = {}; Teller.lastError = null;
+      Teller._disabled55 = false; Teller._disabledToast55 = false; Teller.init();
+      status("已驗證，說書人已入座（" + ByokTeller.PROVIDERS[provider].label + "・" + model + "），接下來的旅程由他來說。找貓委託只判讀自由輸入，場景敘事仍照書中寫好的文字。");
+      return true;
+    }).catch(function(e){
+      var code = (e && e.code) || "bad";
+      Teller.lastError = { kind:"verify", code:code, at:Date.now() };
+      setVerified(null); Teller.on = false;
+      status("已設定但未驗證：" + (ERR55[code] || code) + "。說書人尚未入座，旅程由規則之書講述；換名號或換一家再請一次。");
+      return false;
+    });
+  }
+  window.__verifySeat55 = verifySeat;
+  /* 設定介面守衛：換供應商清金鑰、入座攔截真測試、狀態分級文案 */
+  function patchSeat(){
+    var prov = document.getElementById("by-provider");
+    var keyEl = document.getElementById("by-key");
+    var save = document.getElementById("by-save");
+    var statusEl = document.getElementById("by-status");
+    if (!prov || prov.__v55) return;
+    prov.__v55 = 1;
+    prov.addEventListener("change", function(){
+      if (keyEl){ keyEl.value = ""; keyEl.placeholder = "貼上這家的金鑰"; }
+      setVerified(null);
+    }, true);
+    if (statusEl && typeof ByokTeller === "object" && ByokTeller.configured() && !isVerified())
+      statusEl.textContent = "已設定但未驗證：請照順序測試並請入座，通過判讀與敘事驗證後才由說書人講述；在此之前由規則之書講述。";
+    if (save){
+      save.addEventListener("click", function(ev){
+        var provider = prov.value;
+        var key = keyEl ? keyEl.value.trim() : "";
+        var cur = ByokTeller._load();
+        if (!key && cur && cur.provider === provider) key = cur.key;
+        if (!key) return; /* 交原介面提示 */
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        var man = document.getElementById("by-model-manual");
+        var sel = document.getElementById("by-model");
+        var model = (man && man.value.trim()) || (sel && sel.value) || ByokTeller.PROVIDERS[provider].model;
+        if (/\s/.test(key) || key.length < 8){
+          if (statusEl) statusEl.textContent = "金鑰格式看起來不對（太短，或含空白）。";
+          return;
+        }
+        save.disabled = true;
+        verifySeat(provider, model, key, function(t){ if (statusEl) statusEl.textContent = t; })
+          .then(function(){ save.disabled = false; if (keyEl){ keyEl.value = ""; keyEl.placeholder = "已有一把金鑰，留空沿用"; } });
+      }, true);
+    }
+  }
+  /* 文案明示與找貓錯誤類別 */
+  function patchText(){
+    try {
+      document.querySelectorAll(".sys-note,.hint-card,#by-status").forEach(function(el){
+        if (el.__v55t === el.textContent) return;
+        var t = el.textContent;
+        t = t.replace(/連上了，這家有 (\d+) 位名號可挑。選好後按「請這位說書人」。/,
+          "名號列表連上了，這家有 $1 位名號可挑（尚未驗證判讀）。選好後按「請這位說書人」，會再驗證判讀與敘事。");
+        t = t.replace("說書人未能判讀，可以重試或使用固定選項。",
+          "說書人未能判讀（" + (ERR55[Teller.lastError && Teller.lastError.code] || "格式不合格") + "），可以重試或使用固定選項。找貓只判讀自由輸入，敘事照書中文字。");
+        if (t !== el.textContent) el.textContent = t;
+        el.__v55t = el.textContent;
+      });
+    } catch(e){}
+    patchSeat();
+  }
+  if (typeof MutationObserver === "function" && document.body){
+    new MutationObserver(function(){ patchText(); }).observe(document.body, { childList:true, subtree:true, characterData:true });
+  }
+  patchText();
+  Teller.init();
 })();
 
 </script>
