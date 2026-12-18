@@ -20,7 +20,7 @@ const chat=content=>({status:200,j:{choices:[{message:{content}}]}});
 const intentOk=JSON.stringify({kind:'action',intent:'search',attr:'感',echo:null,items:[],background:'none',stance:'neutral',risky:false,clarify:[],summary:'觀察'});
 (async()=>{
  await sleep(900);
- check('版號 v55',ev('window.GAME_VERSION')==='v55');
+ check('版號 v63',ev('window.GAME_VERSION')==='v63');
  ev(`ByokTeller.set({provider:'groq',model:'qwen/qwen3.8-27b',key:'test-key-123456'}); Teller.init();1`);
  check('未驗證不入座',ev('Teller.on')===false&&ev('Teller.tellerState55()')==='configured',ev('Teller.tellerState55()'));
  const ctx=`{phase:'explore',inventory:[],all_items:[],other_guardians:[]}`;

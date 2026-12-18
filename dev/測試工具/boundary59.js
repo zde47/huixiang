@@ -56,7 +56,7 @@ async function say(t) {
 }
 (async () => {
   await sleep(800);
-  check('版號 v59', ev('window.GAME_VERSION') === 'v59', ev('window.GAME_VERSION'));
+  check('版號 v63', ev('window.GAME_VERSION') === 'v63', ev('window.GAME_VERSION'));
   await start('42');
 
   // 一、問句不執行
