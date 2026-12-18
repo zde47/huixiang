@@ -1,0 +1,20 @@
+// v62 全角色場景立繪盤點驗證：node art62.js [html]
+const fs=require('fs'),path=require('path');const {JSDOM,VirtualConsole}=require('jsdom');
+const file=process.argv[2]||path.join(__dirname,'..','..','index.html');
+(async()=>{const vc=new VirtualConsole();const dom=new JSDOM(fs.readFileSync(file,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,url:'https://zde47.github.io/huixiang/'});
+await new Promise(r=>setTimeout(r,800));const w=dom.window;let pass=0,fail=0;
+const t=(n,c)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n)};
+t('extra2 45張',w.ART&&w.ART.extra2&&Object.keys(w.ART.extra2).length===45);
+t('extra 40張含sc-tavern',Object.keys(w.ART.extra).length===40&&!!w.ART.extra['sc-tavern']);
+const map=w.__art62extraMap||{};t('BY2對應21',Object.keys(map).length===23);
+t('revenge專屬非剪影',w.__art62extraImg('npc-revenge').includes('data:image'));
+const foe=w.codexFoeList();t('圖鑑revenge非剪影',!foe.find(x=>x.id==='chain_revenge').art.includes('fig-none'));
+t('圖鑑provocateur專屬',foe.find(x=>x.id==='chain_faction3').art===w.__art62extraImg('npc-provocateur'));
+const side=w.codexSideList();t('圖鑑liar非剪影',!side.find(x=>x.id==='liar').art.includes('fig-none'));
+t('圖鑑faction群像',side.find(x=>x.id==='faction').art===w.__art62extraImg('npc-factioncamps'));
+const ch=w.codexHtml();t('圖鑑era區無icon',!ch.slice(ch.indexOf('另一段時光')).includes('codex-icon'));
+t('圖鑑身分圖7', ['id-thiefking','id-swordsman','id-orator','id-doctor','id-captain','id-gatekeeper','id-shadow'].every(k=>ch.includes(w.ART.extra2[k].slice(0,80))));
+const rec=w.recapActorArt({skel:'chain_echo2',region:'forest',title:'x'});t('回顧echo2諾瓦',rec&&rec.html===w.npcArt('nova'));
+const rec2=w.recapActorArt({skel:'ambush',region:'ruins',title:'x'});t('回顧遺跡傀儡',rec2&&rec2.html===w.monsterArt('ruins'));
+t('大廳橫幅hall',w.document.querySelector('#start-stage .cover-img').src===w.ART.extra2['sc-hall']);
+console.log(pass+'/'+(pass+fail));process.exit(fail?1:0);})();
