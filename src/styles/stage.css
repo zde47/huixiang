@@ -1,0 +1,415 @@
+
+      /* ===== 封面 / 結局選項 / 故事回顧 / 舞台對齊修正 ===== */
+      .art-img{ animation:none; }
+      .stage::after,.mini-stage::after,.summon-stage::after,.end-stage::after{ z-index:2; }
+      .anomaly{ z-index:1; }
+      .anomaly .mistband{ opacity:.30; }
+      .actor{ z-index:3; }
+      .actor.yielded .fig{ transform:translateY(12px) rotate(2deg); filter:saturate(.85) brightness(1.05); }
+      .actor.offended .fig{ animation:hurtShake .55s ease; }
+      .actor.warm .fig{ filter:brightness(1.14) saturate(1.12); }
+      .actor.passed{ opacity:.5; }
+      .actor.passed .fig{ transform:translateX(14px) rotate(3deg); filter:grayscale(.35); }
+      @media (max-width:640px){
+        .statusbar{  font-size:.76rem;   }
+        
+        .statusbar .xpbar,.statusbar .hpbar{ display:none; }
+        .statusbar .shards{ letter-spacing:.04em; }
+        .statusbar .suptag,.statusbar .goldtag{ display:inline; }
+        .statusbar .bondtag,.statusbar .regiontag,.statusbar .seedtag{ display:none; }
+        .hpbar{ width:36px; } .xpbar{ width:24px; }
+        
+      }
+      #view-start{ max-width:820px; }
+      .cover{ position:relative; overflow:hidden; border:1px solid var(--line);
+        outline:1px solid rgba(217,180,92,.4); outline-offset:4px;
+        aspect-ratio:16/10; background:#0a120e; box-shadow:0 14px 38px rgba(0,0,0,.5); }
+      .cover-img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 40%; }
+      .cover .motes{ z-index:2; }
+      .cover-shade{ position:absolute; inset:0; z-index:3; pointer-events:none;
+        background:linear-gradient(180deg,rgba(6,12,9,.18) 0%,transparent 34%,transparent 52%,rgba(6,12,9,.72) 88%,rgba(6,12,9,.9) 100%); }
+      .cover-title{ position:absolute; left:0; right:0; bottom:0; z-index:4; text-align:center; padding:0 16px 20px; }
+      .cover-shards{ color:#ffd970; letter-spacing:.9em; text-indent:.9em; font-size:.95rem; text-shadow:0 0 12px rgba(255,207,77,.8); }
+      .cover-title h1{ font-size:clamp(2.7rem,9vw,4.6rem); letter-spacing:.2em; text-indent:.2em; line-height:1.15;
+        color:#f6ecd2; text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 26px rgba(0,0,0,.65); }
+      .cover-sub{ margin:4px 0 0; color:#e8dcbc; font-size:clamp(.92rem,2.6vw,1.05rem); letter-spacing:.2em;
+        text-shadow:0 2px 8px rgba(0,0,0,.9); }
+      @media (max-width:640px){
+        .cover{ aspect-ratio:4/4.4; }
+        .cover-img{ object-position:center 38%; }
+        .cover-title{ padding-bottom:16px; }
+        .cover-sub{ font-size:.86rem; letter-spacing:.05em; white-space:nowrap; }
+        .cover-shards{ font-size:.8rem; letter-spacing:.6em; text-indent:.6em; }
+      }
+      .end-actions{    margin-top:12px; }
+      .end-actions .btn{ margin-top:0; }
+            .shop-row{ grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));  }
+      .shop-btn{ background:rgba(20,33,26,.85); border:1px dashed var(--line); color:var(--ink);
+         font-family:"Noto Sans TC",sans-serif;    }
+      .shop-btn:hover:not(:disabled){ border-color:var(--gold); }
+      .shop-btn:disabled{ opacity:.45; cursor:not-allowed; }
+      .shop-btn b{ color:var(--gold); }
+      /* 故事回顧 */
+      #view-recap{ max-width:860px; margin:0 auto; padding:18px 14px 48px; }
+      .recap-stage{ position:relative; overflow:hidden; border:1px solid var(--line); background:#0a120e;
+        aspect-ratio:16/9; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+      .recap-stage .scene-img{ animation:none; }
+      .recap-stage::before{ content:""; position:absolute; inset:8px; border:1px solid rgba(217,180,92,.5);
+        outline:1px solid rgba(236,225,198,.18); outline-offset:3px; pointer-events:none; z-index:6; }
+      .recap-card{ position:absolute; bottom:5%; width:min(23%,185px); z-index:3; }
+      .recap-card.player{ left:6%; } .recap-card.actor-card{ right:6%; width:min(26%,210px); }
+      .recap-card .fig{ animation:recapEnter .55s cubic-bezier(.2,1.3,.4,1) both; }
+      .recap-card.actor-card .fig{ animation-delay:.12s; }
+      .recap-card .nameplate{ bottom:-8px; }
+      .recap-shard{ position:absolute; left:50%; top:30%; transform:translateX(-50%); z-index:5;
+        font-size:2.6rem; color:#ffd970; text-shadow:0 0 18px #ffcf4d; animation:recapShard 1.1s ease both; }
+      .recap-caption{ border:1px solid var(--line); border-top:none; background:var(--paper-3);   }
+      .recap-caption .rc-title{ font-family:"Noto Sans TC",sans-serif; font-size:.78rem; font-weight:700;
+        letter-spacing:.16em; color:var(--gold); margin-bottom:4px; }
+      .recap-caption .rc-action{ color:var(--ink-soft); font-style:italic; margin:0 0 6px; }
+      .recap-caption .rc-text{ font-size:1.04rem; line-height:1.7; white-space:pre-wrap; margin:0; }
+      .recap-badge{ display:inline-block; font-family:"Noto Sans TC",sans-serif; font-weight:900; font-size:.8rem;
+        border:1px solid var(--gold); color:var(--gold); padding:1px 10px; border-radius:999px; margin-left:8px; letter-spacing:.08em; }
+      .recap-progress{ height:6px; background:rgba(217,180,92,.18); margin:14px 0 6px; }
+      .recap-progress i{ display:block; height:100%; background:var(--gold); transition:width .4s ease; }
+      .recap-count{ font-family:"Noto Sans TC",sans-serif; font-size:.82rem; color:var(--ink-soft); text-align:center; }
+      .recap-controls{    justify-content:center; margin-top:10px;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)); }
+      
+      @keyframes recapEnter{ from{ transform:translateY(46px); opacity:0; } to{ transform:none; opacity:1; } }
+      @keyframes recapShard{ 0%{ transform:translateX(-50%) scale(.4) rotate(-30deg); opacity:0; }
+        55%{ transform:translateX(-50%) scale(1.25) rotate(8deg); opacity:1; }
+        100%{ transform:translateX(-50%) scale(1); opacity:1; } }
+      @media (max-width:640px){
+        .recap-stage{ aspect-ratio:4/3.4; }
+        .recap-card{ width:31%; } .recap-card.actor-card{ width:35%; }
+        .recap-card.player{ left:3%; } .recap-card.actor-card{ right:3%; }
+        
+        
+      }
+          
+/* 來源：原動態樣式層（行 15164），已整併 */
+html body .statusbar .partytag .pt-short{ display:none; }
+@media (max-width:1100px){
+  html body .statusbar > span.partytag{ flex:0 0 auto; min-width:auto; overflow:visible; text-overflow:clip; }
+  html body .statusbar .partytag .pt-full{ display:none; }
+  html body .statusbar .partytag .pt-short{ display:inline; }
+  html body .statusbar > span.bondtag, html body .statusbar > span.daytag{ flex:0 1 auto; min-width:0; }
+}
+html body .stage .actor .fig{ border:0; outline:0; background:transparent; box-shadow:none; }
+html body .stage .actor .fig::before{ content:none; }
+html body .stage .actor .fig .art-img{ filter:drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
+html body .fig-none{ display:block; position:relative; aspect-ratio:5/6; width:100%; }
+html body .fig-none svg{ position:absolute; left:12%; right:12%; bottom:0; width:76%; height:auto; opacity:.82; }
+html body .fig-none::after{ content:""; position:absolute; left:8%; right:8%; bottom:-4%; height:14%; border-radius:50%; background:radial-gradient(ellipse at center, rgba(0,0,0,.45), transparent 70%); }
+html body .bubble{ scrollbar-width:none; }
+html body .bubble::-webkit-scrollbar{ display:none; width:0; height:0; }
+@media (min-width:641px){
+  html body #bubble-dock:not([hidden]){  margin:8px 0 2px; }
+  html body #bubble-dock .bubble{ position:relative; display:block; inset:auto; margin:0 0 0 auto; width:auto;  max-height:none; overflow:visible; animation:none; }
+  html body #bubble-dock .bubble::after{ right:calc(18% - 8px); top:-10px; bottom:auto; background:inherit; transform:rotate(-135deg); }
+}
+html body #choices:has(> :nth-child(4):last-child){ grid-template-columns:repeat(2,minmax(0,1fr)); }
+html body .hall-icon .hi-sub, html body .hall-icon .hi-plain, html body .avatar-opt small, html body .avatar-opt b, html body .avatar-opt strong, html body .choice-btn > span{ text-wrap:balance; }
+@media (max-width:640px){
+  html body #action-area .inputrow.big{ position:sticky; bottom:0; z-index:6; margin:10px -8px 0; padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px)); background:var(--bar-bg,#0a120e); box-shadow:0 -6px 14px rgba(0,0,0,.35); }
+}
+/* 來源：原動態樣式層（行 19329），已整併 */
+.cat-flow-open{font-size:.85rem;padding:4px 10px;white-space:nowrap}
+#end-summary>.cat-flow-open{margin-top:10px}
+
+#cat-scene-info .cat-location .cat-time{margin-inline-start:auto}
+#cat-flow-dialog{width:min(840px,calc(100% - 24px));height:min(760px,calc(100dvh - 24px));max-height:none;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);color:var(--ink);box-shadow:0 14px 55px rgba(0,0,0,.45);line-height:1.55}
+#cat-flow-dialog[open]{display:flex;flex-direction:column}
+#cat-flow-dialog::backdrop{background:rgba(0,0,0,.66)}
+#cat-flow-dialog h2,#cat-flow-dialog h3,#cat-flow-dialog p{margin:0}
+#cat-flow-dialog .cat-flow-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:14px 16px;border-bottom:1px solid var(--line)}
+#cat-flow-dialog h2{font-size:1.25rem;color:var(--gold)}
+#cat-flow-dialog .cat-flow-head p{font-size:.85rem;color:var(--ink-soft)}
+#cat-flow-dialog .cat-flow-close{white-space:nowrap}
+#cat-flow-dialog .cat-flow-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1;min-height:0}
+#cat-flow-dialog .cat-flow-map,#cat-flow-dialog .cat-flow-detail{overflow:auto;overscroll-behavior:contain;padding:14px 16px;overflow-wrap:anywhere}
+#cat-flow-dialog .cat-flow-detail{border-inline-start:1px solid var(--line)}
+#cat-flow-dialog .cat-flow-detail h3{margin-bottom:10px;color:var(--gold)}
+#cat-flow-dialog .cat-flow-rows,#cat-flow-dialog .cat-flow-records{list-style:none;margin:0;padding:0}
+#cat-flow-dialog .cat-flow-records li+li{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+#cat-flow-dialog .cat-flow-detail p{margin-top:3px;white-space:pre-line}
+#cat-flow-dialog .cat-flow-meta{font-size:.84rem;color:var(--ink-soft)}
+#cat-flow-dialog .cat-flow-row{position:relative;padding-inline-start:17px;padding-bottom:12px}
+#cat-flow-dialog .cat-flow-row::before{content:'';position:absolute;inset:0 auto 0 3px;border-inline-start:1px dashed var(--ink-soft);opacity:.44}
+#cat-flow-dialog .cat-flow-row:first-child::before{top:20px}
+#cat-flow-dialog .cat-flow-row:last-child::before{bottom:auto;height:20px}
+#cat-flow-dialog .cat-flow-row[data-reached]::before{border-inline-start-color:var(--gold);border-inline-start-style:solid;opacity:.78}
+#cat-flow-dialog .cat-flow-row::after{content:'';position:absolute;top:17px;left:0;width:7px;height:7px;border-radius:50%;background:var(--ink-soft)}
+#cat-flow-dialog .cat-flow-row[data-reached]::after{background:var(--gold)}
+#cat-flow-dialog .cat-flow-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0 0 10px;padding-inline-start:8px;border-inline-start:1px solid var(--line)}
+#cat-flow-dialog .cat-flow-node{display:block;width:100%;min-height:40px;text-align:start;padding:5px 9px;border:1px solid var(--gold);border-radius:6px;color:var(--ink);background:color-mix(in srgb,var(--gold) 10%,transparent);font:inherit;cursor:pointer}
+#cat-flow-dialog .cat-flow-node:disabled{border:1px dashed color-mix(in srgb,var(--ink-soft) 65%,transparent);color:var(--ink-soft);background:none}
+#cat-flow-dialog .cat-flow-node[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 22%,transparent);box-shadow:inset 0 0 0 1px var(--gold)}
+#cat-flow-dialog .cat-flow-node:focus-visible,#cat-flow-dialog .cat-flow-detail:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#cat-flow-dialog .cat-flow-branches .cat-flow-node{font-size:.83rem}
+#cat-flow-dialog .cat-flow-current{color:var(--gold);font-size:.79rem;margin-inline-start:.5em}
+@media(max-width:640px){#cat-flow-dialog .cat-flow-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,.92fr)}
+#cat-flow-dialog .cat-flow-map,#cat-flow-dialog .cat-flow-detail,#cat-flow-dialog .cat-flow-head{padding:10px 12px}
+#cat-flow-dialog .cat-flow-detail{border-inline-start:0;border-top:1px solid var(--line)}}
+/* 來源：原動態樣式層（行 20193），已整併 */
+#cat-scene-info{border:1px solid var(--line);background:var(--paper-2);padding:10px 15px;line-height:1.55;overflow-wrap:anywhere}
+#cat-scene-info .cat-location{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+#cat-scene-info .cat-time{font-family:'Noto Sans TC',sans-serif;color:var(--gold);font-size:.85rem}
+#cat-scene-info .cat-goal{margin:4px 0 2px;font-size:1rem}
+#cat-scene-info .cat-objects,#cat-scene-info .cat-notes-body{margin:0;color:var(--ink-soft);font-size:.88rem}
+#cat-scene-info .cat-objects b,#cat-scene-info .cat-notes-body b{color:var(--ink)}
+#cat-scene-info .cat-notes{margin-top:6px;border-top:1px solid var(--line)}
+#cat-scene-info summary,.cat-more summary,#view-game[data-cat-view] .cat-roll summary{cursor:pointer;color:var(--ink);padding:6px 0}
+#cat-scene-info ul{margin:3px 0 2px;padding-inline-start:1.3em}
+#cat-scene-info li+li{margin-top:3px}
+#view-game[data-cat-view] #dialogue .cat-roll{margin-top:5px;color:var(--ink-soft);font-size:.85rem}
+#view-game[data-cat-view] #dialogue .cat-roll p{margin:2px 0}
+
+
+#view-game[data-cat-view] #choices .cat-action-grid .choice-btn{min-width:0;}
+#view-game[data-cat-view] #choices .cat-action-grid .choice-btn:disabled{background:transparent}
+#view-game[data-cat-view] #choices .cat-action-title{font-size:.88rem;margin:0 0 4px;color:var(--gold)}
+#view-game[data-cat-view] #choices .cat-more{padding:2px 10px;border:1px solid var(--line);min-width:0}
+#view-game[data-cat-view] #choices .cat-more[open]{padding-bottom:8px}
+
+#view-game[data-cat-view] .inputrow[data-cat-input]{grid-template-columns:minmax(0,1fr) auto}
+#view-game[data-cat-view] .inputrow[data-cat-input] input{width:100%;}
+
+#view-game[data-cat-view] #quest-core-feedback{grid-column:1/-1;margin:0;font-family:'Noto Sans TC',sans-serif;color:var(--ink);overflow-wrap:anywhere}
+#view-game[data-cat-view] #quest-core-feedback:empty{display:none}
+
+@media (max-width:640px){#cat-scene-info{padding:8px 10px}
+ 
+ 
+ #view-game[data-cat-view] #choices .cat-more summary,#cat-scene-info summary{padding:7px 0}
+}
+/* 來源：原動態樣式層（行 21578），已整併 */
+#view-summon{padding:12px 12px 28px}
+#view-summon .book-frame{padding:14px 14px 16px}
+/* h1 有 inline font-size，壓 inline 保留重要宣告 */
+#view-summon h1{font-size:1.28rem !important;line-height:1.35}
+#view-summon .sub{font-size:.86rem;margin:2px 0 10px;line-height:1.5}
+#view-summon .summon-stage{height:218px;margin-bottom:10px}
+#view-summon .summon-stage .hero{width:138px;bottom:8px}
+#summon-cards.cards{align-items:start;gap:10px}
+#summon-cards .card{aspect-ratio:auto;min-height:0;height:auto}
+#summon-cards .card .face{padding:12px 12px 13px;gap:6px;justify-content:flex-start;overflow:visible}
+#summon-cards .card .back{position:absolute;inset:0;justify-content:center}
+#summon-cards .card .front{position:relative;inset:auto;min-height:0;text-align:left;align-items:stretch}
+#summon-cards .kind{font-size:.72rem;letter-spacing:.24em;text-align:center}
+#summon-cards .name{font-size:1.12rem;line-height:1.3;text-align:center;overflow-wrap:anywhere}
+#summon-cards .fig{width:56px;height:56px;margin:0 auto;flex:0 0 auto}
+#summon-cards .fig .art-img{width:100%;height:100%;object-fit:cover}
+#summon-cards .desc{font-size:.84rem;line-height:1.55;color:var(--ink-soft)}
+#summon-cards .summon-bg{margin:0;text-align:center;color:var(--ink);overflow-wrap:anywhere}
+#summon-cards .summon-meta{display:grid;gap:3px;margin-top:2px;font-family:'Noto Sans TC',sans-serif;font-size:.8rem;line-height:1.45;color:var(--ink-soft)}
+#summon-cards .summon-meta b{color:var(--gold);font-weight:700;margin-right:6px;white-space:nowrap}
+#summon-cards .summon-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:4px;padding-top:8px;border-top:1px solid var(--line-soft)}
+#summon-cards .summon-stats span{text-align:center;font-family:'Noto Sans TC',sans-serif;font-size:.8rem;line-height:1.35;color:var(--ink-soft);white-space:nowrap}
+#summon-cards .summon-stats b{display:block;font-size:.72rem;color:var(--gold)}
+#summon-cards .summon-lines{margin:0;display:grid;gap:3px;text-align:center;overflow-wrap:anywhere}
+#view-summon #btn-enter{margin-top:10px;padding:11px;font-size:1.02rem;min-height:48px}
+@media (max-width:640px){
+ #view-summon{padding:8px 8px 22px}#view-summon .book-frame{padding:11px 10px 12px}
+ #view-summon .summon-stage{height:176px}#view-summon .summon-stage .hero{width:112px}
+ 
+ #summon-cards .card .front{padding:10px 12px 11px}
+ #summon-cards .kind,#summon-cards .name,#summon-cards .summon-bg{text-align:left}
+ #summon-cards .fig{width:46px;height:46px;margin:0}
+ #summon-cards .summon-lines{text-align:left}
+ #summon-cards .desc{font-size:.86rem}
+}
+html body #view-game .stage{height:min(46dvh,440px);min-height:260px}
+html body #view-game .statusbar{font-size:.84rem;line-height:1.4;padding:6px 10px;gap:3px 10px;flex-wrap:wrap}
+html body #view-game .statusbar button{min-height:36px;padding:4px 10px;font-size:.82rem}
+html body #view-game .dialogue,html body #view-game #cat-scene-info{border:1px solid var(--line);background:var(--paper-3);padding:12px 14px;min-height:0;line-height:1.55}
+html body #view-game #cat-scene-info{border-bottom:none}
+html body #view-game .dialogue .d-title{font-size:.76rem;letter-spacing:.16em;margin-bottom:3px}
+html body #view-game .dialogue .d-text{font-size:1.02rem;line-height:1.6}
+html body #view-game .dialogue .d-sub{font-size:.82rem;line-height:1.5}
+html body #view-game .choices,html body #view-game[data-cat-view] #choices .cat-action-grid{gap:8px}
+html body #view-game .choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+html body #view-game[data-cat-view] #choices .cat-action-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+html body #view-game .choice-btn,html body #view-game[data-cat-view] #choices .cat-action-grid .choice-btn{min-height:48px;padding:10px 12px;font-size:.96rem;line-height:1.45;gap:8px;align-items:center}
+html body #view-game .choice-btn:disabled,html body #view-game[data-cat-view] #choices .cat-action-grid .choice-btn:disabled{opacity:.62;color:var(--ink-soft)}
+html body #view-game .choice-btn .note{font-size:.8rem;line-height:1.45}
+html body #view-game .suggest-grid{gap:8px}
+html body #view-game .suggest-card{min-height:0;padding:10px 12px;gap:4px}
+html body #view-game .suggest-card .stext{font-size:.96rem;line-height:1.5}
+html body #view-game .suggest-card .smeta{font-size:.78rem;line-height:1.45}
+html body #view-game .inputrow{gap:8px;margin-top:10px}
+html body #view-game .inputrow.big input,html body #view-game .inputrow input{padding:10px 12px;font-size:1rem;line-height:1.4}
+html body #view-game .inputrow.big button,html body #view-game .inputrow button{padding:0 18px;font-size:.98rem;white-space:nowrap}
+html body #view-game #quest-core-feedback{font-size:.82rem;line-height:1.45}
+@media (max-width:640px){
+ html body #view-game .stage{height:38dvh;min-height:236px}
+ html body #view-game .statusbar{font-size:.8rem;padding:5px 7px;gap:2px 7px}
+ html body #view-game .statusbar button{min-height:34px;padding:3px 7px;font-size:.78rem}
+ html body #view-game .dialogue,html body #view-game #cat-scene-info{padding:10px 11px}
+ html body #view-game .dialogue .d-text{font-size:.98rem}
+ html body #view-game .choices,html body #view-game[data-cat-view] #choices .cat-action-grid,html body #view-game .suggest-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+ html body #view-game .choice-btn,html body #view-game[data-cat-view] #choices .cat-action-grid .choice-btn{min-height:46px;padding:9px 11px;font-size:.94rem}
+ html body #view-game .inputrow.big input,html body #view-game .inputrow input{font-size:1rem}
+ html body #view-game .inputrow.big button,html body #view-game .inputrow button{padding:0 14px}
+}
+/* 來源：原動態樣式層（行 21716），已整併 */
+@media (min-width:641px){
+ #summon-cards.cards{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);grid-template-rows:1fr 1fr;align-items:stretch;gap:10px}
+ #summon-cards .card{height:100%;min-height:0}
+ /* grid-column 保留重要宣告：既有回歸 ui59 以原文斷言此宣告 */
+ #summon-cards .card:nth-child(1){grid-column:1!important;grid-row:1/3}
+ #summon-cards .card:nth-child(2){grid-column:2;grid-row:1}
+ #summon-cards .card:nth-child(3){grid-column:2!important;grid-row:2}
+ #summon-cards .card .face{height:100%;box-sizing:border-box}
+ #summon-cards .card .front{height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+ #summon-cards .card:nth-child(1) .front{justify-content:flex-start;gap:7px}
+ #summon-cards .card:nth-child(1) .desc{display:flex;flex-direction:column;flex:1 1 auto;gap:8px}
+ #summon-cards .card:nth-child(1) .summon-bg{margin-top:2px}
+ #summon-cards .card:nth-child(1) .summon-meta{margin-top:2px}
+ #summon-cards .card:nth-child(1) .summon-stats{margin-top:auto}
+ #summon-cards .card:nth-child(2) .front,#summon-cards .card:nth-child(3) .front{justify-content:center;gap:8px;padding-top:16px;padding-bottom:16px}
+ #summon-cards .card:nth-child(2) .desc,#summon-cards .card:nth-child(3) .desc{margin:0}
+ #summon-cards .card:nth-child(2) .summon-lines,#summon-cards .card:nth-child(3) .summon-lines{gap:5px}
+}
+@media (max-width:640px){
+ #summon-cards.cards{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:8px}
+ #summon-cards .card{grid-column:auto;grid-row:auto;height:auto}
+ #summon-cards .card .face,#summon-cards .card .front{height:auto}
+ #summon-cards .card:nth-child(2) .front,#summon-cards .card:nth-child(3) .front{justify-content:flex-start}
+}
+/* 來源：原動態樣式層（行 22068），已整併 */
+
+
+html body #view-game .stage .actor.player{width:min(23%,198px,32dvh)}
+html body #view-game .stage::before{inset:4px;opacity:.55}
+
+html body .alloc-head button,html body .item-row button,html body .icon-chip,html body .cat-flow-open,html body #cat-flow-dialog .cat-flow-close{min-height:44px}
+html body .alloc-cell .pm button{flex:0 0 auto}
+
+
+html body .avatar-opt .ao-k,html body .avatar-opt .ao-it{white-space:nowrap}
+html body .suggest-card .smeta{text-wrap:balance}
+html body #view-game .scene-img.dim{filter:saturate(.8) contrast(1.05) brightness(.72)}
+html body .anomaly-night{background:rgba(10,16,44,.28)}
+@media (max-width:640px){
+
+html body #view-game .stage .actor.player{width:min(33%,26dvh)}
+html body .alloc-rows{grid-template-columns:repeat(3,minmax(0,1fr))}
+html body #view-start .cover{height:214px}
+html body #view-start .cover-img,html body #view-start .cover-shade{top:56px;height:calc(100% - 56px)}
+html body .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+html body .avatar-row{max-height:none;overflow:visible}
+html body #view-game .stage{scroll-margin-top:104px}
+}
+/* 全域規格層（原 ui58，實際生效順序最後） */
+:root{--ui-gap:10px;--ui-pad:12px;--ui-btn-h:48px;--ui-btn-pad:10px 14px;--ui-font:.96rem;--ui-small:.84rem}
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+img,svg,video{max-width:100%}
+button,input,select,textarea{font:inherit}
+button,input,select,textarea{min-width:0}
+input,select,textarea{font-size:1rem}
+select{color-scheme:dark;background:var(--paper-3);color:var(--ink);border:1px solid var(--line)}
+select option,select optgroup{background:#1b2b22;color:#ece1c6}
+select option:checked{background:#2a4234 linear-gradient(0deg,#2a4234,#2a4234);color:#f2e8d0}
+select option:hover,select option:focus{background:#28452f;color:#f2e8d0}
+select:disabled,select option:disabled{background:#16241d;color:#8f8468;opacity:1}
+.btn,.choice-btn,.shop-btn,.dungeon-card,.hall-icon,.trial-gate,.suggest-card,.lvl-card,.avatar-opt,.sys-btn,.recap-controls .btn,.end-actions .btn{min-height:var(--ui-btn-h);padding:var(--ui-btn-pad);font-size:var(--ui-font);line-height:1.45;overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+:root:root button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+/* focus 焦點框必須壓過各元件 outline 規則，保留重要宣告 */
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold)!important;outline-offset:2px!important}
+/* :hover 重複是提高權重取代重要宣告，壓過 .choice-btn:hover:not(:disabled) 的位移 */
+@media (hover:none){.choice-btn:hover:hover,.lvl-card:hover,.suggest-card:hover,.hall-icon:hover,.trial-gate:hover{transform:none}}
+.cards,.lvl-grid,.suggest-grid,.shop-row,.dungeon-grid,.codex-grid,.hall-icons,.sys-slots,.sys-seats,.avatar-row,.choices{align-items:stretch;gap:var(--ui-gap)}
+.card,.lvl-card,.suggest-card,.shop-btn,.dungeon-card,.codex-card,.hall-icon,.sys-slot,.sys-seat,.avatar-opt{height:100%;min-width:0;display:flex;flex-direction:column}
+.lvl-card .desc,.suggest-card .stext,.dungeon-card .dc-desc,.sys-slot-desc,.codex-card .cd{flex:1 1 auto;overflow-wrap:anywhere}
+.suggest-card .smeta,.sys-seat .sys-btn,.codex-card .cn{margin-top:auto}
+.lvl-card{aspect-ratio:auto;min-height:0;justify-content:flex-start}
+.suggest-card{min-height:0}
+.shop-btn{align-items:flex-start;text-align:left;justify-content:flex-start}
+.hall-icon{align-items:center;text-align:center}
+.avatar-opt{align-items:stretch;text-align:center}
+.codex-card{align-items:stretch;text-align:center}
+
+.summon-stage,.mini-stage,.end-stage{height:min(36dvh,320px);min-height:200px}
+#view-game .statusbar{display:flex;align-items:center;}
+
+#view-game .dialogue,#view-game #cat-scene-info{overflow-wrap:anywhere}
+
+#view-game .inputrow{display:flex;align-items:stretch}
+#view-game .inputrow input{flex:1 1 auto;}
+#view-game .inputrow button{flex:0 0 auto;}
+.bubble{max-width:min(72%,340px);overflow-wrap:anywhere}
+.char-form input[type=text],.char-form textarea,.skill-form textarea,.skill-form input{width:100%;padding:11px 12px;min-height:48px}
+.alloc-rows{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;align-items:stretch}
+.alloc-cell{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;padding:8px 2px}
+.alloc-cell .pm{margin-top:auto}
+
+.avatar-row{grid-template-columns:repeat(4,minmax(0,1fr));max-height:min(52dvh,478px);overflow-y:auto}
+.home-modal{padding:14px}
+.home-modal-card{width:min(760px,100%);max-height:min(88dvh,900px);padding:18px;overflow-wrap:anywhere}
+.home-modal-head{display:flex;align-items:center;gap:12px}
+.home-modal-head h2{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.home-modal-close{flex:0 0 auto;width:46px;height:46px;min-height:46px;padding:0}
+#drawer{width:min(430px,100vw);max-height:100dvh;overflow-y:auto}
+#drawer .drawer-head{display:flex;align-items:center;gap:8px}
+.drawer-head h2{flex:1 1 auto;min-width:0}
+.drawer-tabs,.sub-tabs{display:grid;gap:6px}
+.drawer-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sub-tabs{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+.drawer-tabs button,.sub-tabs button{min-height:44px;padding:8px 4px;overflow-wrap:anywhere}
+.pack-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.pack-slot{aspect-ratio:1/1;min-height:0;height:auto;padding:0}
+.equip-row{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.codex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sys-slots{grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr))}
+.sys-seats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sys-row{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.sys-row .sys-btn{flex:1 1 160px}
+.end-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ui-gap);align-items:stretch}
+.end-actions .btn{width:100%;height:100%}
+.recap-caption{min-height:0;padding:14px 16px;overflow-wrap:anywhere}
+.recap-controls{display:flex;flex-wrap:wrap;gap:8px}
+.recap-controls .btn{flex:1 1 118px;max-width:none}
+.btn.big{font-size:1.08rem;padding:13px;width:100%}
+.hall-icon{padding:16px 6px 12px;justify-content:flex-start}
+.trial-gate{padding:20px 16px 16px}
+.home-modal-card{display:flex;flex-direction:column;}
+.home-modal-head{position:sticky;top:0;z-index:2;background:var(--paper);padding-bottom:8px}
+#home-modal-body{overflow:auto;overscroll-behavior:contain;min-height:0}
+@media (min-width:641px){.hall-icons{grid-template-columns:repeat(4,minmax(0,1fr));max-width:760px}#view-game #choices{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-row{grid-template-columns:repeat(4,minmax(0,1fr))}.lvl-card{min-height:150px}}
+#view-game #choices>.hint-card,#view-game #choices>.suggest-grid,#view-game #choices>section,#view-game #choices>details{grid-column:1/-1}
+.actor .fig{max-height:92%}.actor img{max-height:100%;object-fit:contain}
+.hi-plain{min-height:2.6em}
+.toast{max-width:min(92vw,560px);overflow-wrap:anywhere;pointer-events:none}
+#view-game #choices{display:flex;flex-direction:column;gap:8px}
+#view-game #choices>*{grid-column:1/-1;width:100%;min-width:0}
+#view-game #choices .cat-action-grid,#view-game .suggest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;align-items:stretch}
+
+
+#view-game .inputrow button{min-width:92px}
+#view-game summary,.skill-chip{min-height:44px;display:inline-flex;align-items:center}
+#view-home,.desk-scene{max-width:100%}
+.desk-scene{min-height:min(92dvh,800px);padding:26px 14px 44px}
+@media (max-width:640px){
+ :root{--ui-gap:8px;--ui-btn-h:46px;--ui-btn-pad:9px 11px;--ui-font:.94rem}
+ 
+ .summon-stage,.mini-stage,.end-stage{height:30dvh;min-height:176px}
+ #view-game .choices,#view-game .suggest-grid,.lvl-grid,.dungeon-grid,.sys-seats,.end-actions{grid-template-columns:minmax(0,1fr)}
+ .shop-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hall-icons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hall-icons>.hall-icon:last-child:nth-child(odd){grid-column:1/-1}
+ .avatar-row{grid-template-columns:repeat(3,minmax(0,1fr));}
+ .codex-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .alloc-rows{gap:4px}
+ .home-modal{padding:8px}.home-modal-card{padding:14px 12px calc(16px + env(safe-area-inset-bottom,0px));max-height:92dvh}
+ .bubble{max-width:78%;right:4%}
+ .recap-controls .btn{flex:1 1 30%;padding:9px 6px}
+ .desk-scene{min-height:92dvh;padding:20px 10px 44px}
+ 
+ #view-game .dialogue .d-sub,#view-game .choice-btn .note,#view-game .suggest-card .smeta{font-size:.82rem}
+ 
+ #view-game #choices .cat-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
