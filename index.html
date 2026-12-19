@@ -10719,6 +10719,8 @@ var HELP_HTML =
 
 
 /* ---------- 權柄之座（組員建議）：自創權柄進技能庫、已選可放回、改寫願望保留原文、技能庫可刪除、自創後清空 ---------- */
+/* 頂層宣告：下方 IIFE 賦值實作；嚴格模式下未宣告賦值會在載入時拋 ReferenceError */
+var openAuthority;
 (function(){
   if (typeof authAction !== "function") return;
   var DRAFT = null, DEL = null, LIB_MAX = 12;
