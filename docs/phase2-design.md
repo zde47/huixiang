@@ -156,7 +156,7 @@
 - Supabase → Authentication → Providers → Google：填 Google 的 Client ID／Client Secret（只放在 Supabase 後台，不進前端）。
 - Supabase → Authentication → Email Templates：若要用「驗證碼登入」，Magic Link 範本需含 `{{ .Token }}`；只有連結時，玩家點信中連結回到遊戲也會登入。
 - `run_records` 的 `unique(user_id, client_run_id)` 與兩張表的 RLS 已依規格書建立；前端以 `on_conflict=user_id,client_run_id` 與 `Prefer: resolution=ignore-duplicates` 去重。
-- `privacy.html` 的聯絡信箱在發布 OAuth 同意畫面前要換成實際信箱。
+- `privacy.html` 聯絡信箱已填入（2026-12-19），可作為 OAuth 同意畫面的隱私權政策網址。
 
 ## 8. 已知取捨
 
