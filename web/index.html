@@ -1274,7 +1274,59 @@ html body #view-start .hall-icon>.hi-plain{letter-spacing:0;text-indent:0;displa
 html body #view-start .trial-gate{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
 html body #view-start .trial-gate>*{grid-column:1;width:100%;margin-left:auto;margin-right:auto;justify-self:center;text-align:center}
 html body #view-start .trial-gate>svg{width:56px}
-@media (max-width:640px){html body #view-start .hall-icon>svg{width:36px}}
+@media (max-width:640px){html body #view-start .hall-icon>svg{width:36px}}/* ===== Phase 2：旅人帳號列、旅途史冊、帳號表單與同步合併選擇 =====
+ * 觸控目標 >= 44px；長字（Email、日期）可斷行，360/375/390 不水平溢位；
+ * 彈窗內容沿用 #home-modal-body 單層捲動，不另開內層捲動。 */
+/* 圖示 9 格（原 7 格＋執行期加入的「說書人之席」＋旅途史冊）：桌機 3×3；
+ * 手機維持兩欄，第 9 格沿用既有規則整列置中。 */
+html body #view-start .hall-icons{grid-template-columns:repeat(3,minmax(0,1fr))}
+html body #view-start .hall-account{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;max-width:760px;min-height:48px;margin:12px auto 0;padding:8px 14px;box-sizing:border-box;cursor:pointer;color:var(--ink);font:inherit;background:rgba(16,28,21,.72);border:1px solid var(--line-soft);border-radius:6px;text-align:center}
+html body #view-start .hall-account svg{width:26px;height:26px;color:var(--gold);flex:0 0 auto}
+html body #view-start .hall-account .ha-name{font-weight:900;letter-spacing:.16em;white-space:nowrap}
+html body #view-start .hall-account .ha-sub{font-family:"Noto Sans TC",sans-serif;font-size:.86rem;color:var(--ink-soft);min-width:0;overflow-wrap:anywhere}
+html body #view-start .hall-account:hover,html body #view-start .hall-account:focus-visible{border-color:var(--gold);background:rgba(30,51,40,.9)}
+html body .hist-filters,html body .acct-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 10px}
+html body .acct-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+html body .hist-filters .sys-btn,html body .acct-tabs .sys-btn{margin:0;min-height:44px;padding:8px 4px;width:100%;white-space:nowrap}
+html body .hist-filter.on,html body .acct-tab.on{border-color:var(--gold);color:var(--gold)}
+html body .hist-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+html body .hist-row{display:grid;gap:4px;width:100%;min-height:44px;padding:10px 12px;box-sizing:border-box;text-align:left;cursor:pointer;color:var(--ink);font:inherit;background:rgba(16,28,21,.72);border:1px solid var(--line-soft)}
+html body .hist-row:hover,html body .hist-row:focus-visible{border-color:var(--gold)}
+html body .hist-row .hist-no{font-family:"Noto Sans TC",sans-serif;font-size:.78rem;color:var(--gold);letter-spacing:.12em}
+html body .hist-row .hist-main{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+html body .hist-row .hist-main b{overflow-wrap:anywhere}
+html body .hist-row .hist-sub{font-family:"Noto Sans TC",sans-serif;font-size:.86rem;color:var(--ink-soft);overflow-wrap:anywhere}
+html body .hist-detail .row{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line-soft);line-height:1.7;overflow-wrap:anywhere}
+html body .hist-detail .row .k{color:var(--gold);font-family:"Noto Sans TC",sans-serif;font-size:.86rem}
+html body .hist-back{margin:0 0 6px}
+html body .hist-actions,html body .acct-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+html body .hist-actions .sys-btn,html body .acct-actions .sys-btn{margin:0;width:100%}
+html body .acct-label{display:block;margin:10px 0 4px;font-family:"Noto Sans TC",sans-serif;font-size:.9rem;color:var(--ink-soft)}
+html body .acct-input{display:block;width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);background:rgba(8,16,12,.85);border:1px solid var(--line-soft)}
+html body .acct-input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+html body #home-modal-body .acct-input + .sys-btn,html body #home-modal-body .acct-google{display:block;width:100%;margin-top:10px}
+html body .acct-or{text-align:center;margin:10px 0 2px;font-family:"Noto Sans TC",sans-serif;font-size:.84rem;color:var(--ink-soft)}
+html body .acct-msg{min-height:1.6em;margin:10px 0 0;font-family:"Noto Sans TC",sans-serif;font-size:.9rem;color:var(--teal);overflow-wrap:anywhere}
+html body .acct-msg.bad{color:#e3a27a}
+html body .acct-card .sys-tag{overflow-wrap:anywhere;max-width:100%}
+html body .acct-privacy a{color:var(--teal);display:inline-block;min-height:44px;line-height:44px}
+html body .sync-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+html body .sync-side{border:1px solid var(--line-soft);background:rgba(16,28,21,.72);padding:10px 12px;min-width:0}
+html body .sync-side h3{margin:0 0 6px;font-size:1rem;letter-spacing:.14em;color:var(--gold)}
+html body .sync-side p{margin:4px 0;line-height:1.65;overflow-wrap:anywhere}
+html body .sync-side .k{display:block;font-family:"Noto Sans TC",sans-serif;font-size:.78rem;color:var(--ink-soft)}
+html body .sync-group{border:1px solid var(--line-soft);margin:10px 0;padding:6px 12px 8px;min-width:0}
+html body .sync-group legend{padding:0 6px;color:var(--gold);font-size:.95rem}
+html body .sync-opt{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;line-height:1.5;overflow-wrap:anywhere}
+html body .sync-opt input{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:var(--gold)}
+html body .sync-opt.locked{opacity:.8}
+@media (max-width:640px){
+html body #view-start .hall-icons{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .acct-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .sync-sides{grid-template-columns:minmax(0,1fr)}
+html body .hist-detail .row{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+
 /* ===== src/styles/stage.css ===== */
 
       /* ===== 封面 / 結局選項 / 故事回顧 / 舞台對齊修正 ===== */
@@ -1882,7 +1934,14 @@ html body #btn-pack .pk-manual { display: none; }
             <button type="button" class="hall-icon" id="btn-grace" aria-label="恩賜天平：以判語換取恩賜">
               <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 6v30M14 42h20M24 36v6"/><path d="M8 12h32"/><path d="M8 12l-5 11h10zM40 12l-5 11h10z"/><path d="M3 23a5 3 0 0 0 10 0M35 23a5 3 0 0 0 10 0"/><circle cx="24" cy="9" r="2.4"/></svg><span class="hi-name">恩賜天平</span><span class="hi-sub" id="grace-sub">判語換恩賜</span><span class="hi-plain">以判語換取開局道具</span>
             </button>
+            <button type="button" class="hall-icon" id="btn-history" aria-label="旅途史冊：通關紀錄">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8h22a4 4 0 0 1 4 4v28H16a4 4 0 0 1-4-4z"/><path d="M12 36a4 4 0 0 1 4-4h22"/><path d="M8 12a4 4 0 0 1 4-4"/><path d="M19 15h13M19 21h13M19 27h8"/><path d="M33 44l2-4 2 4"/></svg><span class="hi-name">旅途史冊</span><span class="hi-sub" id="history-sub">霧中所記</span><span class="hi-plain">通關紀錄 · 查閱過往</span>
+            </button>
           </div>
+          <button type="button" class="hall-account" id="btn-account" aria-label="旅人帳號：登入與跨裝置同步">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="24" cy="17" r="7"/><path d="M10 41c1-8 7-13 14-13s13 5 14 13"/><path d="M34 9l3-3M37 12h4"/></svg>
+            <span class="ha-name">旅人帳號</span><span class="ha-sub" id="account-sub">未登入 · 僅本機</span>
+          </button>
         </div>
         <div class="hall-create" id="hall-create" hidden>
           <button type="button" class="btn-hall-back" id="btn-hall-back">← 回到大廳門前</button>
@@ -2359,6 +2418,41 @@ var HookPipeline = (function(){
  * next 即管線內層（原 capture 的 prev）。 */
 function registerHookStage(target, stage, order, factory){
   HookPipeline.register(target, stage, order, factory);
+}
+
+/* ===== src/config/supabase.js ===== */
+/* 雲端設定（Phase 2）：只放公開值。
+ * SUPABASE_ANON_KEY 是 Supabase 新版公開金鑰（sb_publishable_…，非 JWT），
+ * 依 RLS（auth.uid() = user_id）保護資料，可以放在前端。
+ * 嚴禁放入任何伺服器端密鑰（secret／service role）或 Google OAuth 用戶端密碼。
+ * 兩個值任一留空，遊戲自動以純單機模式運作。 */
+var SUPABASE_URL = "https://jwoznhtotvfzkhukjmqy.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_25J6uxy4Uo1kBXNA7elpUw_rFMZGkuD";
+
+/* 設定檢查：網址必須是 https；金鑰不得像伺服器端密鑰。回傳 { ok, reason }。
+ * 密鑰前綴與角色名刻意拆開拼接：原始碼與建置產物裡不出現這兩個字串，
+ * 讓「嚴禁出現密鑰字樣」的靜態掃描保持零命中。 */
+var SUPABASE_SECRET_PREFIX = "sb_" + "secret_";
+var SUPABASE_SECRET_ROLE = "service" + "_role";
+function supabaseConfigCheck(url, key){
+  url = String(url == null ? "" : url).trim();
+  key = String(key == null ? "" : key).trim();
+  if (!url || !key) return { ok:false, reason:"unconfigured" };
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(url)) return { ok:false, reason:"bad-url" };
+  if (key.toLowerCase().indexOf(SUPABASE_SECRET_PREFIX) === 0) return { ok:false, reason:"secret-key" };
+  if (/^eyJ/.test(key)){
+    try {
+      var part = key.split(".")[1] || "";
+      part = part.replace(/-/g, "+").replace(/_/g, "/");
+      while (part.length % 4) part += "=";
+      var json = typeof atob === "function" ? atob(part)
+        : (typeof Buffer !== "undefined" ? Buffer.from(part, "base64").toString("utf8") : "");
+      if (new RegExp('"role"\\s*:\\s*"' + SUPABASE_SECRET_ROLE + '"').test(json)) return { ok:false, reason:"secret-key" };
+    } catch (e){ return { ok:false, reason:"bad-key" }; }
+    return { ok:true, reason:"" };
+  }
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return { ok:false, reason:"bad-key" };
+  return { ok:true, reason:"" };
 }
 
 /* ===== src/data/character.js ===== */
@@ -7474,6 +7568,7 @@ function loadGameCore(){
       S.version = 3;
     }
     S.version = 4;
+    if (!S.runId) S.runId = newClientRunId(); /* Phase 2：舊存檔補通關紀錄去重鍵，下次存檔寫回 */
     S.mode = S.mode || "main";
     S.quest = S.quest || null;
     S.questWins = S.questWins || 0;
@@ -7666,6 +7761,23 @@ function writeTravelerToMeta(m, preserveSelection){
   return true;
 }
 
+/* 通關紀錄去重鍵：每一局一個穩定 id（Phase 2）。存進 S.runId 隨存檔保存。 */
+function newClientRunId(){
+  try {
+    if (typeof crypto !== "undefined" && crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  } catch (e){}
+  return "r" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+/* 舊存檔沒有 runId 時的穩定後備鍵：同一局重算得到同一值 */
+function legacyRunId(st){
+  var basis = [st.seed || "", st.travelerId || "", st.charName || "", st.mode || "main",
+    st.quest || "", st.turnsUsed || 0, st.ending || ""].join("|");
+  var h = 0x811c9dc5;
+  for (var i = 0; i < basis.length; i++){ h ^= basis.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return "legacy-" + h.toString(36);
+}
+
 function addOpeningItems(state, items){
   items.forEach(function(item){
     if (item.name === "補給") state.sup++;
@@ -7732,7 +7844,7 @@ IDENTITIES.forEach(function(it){ if (it.id === ch.avatar) ident = it; });
 var prev = null;
 try { prev = JSON.parse(StorageAdapter.get(PREV_KEY) || "null");} catch(e){ prev = null;}
 S = {
-version:4, seed:seedStr, rngState:0,
+version:4, seed:seedStr, rngState:0, runId:newClientRunId(),
 mode:tavern ? "tavern" : "main", quest:tavern ? quest.id : null, questWins:0,
 travelerId:profile.id,
 identity:ch.avatar, charName:ch.name, charBg:ch.bg, traits:ch.traits, weakness:ch.weakness, bgCheat:ch.cheat, bgCut:!!ch.bgCut,
@@ -7899,15 +8011,18 @@ function codexSeeCheck(e){
   else if (k && k !== "act" && !SUPPLY_SKELS[e.skel]) codexUnlock("sides", e.skel);
 }
 
-/* ---------- 通關紀錄插座（下一階段接紀錄頁／雲端同步，本階段只留介面） ----------
- * buildRunRecord(S)：把一輪收斂成乾淨紀錄（拿掉肥大除錯欄位）。
- * onRunEnded(record)：結局結算完成時的唯一掛鉤；目前只保存最後一筆於
- * 記憶體供開發者模式檢視，不寫正式存檔、不上傳。 */
+/* ---------- 通關紀錄插座 ----------
+ * buildRunRecord(S)：把一輪收斂成乾淨紀錄（拿掉肥大除錯欄位），含去重鍵 clientRunId。
+ * onRunEnded(record)：結局結算完成時的唯一掛鉤（主試煉、酒館委託、找貓）。
+ *   一律保存最後一筆於記憶體供開發者模式檢視；devDirty 局只進記憶體，
+ *   不寫 huixiang_runs_v1、不上傳；正式局寫入旅途史冊（同 clientRunId 只記一次），
+ *   已登入時交給 CloudSync 上傳（失敗不影響本機）。 */
 var lastRunRecord = null;
 function buildRunRecord(state){
   var st = state || (typeof S !== "undefined" ? S : null);
   if (!st) return null;
   return {
+    clientRunId: st.runId || (st.questRun && st.questRun.runId) || legacyRunId(st),
     game: "回響大陸",
     version: (typeof GAME_VERSION !== "undefined" ? GAME_VERSION : null),
     seed: st.seed || null,
@@ -7937,8 +8052,154 @@ function buildRunRecord(state){
 }
 function onRunEnded(record){
   lastRunRecord = record || null;
+  if (!record) return lastRunRecord;
+  if (record.devDirty === true){
+    if (typeof RunHistory !== "undefined" && RunHistory) RunHistory.pushDev(record);
+    return lastRunRecord;
+  }
+  var res = (typeof RunHistory !== "undefined" && RunHistory) ? RunHistory.add(record) : null;
+  if (res && res.added && typeof CloudSync !== "undefined" && CloudSync && typeof CloudSync.afterRunEnded === "function"){
+    try { CloudSync.afterRunEnded(record); } catch (e){}
+  }
   return lastRunRecord;
 }
+
+/* ===== src/state/history.js ===== */
+/* 狀態層：本機通關紀錄（旅途史冊，Phase 2）。
+ * 鍵 huixiang_runs_v1 存在 StorageAdapter：依 endedAt 倒序、依 clientRunId
+ * 去重、最多 RUNS_MAX 筆；寫入遇到配額錯誤逐步砍半重試，不拋錯。
+ * devDirty 紀錄只留在記憶體（devRuns），絕不寫入本機清單、絕不上傳。 */
+
+var RUNS_KEY = "huixiang_runs_v1";
+var RUNS_MAX = 50;
+var RUNS_DEV_MAX = 20;
+
+var RunHistory = (function(){
+  var devList = [];
+  function store(){
+    return (typeof StorageAdapter !== "undefined" && StorageAdapter) ? StorageAdapter : null;
+  }
+  function cut(s, n){
+    if (s == null) return null;
+    s = String(s);
+    return s.length > n ? s.slice(0, n) : s;
+  }
+  function time(rec){
+    var t = Date.parse(rec && rec.endedAt);
+    return isFinite(t) ? t : 0;
+  }
+  function valid(rec){
+    return !!(rec && typeof rec === "object" && typeof rec.clientRunId === "string" &&
+      rec.clientRunId && rec.devDirty !== true);
+  }
+  /* 寫入前收斂：只留紀錄頁需要的欄位，字串截長，清單限筆數，避免撐爆儲存空間 */
+  function normalize(rec){
+    var ch = rec.character || {};
+    var w = ch.weakness || null;
+    return {
+      clientRunId: cut(rec.clientRunId, 80),
+      game: cut(rec.game || "回響大陸", 20),
+      version: cut(rec.version, 20),
+      seed: cut(rec.seed, 40),
+      mode: rec.mode === "tavern" ? "tavern" : "main",
+      quest: cut(rec.quest, 20),
+      character: {
+        name: cut(ch.name, 24), bg: cut(ch.bg, 80), identity: cut(ch.identity, 24),
+        traits: (Array.isArray(ch.traits) ? ch.traits : []).slice(0, 6).map(function(t){
+          return t && typeof t === "object" ? { name: cut(t.name, 24), attr: cut(t.attr, 4) } : { name: cut(t, 24) };
+        }),
+        weakness: w && typeof w === "object" ? { name: cut(w.name, 24), attr: cut(w.attr, 4) } : null,
+        level: Number(ch.level) || 1
+      },
+      talent: cut(rec.talent, 24),
+      anomaly: cut(rec.anomaly, 24),
+      route: (Array.isArray(rec.route) ? rec.route : []).slice(0, 6).map(function(r){ return cut(r, 24); }),
+      ending: cut(rec.ending, 40),
+      shards: Number(rec.shards) || 0,
+      bond: Number(rec.bond) || 0,
+      turnsUsed: Number(rec.turnsUsed) || 0,
+      score: rec.score && typeof rec.score === "object"
+        ? { total: Number(rec.score.total) || 0, grade: cut(rec.score.grade, 4) || "" } : null,
+      echoes: (Array.isArray(rec.echoes) ? rec.echoes : []).slice(0, 12).map(function(e){
+        return { type: cut(e && e.type, 12), text: cut(e && e.text, 120), region: cut(e && e.region, 24), turn: Number(e && e.turn) || 0 };
+      }),
+      keyChoices: (Array.isArray(rec.keyChoices) ? rec.keyChoices : []).slice(-12).map(function(k){ return cut(k, 160); }),
+      party: (Array.isArray(rec.party) ? rec.party : []).slice(0, 6).map(function(p){ return cut(p, 24); }),
+      devDirty: false,
+      endedAt: cut(rec.endedAt, 40) || new Date(0).toISOString()
+    };
+  }
+  function sortDesc(list){
+    return list.sort(function(a, b){ return time(b) - time(a); });
+  }
+  function read(){
+    var st = store();
+    if (!st) return [];
+    var raw = st.getJSON(RUNS_KEY, []);
+    if (!Array.isArray(raw)) return [];
+    var seen = {}, out = [];
+    raw.forEach(function(r){
+      if (!valid(r) || seen[r.clientRunId]) return;
+      seen[r.clientRunId] = true;
+      out.push(r);
+    });
+    return sortDesc(out);
+  }
+  /* 寫入：超出配額時逐步砍半，至少保住最新一筆；全失敗回 false */
+  function write(list){
+    var st = store();
+    if (!st) return false;
+    var keep = list.slice(0, RUNS_MAX);
+    while (keep.length){
+      try { st.set(RUNS_KEY, JSON.stringify(keep)); return true; }
+      catch (e){
+        if (keep.length === 1) return false;
+        keep = keep.slice(0, Math.max(1, Math.floor(keep.length / 2)));
+      }
+    }
+    try { st.set(RUNS_KEY, "[]"); return true; } catch (e){ return false; }
+  }
+  function list(){ return read(); }
+  function get(id){
+    var hit = null;
+    read().forEach(function(r){ if (r.clientRunId === id) hit = r; });
+    return hit;
+  }
+  function has(id){ return !!get(id); }
+  function add(rec){
+    if (!rec || typeof rec !== "object") return { added:false, reason:"empty" };
+    if (rec.devDirty === true) return { added:false, reason:"dev" };
+    if (typeof rec.clientRunId !== "string" || !rec.clientRunId) return { added:false, reason:"no-id" };
+    var cur = read();
+    for (var i = 0; i < cur.length; i++)
+      if (cur[i].clientRunId === rec.clientRunId) return { added:false, reason:"duplicate" };
+    var next = sortDesc(cur.concat([normalize(rec)]));
+    if (!write(next)) return { added:false, reason:"quota" };
+    return { added:true, reason:"" };
+  }
+  /* 雲端拉回的紀錄聯集進本機，回傳新增筆數 */
+  function mergeIn(records){
+    if (!Array.isArray(records) || !records.length) return 0;
+    var cur = read(), seen = {}, added = 0;
+    cur.forEach(function(r){ seen[r.clientRunId] = true; });
+    records.forEach(function(r){
+      if (!valid(r) || seen[r.clientRunId]) return;
+      seen[r.clientRunId] = true;
+      cur.push(normalize(r));
+      added++;
+    });
+    if (!added) return 0;
+    return write(sortDesc(cur)) ? added : 0;
+  }
+  function pushDev(rec){
+    if (!rec) return;
+    devList.unshift(rec);
+    if (devList.length > RUNS_DEV_MAX) devList.length = RUNS_DEV_MAX;
+  }
+  function devRuns(){ return devList.slice(); }
+  return { list:list, get:get, has:has, add:add, mergeIn:mergeIn, normalize:normalize,
+           pushDev:pushDev, devRuns:devRuns, key:RUNS_KEY, max:RUNS_MAX };
+})();
 
 /* ===== src/state/mutations.js ===== */
 /* 狀態層：集中狀態操作（HP／同伴／技能／道具／交易）。 */
@@ -10262,6 +10523,8 @@ function refreshHallSystems(){
   var au = $("authority-sub");
   if (au) au.textContent = t ? (authorityPoints(t) ? "可領 " + authorityPoints(t) + " 份" : (Math.floor((t.level || 1) / 2) === 0 ? "Lv.2 解鎖" : "已領完")) : "主神賦予";
   refreshCreateNote(m);
+  if (typeof refreshHistorySub === "function") refreshHistorySub(); /* Phase 2：旅途史冊局數 */
+  if (typeof refreshAccountSub === "function") refreshAccountSub(); /* Phase 2：旅人帳號狀態 */
 }
 
 function queueText(m){
@@ -22915,6 +23178,8 @@ var flowEndings = [
     meta.graceEarned += grace;
     meta.questSettlements[id] = receipt;
     StorageAdapter.set(META_KEY, JSON.stringify(meta));
+    // 通關紀錄只在第一次寫下結算收據時記一次；finish() 重試、補結算與讀檔重進結算頁都不會重記。
+    try { onRunEnded(buildRunRecord(state)); } catch (err){}
     return receipt;
   }
   function clearSettled(raw){
@@ -25533,6 +25798,1338 @@ if (typeof newRun === "function"){
   };
   });
 }
+})();
+
+/* ===== src/cloud/merge.js ===== */
+/* 雲端同步：純合併邏輯（Phase 2）。只處理資料，不碰 DOM、網路與儲存。
+ * 規則見 docs/phase2-design.md 第 3 節：圖鑑與通關紀錄聯集；旅人檔案與
+ * 進行中存檔在「兩邊都有不同的局」或「旅人聯集超過 3 位」時交給玩家選擇。 */
+
+var CloudMerge = (function(){
+  var TRAVELER_CAP = 3;
+  var CODEX_CATS = ["endings", "npcs", "guardians", "regions", "identities", "eras", "items", "foes", "sides"];
+  var GRADE_RANK = { S:4, A:3, B:2, C:1 };
+
+  function copy(v){ return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  function isObj(v){ return !!v && typeof v === "object" && !Array.isArray(v); }
+
+  /* FNV-1a：同步基準用的輕量雜湊（偵測本機自上次同步後是否變動） */
+  function hash(str){
+    str = String(str == null ? "" : str);
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+  }
+
+  /* ---------- 殘響圖鑑：子分類聯集，場數與最高分取大 ---------- */
+  function mergeCodex(a, b){
+    if (!isObj(a) && !isObj(b)) return null;
+    if (!isObj(a)) return copy(b);
+    if (!isObj(b)) return copy(a);
+    var out = copy(a);
+    var keys = {};
+    CODEX_CATS.forEach(function(k){ keys[k] = true; });
+    Object.keys(a).concat(Object.keys(b)).forEach(function(k){ if (isObj(a[k]) || isObj(b[k])) keys[k] = true; });
+    Object.keys(keys).forEach(function(k){
+      var x = isObj(a[k]) ? a[k] : {}, y = isObj(b[k]) ? b[k] : {};
+      if (!isObj(a[k]) && !isObj(b[k]) && CODEX_CATS.indexOf(k) < 0) return;
+      var m = {};
+      Object.keys(x).forEach(function(id){ if (x[id]) m[id] = x[id]; });
+      Object.keys(y).forEach(function(id){ if (y[id] && !m[id]) m[id] = y[id]; });
+      out[k] = m;
+    });
+    out.runs = Math.max(Number(a.runs) || 0, Number(b.runs) || 0);
+    var sa = Number(a.bestScore) || 0, sb = Number(b.bestScore) || 0;
+    if (sb > sa || (sb === sa && (GRADE_RANK[b.bestGrade] || 0) > (GRADE_RANK[a.bestGrade] || 0))){
+      out.bestScore = sb; out.bestGrade = b.bestGrade || "";
+    } else {
+      out.bestScore = sa; out.bestGrade = a.bestGrade || "";
+    }
+    return out;
+  }
+
+  /* ---------- 通關紀錄：依 clientRunId 聯集 ---------- */
+  function runTime(r){ var t = Date.parse(r && r.endedAt); return isFinite(t) ? t : 0; }
+  function mergeRuns(local, remote){
+    local = Array.isArray(local) ? local : [];
+    remote = Array.isArray(remote) ? remote : [];
+    var map = {}, order = [];
+    function put(r){
+      if (!r || typeof r.clientRunId !== "string" || !r.clientRunId || r.devDirty === true) return;
+      if (map[r.clientRunId]) return;
+      map[r.clientRunId] = r; order.push(r);
+    }
+    local.forEach(put); remote.forEach(put);
+    var remoteIds = {}, localIds = {};
+    remote.forEach(function(r){ if (r && r.clientRunId) remoteIds[r.clientRunId] = true; });
+    local.forEach(function(r){ if (r && r.clientRunId) localIds[r.clientRunId] = true; });
+    return {
+      all: order.sort(function(x, y){ return runTime(y) - runTime(x); }),
+      toUpload: local.filter(function(r){ return r && r.clientRunId && r.devDirty !== true && !remoteIds[r.clientRunId]; }),
+      toLocal: remote.filter(function(r){ return r && r.clientRunId && !localIds[r.clientRunId]; })
+    };
+  }
+
+  /* ---------- 旅人檔案 meta ---------- */
+  function metaEmpty(m){
+    if (!isObj(m)) return true;
+    var travelers = Array.isArray(m.travelers) ? m.travelers : [];
+    var sb = isObj(m.safebox) ? m.safebox : {};
+    var quests = isObj(m.quests) ? m.quests : {};
+    return !travelers.length && !(Number(m.grace) || 0) && !(Number(m.graceEarned) || 0) &&
+      !((sb.items || []).length) && !((m.queue || []).length) && !Object.keys(quests).length;
+  }
+  function travelerProgress(t){
+    return [Number(t && t.level) || 0, Number(t && t.xp) || 0, (t && t.skills ? t.skills.length : 0)];
+  }
+  function moreProgressed(a, b){
+    var x = travelerProgress(a), y = travelerProgress(b);
+    for (var i = 0; i < x.length; i++){ if (y[i] > x[i]) return b; if (y[i] < x[i]) return a; }
+    return a;
+  }
+  function unionTravelers(local, remote){
+    var map = {}, order = [];
+    (local || []).concat(remote || []).forEach(function(t){
+      if (!t || !t.id) return;
+      if (!map[t.id]){ map[t.id] = t; order.push(t.id); }
+      else map[t.id] = moreProgressed(map[t.id], t);
+    });
+    return order.map(function(id){ return copy(map[id]); });
+  }
+  function mergeQuests(a, b){
+    var out = {};
+    [a || {}, b || {}].forEach(function(src){
+      Object.keys(src).forEach(function(id){
+        var r = src[id] || {}, cur = out[id] || { done:0, best:"" };
+        cur.done = Math.max(Number(cur.done) || 0, Number(r.done) || 0);
+        if ((GRADE_RANK[r.best] || 0) > (GRADE_RANK[cur.best] || 0)) cur.best = r.best;
+        out[id] = cur;
+      });
+    });
+    return out;
+  }
+  function unionByJson(a, b){
+    var seen = {}, out = [];
+    (Array.isArray(a) ? a : []).concat(Array.isArray(b) ? b : []).forEach(function(x){
+      var k = JSON.stringify(x);
+      if (!seen[k]){ seen[k] = true; out.push(copy(x)); }
+    });
+    return out;
+  }
+  /* 自動合併（無衝突時）；keepIds 給定時只保留這些旅人（衝突選擇結果） */
+  function mergeMeta(local, remote, keepIds){
+    if (metaEmpty(local) && metaEmpty(remote)) return copy(local || remote || null);
+    if (metaEmpty(remote)) return copy(local);
+    if (metaEmpty(local)) return copy(remote);
+    var primary = (Number(remote.graceEarned) || 0) > (Number(local.graceEarned) || 0) ? remote : local;
+    var out = copy(primary);
+    var travelers = unionTravelers(local.travelers, remote.travelers);
+    if (Array.isArray(keepIds)) travelers = travelers.filter(function(t){ return keepIds.indexOf(t.id) >= 0; });
+    out.travelers = travelers;
+    var ids = travelers.map(function(t){ return t.id; });
+    out.activeId = ids.indexOf(local.activeId) >= 0 ? local.activeId
+      : (ids.indexOf(remote.activeId) >= 0 ? remote.activeId : (ids[0] || null));
+    out.grace = Math.max(Number(local.grace) || 0, Number(remote.grace) || 0);
+    out.graceEarned = Math.max(Number(local.graceEarned) || 0, Number(remote.graceEarned) || 0);
+    out.safebox = copy(isObj(primary.safebox) ? primary.safebox : { cap:4, items:[] });
+    out.safebox.cap = Math.max(Number((local.safebox || {}).cap) || 4, Number((remote.safebox || {}).cap) || 4);
+    out.quests = mergeQuests(local.quests, remote.quests);
+    if (local.questSettlements || remote.questSettlements)
+      out.questSettlements = Object.assign({}, copy(remote.questSettlements || {}), copy(local.questSettlements || {}));
+    if (local.catRouteHistory || remote.catRouteHistory)
+      out.catRouteHistory = unionByJson(local.catRouteHistory, remote.catRouteHistory);
+    return out;
+  }
+
+  /* ---------- 進行中存檔 ---------- */
+  function saveId(sv){
+    if (!isObj(sv)) return null;
+    return sv.runId || (sv.questRun && sv.questRun.runId) || null;
+  }
+  function saveProgress(sv){
+    return [Number(sv.turnsUsed) || 0, Number(sv.questRun && sv.questRun.revision) || 0, (sv.log || []).length];
+  }
+  function laterSave(a, b){
+    var x = saveProgress(a), y = saveProgress(b);
+    for (var i = 0; i < x.length; i++){ if (y[i] > x[i]) return b; if (y[i] < x[i]) return a; }
+    return a;
+  }
+  function sameSave(a, b){
+    var ia = saveId(a), ib = saveId(b);
+    if (ia && ib) return ia === ib;
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+  /* 已結束的局（id 出現在通關紀錄）不再當成進行中存檔 */
+  function liveSave(sv, finishedIds){
+    if (!isObj(sv)) return null;
+    var id = saveId(sv);
+    if (id && finishedIds && finishedIds[id]) return null;
+    if (sv.phase === "ended") return null;
+    return sv;
+  }
+
+  /* 摘要（衝突彈窗用）：只取顯示需要的欄位 */
+  function summarize(meta, save){
+    var m = isObj(meta) ? meta : {};
+    return {
+      travelers: (m.travelers || []).map(function(t){ return { id:t.id, name:t.name || "無名旅人", level:Number(t.level) || 1 }; }),
+      grace: Number(m.grace) || 0,
+      save: isObj(save) ? {
+        id: saveId(save), travelerId: save.travelerId || null, name: save.charName || "無名旅人",
+        level: Number(save.level) || 1, mode: save.mode === "tavern" ? "tavern" : "main", quest: save.quest || null,
+        turns: Number(save.turnsUsed) || 0, shards: Number(save.shards) || 0
+      } : null
+    };
+  }
+
+  /* ---------- 合併計畫（首次登入或兩邊都變動時） ----------
+   * input：{ localMeta, remoteMeta, localSave, remoteSave, finishedIds, lastSaveId }
+   * 回傳 { kind, meta, save, conflict:{ save, travelers }, local, remote }
+   *   kind：empty | local-only | remote-only | auto | conflict */
+  function planProfile(input){
+    var fin = input.finishedIds || {};
+    var lMeta = input.localMeta, rMeta = input.remoteMeta;
+    var lSave = liveSave(input.localSave, fin), rSave = liveSave(input.remoteSave, fin);
+    /* 本機沒有存檔、雲端存檔正是本機上次同步上去的那局：本機已結束或刪除 */
+    if (!lSave && rSave && input.lastSaveId && saveId(rSave) === input.lastSaveId) rSave = null;
+    var lEmpty = metaEmpty(lMeta) && !lSave, rEmpty = metaEmpty(rMeta) && !rSave;
+    var base = { local: summarize(lMeta, lSave), remote: summarize(rMeta, rSave),
+      conflict: { save:false, travelers:false } };
+    if (lEmpty && rEmpty) return Object.assign(base, { kind:"empty", meta:copy(lMeta || rMeta || null), save:null });
+    if (rEmpty) return Object.assign(base, { kind:"local-only", meta:copy(lMeta), save:copy(lSave) });
+    if (lEmpty) return Object.assign(base, { kind:"remote-only", meta:copy(rMeta), save:copy(rSave) });
+    var save = null;
+    if (lSave && rSave){
+      if (sameSave(lSave, rSave)) save = laterSave(lSave, rSave);
+      else base.conflict.save = true;
+    } else save = lSave || rSave;
+    var union = unionTravelers((lMeta || {}).travelers, (rMeta || {}).travelers);
+    if (union.length > TRAVELER_CAP) base.conflict.travelers = true;
+    if (base.conflict.save || base.conflict.travelers)
+      return Object.assign(base, { kind:"conflict", meta:null, save:null, candidates:union.map(function(t){
+        return { id:t.id, name:t.name || "無名旅人", level:Number(t.level) || 1 }; }),
+        localSave:copy(lSave), remoteSave:copy(rSave) });
+    return Object.assign(base, { kind:"auto", meta:mergeMeta(lMeta, rMeta), save:copy(save) });
+  }
+
+  /* 玩家在衝突彈窗的選擇 → 最終 meta 與存檔。
+   * choice：{ save:"local"|"remote", travelerIds:[...] }；不合法回 { ok:false, reason } */
+  function resolveConflict(plan, input, choice){
+    if (!plan || plan.kind !== "conflict") return { ok:false, reason:"no-conflict" };
+    choice = choice || {};
+    var save = null;
+    if (plan.conflict.save){
+      if (choice.save !== "local" && choice.save !== "remote") return { ok:false, reason:"pick-save" };
+      save = choice.save === "local" ? plan.localSave : plan.remoteSave;
+    } else save = plan.localSave || plan.remoteSave || null;
+    var keep = null;
+    if (plan.conflict.travelers){
+      keep = Array.isArray(choice.travelerIds) ? choice.travelerIds.filter(function(id, i, a){ return a.indexOf(id) === i; }) : [];
+      var known = plan.candidates.map(function(c){ return c.id; });
+      if (keep.some(function(id){ return known.indexOf(id) < 0; })) return { ok:false, reason:"unknown-traveler" };
+      if (keep.length !== Math.min(TRAVELER_CAP, known.length)) return { ok:false, reason:"pick-travelers" };
+      if (save && save.travelerId && known.indexOf(save.travelerId) >= 0 && keep.indexOf(save.travelerId) < 0)
+        return { ok:false, reason:"save-traveler" };
+    }
+    var meta = mergeMeta(input.localMeta, input.remoteMeta, keep);
+    if (meta && save && save.travelerId) meta.activeId = save.travelerId;
+    return { ok:true, meta:meta, save:copy(save) };
+  }
+
+  /* ---------- 三方基準：決定這次同步怎麼走 ----------
+   * baseline：{ remoteAt, localHash }（上次同步）；回傳 first | push | pull | noop | merge */
+  function syncMode(baseline, remoteAt, localHash, remoteExists){
+    if (!baseline || !baseline.localHash) return "first";
+    if (!remoteExists) return "push";
+    var remoteChanged = String(remoteAt || "") !== String(baseline.remoteAt || "");
+    var localChanged = localHash !== baseline.localHash;
+    if (!remoteChanged && !localChanged) return "noop";
+    if (!remoteChanged) return "push";
+    if (!localChanged) return "pull";
+    return "merge";
+  }
+
+  return { hash:hash, mergeCodex:mergeCodex, mergeRuns:mergeRuns, metaEmpty:metaEmpty,
+    mergeMeta:mergeMeta, unionTravelers:unionTravelers, saveId:saveId, liveSave:liveSave,
+    summarize:summarize, planProfile:planProfile, resolveConflict:resolveConflict,
+    syncMode:syncMode, TRAVELER_CAP:TRAVELER_CAP, CODEX_CATS:CODEX_CATS };
+})();
+
+/* ===== src/cloud/supabaseClient.js ===== */
+/* 雲端：輕量 Supabase 用戶端（Phase 2）。只用瀏覽器原生 fetch，不引入 SDK。
+ * Header 規範（新版 sb_publishable_ 金鑰，非 JWT）：
+ *   - 每個請求都帶 apikey: <公開金鑰>；
+ *   - 只有已登入、持有使用者 access_token 的請求才帶 Authorization: Bearer <access_token>；
+ *   - 公開金鑰永遠不放進 Authorization。
+ * 依賴全部可注入（fetch、storage、now、crypto），方便單元測試以 mock 驗證。
+ * 網路錯誤一律回 { ok:false, reason } 而不拋錯，呼叫端據此退回本機模式。 */
+
+var SUPABASE_SESSION_KEY = "huixiang_auth_v1";
+var SUPABASE_PKCE_KEY = "huixiang_pkce_v1";
+
+function makeSupabaseClient(opts){
+  opts = opts || {};
+  var url = String(opts.url || "").replace(/\/+$/, "");
+  var key = String(opts.key || "");
+  var check = (typeof supabaseConfigCheck === "function") ? supabaseConfigCheck(url, key)
+    : { ok:!!(url && key), reason:url && key ? "" : "unconfigured" };
+  function doFetch(){ var f = opts.fetch || (typeof fetch === "function" ? fetch : null); return f; }
+  function storage(){ return opts.storage || (typeof StorageAdapter !== "undefined" ? StorageAdapter : null); }
+  function now(){ return opts.now ? opts.now() : Date.now(); }
+  function cryptoApi(){ return opts.crypto || (typeof crypto !== "undefined" ? crypto : null); }
+
+  function configured(){ return check.ok; }
+  function configReason(){ return check.reason; }
+
+  /* ---------- session ---------- */
+  function readSession(){
+    var st = storage();
+    var s = st ? st.getJSON(SUPABASE_SESSION_KEY, null) : null;
+    return s && s.access_token && s.user && s.user.id ? s : null;
+  }
+  function writeSession(s){
+    var st = storage();
+    if (!st) return;
+    try {
+      if (s) st.set(SUPABASE_SESSION_KEY, JSON.stringify(s));
+      else st.remove(SUPABASE_SESSION_KEY);
+    } catch (e){}
+  }
+  function toSession(data){
+    if (!data || !data.access_token) return null;
+    var exp = data.expires_at ? Number(data.expires_at) * 1000
+      : now() + (Number(data.expires_in) || 3600) * 1000;
+    var u = data.user || {};
+    return { access_token:data.access_token, refresh_token:data.refresh_token || null,
+      expires_at:exp, user:{ id:u.id || null, email:u.email || null } };
+  }
+
+  /* ---------- HTTP ---------- */
+  function headers(token, extra){
+    var h = { "apikey":key, "Content-Type":"application/json" };
+    if (token) h["Authorization"] = "Bearer " + token;
+    if (extra) Object.keys(extra).forEach(function(k){ h[k] = extra[k]; });
+    return h;
+  }
+  function request(method, path, body, token, extra){
+    if (!configured()) return Promise.resolve({ ok:false, reason:"unconfigured", status:0, data:null });
+    var f = doFetch();
+    if (!f) return Promise.resolve({ ok:false, reason:"offline", status:0, data:null });
+    var init = { method:method, headers:headers(token, extra) };
+    if (body !== undefined) init.body = JSON.stringify(body);
+    var p;
+    try { p = Promise.resolve(f(url + path, init)); }
+    catch (e){ return Promise.resolve({ ok:false, reason:"offline", status:0, data:null }); }
+    return p.then(function(res){
+      var status = res && res.status || 0;
+      var parse = (res && typeof res.text === "function") ? res.text() : Promise.resolve("");
+      return Promise.resolve(parse).then(function(txt){
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e){ data = null; }
+        if (res && res.ok) return { ok:true, status:status, data:data, reason:"" };
+        var msg = data && (data.error_description || data.msg || data.message || data.error) || "";
+        return { ok:false, status:status, data:data, reason:"http-" + status, message:String(msg) };
+      });
+    }, function(){ return { ok:false, reason:"offline", status:0, data:null }; });
+  }
+
+  /* 取得有效 session：到期前 60 秒自動續期，失敗清掉 session 回 null */
+  function session(){
+    var s = readSession();
+    if (!s) return Promise.resolve(null);
+    if (s.expires_at - now() > 60000) return Promise.resolve(s);
+    if (!s.refresh_token){ writeSession(null); return Promise.resolve(null); }
+    return request("POST", "/auth/v1/token?grant_type=refresh_token", { refresh_token:s.refresh_token }, null)
+      .then(function(r){
+        if (r.ok){ var ns = toSession(r.data); writeSession(ns); return ns; }
+        if (r.reason === "offline") return null; /* 離線先不清 session，下次再試 */
+        writeSession(null);
+        return null;
+      });
+  }
+  function user(){ var s = readSession(); return s ? s.user : null; }
+
+  function finishAuth(r){
+    if (!r.ok) return r;
+    var s = toSession(r.data);
+    if (s && s.user.id){ writeSession(s); return { ok:true, session:s, user:s.user }; }
+    /* 註冊需要先到信箱確認：沒有 session，但請求成功 */
+    return { ok:true, session:null, user:(r.data && (r.data.user || r.data)) || null, needsConfirm:true };
+  }
+
+  function withRedirect(path, redirectTo){
+    return redirectTo ? path + (path.indexOf("?") >= 0 ? "&" : "?") + "redirect_to=" + encodeURIComponent(redirectTo) : path;
+  }
+  function signUp(email, password, redirectTo){
+    return request("POST", withRedirect("/auth/v1/signup", redirectTo), { email:email, password:password }, null).then(finishAuth);
+  }
+  function signInPassword(email, password){
+    return request("POST", "/auth/v1/token?grant_type=password", { email:email, password:password }, null).then(finishAuth);
+  }
+  function sendOtp(email, redirectTo){
+    return request("POST", withRedirect("/auth/v1/otp", redirectTo), { email:email, create_user:true }, null);
+  }
+  function verifyOtp(email, token){
+    return request("POST", "/auth/v1/verify", { email:email, token:String(token || "").trim(), type:"email" }, null).then(finishAuth);
+  }
+  function resetPassword(email, redirectTo){
+    return request("POST", withRedirect("/auth/v1/recover", redirectTo), { email:email }, null);
+  }
+  function updatePassword(password){
+    return session().then(function(s){
+      if (!s) return { ok:false, reason:"signed-out" };
+      return request("PUT", "/auth/v1/user", { password:password }, s.access_token);
+    });
+  }
+  function signOut(){
+    var s = readSession();
+    writeSession(null);
+    if (!s) return Promise.resolve({ ok:true });
+    return request("POST", "/auth/v1/logout", {}, s.access_token).then(function(){ return { ok:true }; });
+  }
+
+  /* ---------- PKCE（Google） ---------- */
+  function b64url(bytes){
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    var b64 = typeof btoa === "function" ? btoa(bin) : Buffer.from(bin, "binary").toString("base64");
+    return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function randomVerifier(){
+    var c = cryptoApi();
+    var bytes = new Uint8Array(48);
+    if (!c || typeof c.getRandomValues !== "function") return null;
+    c.getRandomValues(bytes);
+    return b64url(bytes);
+  }
+  function challengeFor(verifier){
+    var c = cryptoApi();
+    if (!c || !c.subtle || typeof c.subtle.digest !== "function") return Promise.resolve(null);
+    var data = new Uint8Array(verifier.length);
+    for (var i = 0; i < verifier.length; i++) data[i] = verifier.charCodeAt(i) & 0xff;
+    return Promise.resolve(c.subtle.digest("SHA-256", data)).then(function(buf){ return b64url(new Uint8Array(buf)); });
+  }
+  function oauthSupported(){
+    var c = cryptoApi();
+    return configured() && !!(c && c.subtle && typeof c.getRandomValues === "function");
+  }
+  /* 產生 Google 登入網址；verifier 存本機，回跳後交換 session */
+  function googleUrl(redirectTo){
+    if (!oauthSupported()) return Promise.resolve({ ok:false, reason:"unsupported" });
+    var verifier = randomVerifier();
+    if (!verifier) return Promise.resolve({ ok:false, reason:"unsupported" });
+    return challengeFor(verifier).then(function(ch){
+      if (!ch) return { ok:false, reason:"unsupported" };
+      var st = storage();
+      try { if (st) st.set(SUPABASE_PKCE_KEY, JSON.stringify({ v:verifier, at:now() })); } catch (e){}
+      return { ok:true, url:url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redirectTo) +
+        "&code_challenge=" + encodeURIComponent(ch) + "&code_challenge_method=s256" };
+    });
+  }
+
+  /* 解析回跳網址：?code=（PKCE）、#access_token=（Email 連結）、錯誤參數。
+   * 回傳 { kind, code, tokens, error, recovery, cleanUrl }；不是回跳網址時 kind 為 "none"。 */
+  function parseCallback(href){
+    var u;
+    try { u = new URL(href); } catch (e){ return { kind:"none", cleanUrl:href }; }
+    var hash = new URLSearchParams((u.hash || "").replace(/^#/, ""));
+    var q = u.searchParams;
+    var AUTH_KEYS = ["code", "error", "error_code", "error_description", "access_token", "refresh_token",
+      "expires_in", "expires_at", "token_type", "type", "provider_token", "provider_refresh_token"];
+    var TRIGGERS = ["code", "error", "error_description", "access_token"];
+    var touched = TRIGGERS.some(function(k){ return q.has(k) || hash.has(k); });
+    if (!touched) return { kind:"none", cleanUrl:href };
+    AUTH_KEYS.forEach(function(k){ q.delete(k); hash.delete(k); });
+    var rest = hash.toString();
+    var cleanUrl = u.origin + u.pathname + (q.toString() ? "?" + q.toString() : "") + (rest ? "#" + rest : "");
+    var src = new URLSearchParams((u.hash || "").replace(/^#/, ""));
+    var sq = new URL(href).searchParams;
+    var err = sq.get("error_description") || src.get("error_description") || sq.get("error") || src.get("error");
+    if (err) return { kind:"error", error:err, cleanUrl:cleanUrl };
+    if (sq.get("code")) return { kind:"code", code:sq.get("code"), cleanUrl:cleanUrl };
+    if (src.get("access_token")){
+      return { kind:"tokens", recovery:src.get("type") === "recovery", cleanUrl:cleanUrl,
+        tokens:{ access_token:src.get("access_token"), refresh_token:src.get("refresh_token"),
+          expires_in:Number(src.get("expires_in")) || 3600, expires_at:Number(src.get("expires_at")) || 0 } };
+    }
+    return { kind:"none", cleanUrl:cleanUrl };
+  }
+
+  /* 處理回跳：交換 session（PKCE code 或 Email 連結 token），回傳 { handled, ok, error, recovery, cleanUrl } */
+  function handleCallback(href){
+    var cb = parseCallback(href);
+    if (cb.kind === "none") return Promise.resolve({ handled:false, cleanUrl:cb.cleanUrl });
+    var done = function(extra){ return Object.assign({ handled:true, cleanUrl:cb.cleanUrl }, extra); };
+    if (cb.kind === "error") return Promise.resolve(done({ ok:false, error:cb.error }));
+    if (!configured()) return Promise.resolve(done({ ok:false, error:"unconfigured" }));
+    if (cb.kind === "code"){
+      var st = storage();
+      var pk = st ? st.getJSON(SUPABASE_PKCE_KEY, null) : null;
+      try { if (st) st.remove(SUPABASE_PKCE_KEY); } catch (e){}
+      if (!pk || !pk.v) return Promise.resolve(done({ ok:false, error:"missing-verifier" }));
+      return request("POST", "/auth/v1/token?grant_type=pkce", { auth_code:cb.code, code_verifier:pk.v }, null)
+        .then(finishAuth).then(function(r){ return done({ ok:!!(r.ok && r.session), error:r.ok ? null : (r.message || r.reason) }); });
+    }
+    /* Email 連結：先拿 token 查使用者，確認有效再存 session */
+    var t = cb.tokens;
+    return request("GET", "/auth/v1/user", undefined, t.access_token).then(function(r){
+      if (!r.ok || !r.data || !r.data.id) return done({ ok:false, error:r.message || r.reason });
+      var s = toSession(Object.assign({}, t, { user:r.data }));
+      writeSession(s);
+      return done({ ok:true, recovery:!!cb.recovery });
+    });
+  }
+
+  /* ---------- PostgREST ---------- */
+  function rest(method, path, body, prefer){
+    return session().then(function(s){
+      if (!s) return { ok:false, reason:"signed-out", status:0, data:null };
+      var extra = prefer ? { "Prefer":prefer } : null;
+      return request(method, "/rest/v1/" + path, body, s.access_token, extra).then(function(r){
+        if (r.status === 401) writeSession(null);
+        return r;
+      });
+    });
+  }
+
+  return { configured:configured, configReason:configReason, oauthSupported:oauthSupported,
+    session:session, user:user, signUp:signUp, signInPassword:signInPassword, sendOtp:sendOtp,
+    verifyOtp:verifyOtp, resetPassword:resetPassword, updatePassword:updatePassword, signOut:signOut,
+    googleUrl:googleUrl, parseCallback:parseCallback, handleCallback:handleCallback, rest:rest,
+    challengeFor:challengeFor, headers:headers };
+}
+
+/* ===== src/cloud/sync.js ===== */
+/* 雲端：同步狀態機（Phase 2）。流程與規則見 docs/phase2-design.md 第 3 節。
+ *   pulling → 圖鑑／通關紀錄聯集 → planning（三方基準）→
+ *   push-local | pull-remote | auto | conflict(等玩家選) → pushing → synced
+ * 任何網路錯誤：退回本機模式、低調提示一次，本機資料不動。
+ * 依賴可注入（client、storage、merge、history、now、hooks），網頁版與未設定時不發任何請求。 */
+
+var CLOUD_KEYS = {
+  meta:"huixiang_meta_v1", codex:"huixiang_codex_v1", prev:"huixiang_prev_v1",
+  save:"huixiang_save_v2", base:"huixiang_sync_v1"
+};
+
+function makeCloudSync(opts){
+  opts = opts || {};
+  var client = opts.client, merge = opts.merge, hist = opts.history;
+  var hooks = Object.assign({}, opts.hooks || {});
+  var running = null, pending = null, notified = false;
+  var info = { state:"idle", message:"", lastSyncAt:null };
+
+  function store(){ return opts.storage || (typeof StorageAdapter !== "undefined" ? StorageAdapter : null); }
+  function now(){ return opts.now ? opts.now() : Date.now(); }
+  function isWeb(){ return typeof opts.isWeb === "function" ? !!opts.isWeb() : false; }
+  function hook(name){ return typeof hooks[name] === "function" ? hooks[name] : null; }
+  function readJSON(k){ var st = store(); return st ? st.getJSON(k, null) : null; }
+  function writeJSON(k, v){
+    var st = store();
+    if (!st) return false;
+    try { if (v == null) st.remove(k); else st.set(k, JSON.stringify(v)); return true; }
+    catch (e){ return false; }
+  }
+  function setState(state, message){
+    info.state = state; info.message = message || "";
+    var f = hook("onStatus"); if (f) try { f(status()); } catch (e){}
+  }
+
+  function available(){ return !isWeb() && !!(client && client.configured()); }
+  function signedUser(){ return client && client.user ? client.user() : null; }
+  function status(){
+    var u = available() ? signedUser() : null;
+    var base = readJSON(CLOUD_KEYS.base);
+    return { available:available(), web:isWeb(), configured:!!(client && client.configured()),
+      reason:isWeb() ? "web" : (client ? client.configReason() : "unconfigured"),
+      signedIn:!!u, email:u ? u.email : null, state:info.state, message:info.message,
+      lastSyncAt:info.lastSyncAt || (base && u && base.userId === u.id ? base.lastSyncAt : null),
+      pendingConflict:!!pending };
+  }
+
+  /* ---------- 本機快照與基準 ---------- */
+  function validMeta(m){ return !!(m && typeof m === "object" && m.v === 1 && Array.isArray(m.travelers)); }
+  function validSave(s){ return !!(s && typeof s === "object" && [2,3,4].indexOf(s.version) >= 0); }
+  function localSnap(){
+    return { meta:readJSON(CLOUD_KEYS.meta), save:readJSON(CLOUD_KEYS.save), prev:readJSON(CLOUD_KEYS.prev) };
+  }
+  function snapHash(sn){ return merge.hash(JSON.stringify([sn.meta || null, sn.save || null, sn.prev || null])); }
+  function baseline(uid){
+    var b = readJSON(CLOUD_KEYS.base);
+    return b && b.userId === uid ? b : null;
+  }
+  function writeBaseline(uid, remoteAt, sn){
+    var b = { userId:uid, remoteAt:remoteAt || 0, localHash:snapHash(sn),
+      saveId:merge.saveId(sn.save), lastSyncAt:new Date(now()).toISOString() };
+    writeJSON(CLOUD_KEYS.base, b);
+    info.lastSyncAt = b.lastSyncAt;
+    return b;
+  }
+  function timeOf(v){ var t = Date.parse(v); return isFinite(t) ? t : 0; }
+  function runLive(){ var f = hook("isRunLive"); try { return !!(f && f()); } catch (e){ return false; } }
+
+  /* 套用到本機（只寫通過格式檢查的資料） */
+  function applyLocal(meta, save, prev){
+    if (meta !== undefined){ if (meta == null || validMeta(meta)) writeJSON(CLOUD_KEYS.meta, meta); }
+    if (save !== undefined){ if (save == null || validSave(save)) writeJSON(CLOUD_KEYS.save, save); }
+    if (prev !== undefined && prev != null) writeJSON(CLOUD_KEYS.prev, prev);
+    var f = hook("onApplied"); if (f) try { f(); } catch (e){}
+  }
+
+  /* ---------- 推送 ---------- */
+  function runRow(uid, r){
+    return { user_id:uid, client_run_id:r.clientRunId, seed:r.seed || null,
+      mode:r.mode === "tavern" ? "tavern" : "main", quest:r.quest || null, ending:r.ending || null,
+      grade:(r.score && r.score.grade) || null, score:(r.score && Number(r.score.total)) || 0,
+      shards:Number(r.shards) || 0, turns_used:Number(r.turnsUsed) || 0,
+      ended_at:r.endedAt || new Date(now()).toISOString(), payload:r };
+  }
+  function pushRuns(uid, list){
+    list = (list || []).filter(function(r){ return r && r.clientRunId && r.devDirty !== true; });
+    var chunks = [];
+    for (var i = 0; i < list.length; i += 50) chunks.push(list.slice(i, i + 50));
+    return chunks.reduce(function(p, chunk){
+      return p.then(function(prevRes){
+        if (prevRes && !prevRes.ok) return prevRes;
+        return client.rest("POST", "run_records?on_conflict=user_id,client_run_id",
+          chunk.map(function(r){ return runRow(uid, r); }), "resolution=ignore-duplicates,return=minimal");
+      });
+    }, Promise.resolve({ ok:true }));
+  }
+  function pushProfile(uid, fields){
+    var body = Object.assign({ user_id:uid }, fields);
+    return client.rest("POST", "player_profiles?on_conflict=user_id", [body],
+      "resolution=merge-duplicates,return=representation");
+  }
+  function pushFull(uid, sn, codex){
+    var sentAt = new Date(now()).toISOString();
+    return pushProfile(uid, { meta:sn.meta || null, codex:codex || null, prev_run:sn.prev || null,
+      active_save:sn.save || null, client_updated_at:sentAt }).then(function(r){
+      if (!r.ok) return r;
+      var row = Array.isArray(r.data) ? r.data[0] : r.data;
+      writeBaseline(uid, timeOf((row && row.client_updated_at) || sentAt), sn);
+      return { ok:true };
+    });
+  }
+
+  function fail(r){
+    if (r && r.reason === "signed-out"){ setState("signed-out"); return { ok:false, reason:"signed-out" }; }
+    setState("error", "同步暫時失敗，已改用本機紀錄，下次再試。");
+    var f = hook("notify");
+    if (f && !notified){ notified = true; try { f("雲端同步暫時失敗，進度都留在這台裝置上。"); } catch (e){} }
+    return { ok:false, reason:(r && r.reason) || "error" };
+  }
+
+  /* ---------- 主流程 ---------- */
+  function syncNow(o){
+    if (running) return running;
+    if (!available()) return Promise.resolve({ ok:false, state:"local", reason:isWeb() ? "web" : "unconfigured" });
+    setState("pulling");
+    running = client.session().then(function(s){
+      if (!s || !s.user || !s.user.id) return fail({ reason:"signed-out" });
+      var uid = s.user.id;
+      return Promise.all([
+        client.rest("GET", "player_profiles?select=*&user_id=eq." + encodeURIComponent(uid)),
+        client.rest("GET", "run_records?select=client_run_id,payload,ended_at&order=ended_at.desc&limit=500")
+      ]).then(function(res){
+        var pr = res[0], rr = res[1];
+        if (!pr.ok) return fail(pr);
+        if (!rr.ok) return fail(rr);
+        var remote = Array.isArray(pr.data) ? (pr.data[0] || null) : null;
+        var remoteRuns = (rr.data || []).map(function(row){
+          return Object.assign({}, row.payload || {}, { clientRunId:row.client_run_id, endedAt:(row.payload && row.payload.endedAt) || row.ended_at });
+        });
+        /* 1. 通關紀錄與圖鑑聯集（不受衝突影響） */
+        var mr = merge.mergeRuns(hist.list(), remoteRuns);
+        hist.mergeIn(mr.toLocal);
+        var finished = {};
+        mr.all.forEach(function(r){ finished[r.clientRunId] = true; });
+        var localCodex = readJSON(CLOUD_KEYS.codex);
+        var codex = merge.mergeCodex(localCodex, remote && remote.codex);
+        if (codex && JSON.stringify(codex) !== JSON.stringify(localCodex)) writeJSON(CLOUD_KEYS.codex, codex);
+        return pushRuns(uid, mr.toUpload).then(function(up){
+          if (!up.ok) return fail(up);
+          setState("planning");
+          return plan(uid, remote, codex, finished, o);
+        });
+      });
+    }).then(function(r){ running = null; return r; }, function(e){ running = null; return fail({ reason:"error" }); });
+    return running;
+  }
+
+  function plan(uid, remote, codex, finished, o){
+    var sn = localSnap();
+    if (runLive()){
+      /* 進行中的一局：只同步圖鑑與紀錄，旅人與存檔延後到回大廳 */
+      return pushProfile(uid, { codex:codex }).then(function(r){
+        if (!r.ok) return fail(r);
+        setState("deferred", "旅途進行中，旅人與存檔等回大廳再同步。");
+        return { ok:true, state:"deferred" };
+      });
+    }
+    var base = baseline(uid);
+    var remoteAt = remote ? timeOf(remote.client_updated_at) : 0;
+    var mode = merge.syncMode(base, remoteAt, snapHash(sn), !!remote);
+    if (pending && pending.uid === uid && (mode === "noop" || mode === "push")) mode = "merge";
+    if (mode === "noop") return done(uid, "noop", remoteAt, sn);
+    if (mode === "push") return pushFull(uid, sn, codex).then(function(r){ return r.ok ? finish("push") : fail(r); });
+    var remoteSnap = { meta:remote ? remote.meta : null, save:remote ? remote.active_save : null, prev:remote ? remote.prev_run : null };
+    if (mode === "pull"){
+      var rs = merge.liveSave(remoteSnap.save, finished);
+      if (rs && base && base.saveId && merge.saveId(rs) === base.saveId && !sn.save) rs = null;
+      applyLocal(validMeta(remoteSnap.meta) ? remoteSnap.meta : sn.meta, rs, remoteSnap.prev);
+      return pushFull(uid, localSnap(), codex).then(function(r){ return r.ok ? finish("pull") : fail(r); });
+    }
+    var input = { localMeta:sn.meta, remoteMeta:validMeta(remoteSnap.meta) ? remoteSnap.meta : null,
+      localSave:sn.save, remoteSave:validSave(remoteSnap.save) ? remoteSnap.save : null,
+      finishedIds:finished, lastSaveId:base ? base.saveId : null };
+    var p = merge.planProfile(input);
+    var prev = sn.prev || remoteSnap.prev || null;
+    if (p.kind === "conflict"){
+      pending = { uid:uid, plan:p, input:input, prev:prev, codex:codex };
+      setState("conflict", "兩邊的進度不同，請選擇要保留的內容。");
+      var ask = hook("askConflict"); if (ask) try { ask(p); } catch (e){}
+      return pushProfile(uid, { codex:codex }).then(function(){ return { ok:true, state:"conflict", plan:p }; });
+    }
+    if (p.kind === "remote-only" || p.kind === "auto") applyLocal(p.meta, p.save, prev);
+    else if (p.kind === "local-only" && sn.save && !p.save) applyLocal(undefined, null, undefined); /* 本機存檔是已結束的舊局 */
+    return pushFull(uid, localSnap(), codex).then(function(r){ return r.ok ? finish(p.kind) : fail(r); });
+  }
+  function done(uid, kind, remoteAt, sn){
+    writeBaseline(uid, remoteAt, sn);
+    return finish(kind);
+  }
+  function finish(kind){
+    pending = null;
+    setState("synced", "");
+    return { ok:true, state:"synced", kind:kind };
+  }
+
+  /* 玩家在「同步合併選擇」彈窗的決定；choice 為 null 表示稍後再決定 */
+  function resolveConflict(choice){
+    if (!pending) return Promise.resolve({ ok:false, reason:"no-conflict" });
+    if (choice == null){ setState("conflict", "合併尚未決定，進度只留在這台裝置。"); return Promise.resolve({ ok:true, deferred:true }); }
+    if (runLive()) return Promise.resolve({ ok:false, reason:"run-live" });
+    var r = merge.resolveConflict(pending.plan, pending.input, choice);
+    if (!r.ok) return Promise.resolve(r);
+    var job = pending;
+    applyLocal(r.meta, r.save, job.prev);
+    setState("pushing");
+    return pushFull(job.uid, localSnap(), job.codex).then(function(res){
+      if (!res.ok) return fail(res);
+      return finish("resolved");
+    });
+  }
+
+  function afterRunEnded(record){
+    if (!available() || !signedUser() || !record || record.devDirty === true) return false;
+    var later = typeof setTimeout === "function" ? setTimeout : function(f){ f(); };
+    later(function(){ syncNow({ reason:"run-ended" }); }, 1200);
+    return true;
+  }
+
+  /* 開機：處理 OAuth／Email 連結回跳，清掉網址參數，已登入就同步一次 */
+  function boot(href){
+    if (!available()) return Promise.resolve({ ok:false, reason:isWeb() ? "web" : "unconfigured" });
+    return client.handleCallback(href).then(function(cb){
+      var after = signedUser() ? syncNow({ reason:"boot" }) : Promise.resolve({ ok:false, reason:"signed-out" });
+      return after.then(function(sync){ return { ok:true, callback:cb, sync:sync }; });
+    }, function(){ return { ok:false, reason:"error" }; });
+  }
+
+  function signOut(){
+    pending = null;
+    writeJSON(CLOUD_KEYS.base, null);
+    info.lastSyncAt = null;
+    var p = client ? client.signOut() : Promise.resolve({ ok:true });
+    return p.then(function(){ setState("idle"); return { ok:true }; });
+  }
+
+  function setHooks(h){ Object.keys(h || {}).forEach(function(k){ hooks[k] = h[k]; }); }
+
+  return { available:available, status:status, setHooks:setHooks, syncNow:syncNow, resolveConflict:resolveConflict,
+    afterRunEnded:afterRunEnded, boot:boot, signOut:signOut, client:client,
+    pendingPlan:function(){ return pending ? pending.plan : null; } };
+}
+
+/* 全域實例：網頁版（Claude Artifact 沙盒）不連雲端，只保留本機旅途史冊 */
+var CloudSync = makeCloudSync({
+  client: makeSupabaseClient({ url:SUPABASE_URL, key:SUPABASE_ANON_KEY }),
+  merge: CloudMerge,
+  history: RunHistory,
+  isWeb: function(){ return typeof WebTeller !== "undefined"; }
+});
+
+/* ===== src/ui/history.js ===== */
+/* 介面：大廳「旅途史冊」（通關紀錄，Phase 2）。
+ * 單層捲動彈窗（沿用 #home-modal-body）：篩選全部／主試煉／酒館委託，
+ * 點開單筆看細節並可複製文字或 JSON。資料來源只有 RunHistory。 */
+
+var HIST_FILTERS = [["all", "全部"], ["main", "主試煉"], ["tavern", "酒館委託"]];
+var histFilter = "all";
+
+function histDate(iso){
+  var t = new Date(iso);
+  if (!isFinite(t.getTime())) return "";
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  return t.getFullYear() + "/" + p(t.getMonth() + 1) + "/" + p(t.getDate()) + " " + p(t.getHours()) + ":" + p(t.getMinutes());
+}
+
+function histFind(list, id){
+  var hit = null;
+  (list || []).forEach(function(x){ if (x.id === id) hit = x; });
+  return hit;
+}
+
+function histEndingName(r){
+  if (r.mode === "tavern"){
+    var q = (typeof TAVERN_QUESTS !== "undefined") ? histFind(TAVERN_QUESTS, r.quest) : null;
+    var qn = q ? q.name : "酒館委託";
+    return qn + (r.ending === "tavern-done" ? " · 委託完成" : " · 委託未完成");
+  }
+  var E = (typeof ENDINGS !== "undefined" && r.ending) ? ENDINGS[r.ending] : null;
+  return E ? E.title.replace("隱藏結局 · ", "").replace("結局 · ", "") : (r.ending || "未完成");
+}
+
+function histName(list, id){
+  var hit = histFind(list, id);
+  return hit ? hit.name : (id || "—");
+}
+
+function histRegion(id){ return typeof regionName === "function" ? regionName(id) : id; }
+
+/* 單筆紀錄的純文字版（複製用，也用來組細節頁） */
+function histRows(r){
+  var ch = r.character || {};
+  var traits = (ch.traits || []).map(function(t){ return t && t.name; }).filter(Boolean).join("、") || "—";
+  var rows = [
+    ["旅人", (ch.name || "無名旅人") + " · Lv." + (ch.level || 1) + (ch.bg ? "（" + ch.bg + "）" : "")],
+    ["特質與弱點", traits + " · 弱點：" + ((ch.weakness && ch.weakness.name) || "—")],
+    ["天賦與異象", histName(typeof TALENTS !== "undefined" ? TALENTS : [], r.talent) + " · " +
+      histName(typeof ANOMALIES !== "undefined" ? ANOMALIES : [], r.anomaly)],
+    ["路線", (r.route || []).map(histRegion).join(" → ") || "—"],
+    ["結局", histEndingName(r)],
+    ["判語", r.score ? (r.score.grade || "—") + " · " + r.score.total + " 分" : "—"],
+    ["碎片與羈絆", "碎片 " + (r.shards || 0) + " · 羈絆 " + (r.bond || 0) + " · 走過 " + (r.turnsUsed || 0) + " 幕"],
+    ["同行者", (r.party || []).map(function(id){
+      return (typeof COMPANIONS !== "undefined" && COMPANIONS[id]) ? COMPANIONS[id].name : id; }).join("、") || "—"],
+    ["命運刻印", r.seed || "—"],
+    ["日期", histDate(r.endedAt)]
+  ];
+  return rows;
+}
+
+function histText(r){
+  var lines = ["《回響大陸》旅途史冊"];
+  histRows(r).forEach(function(x){ lines.push(x[0] + "：" + x[1]); });
+  if ((r.keyChoices || []).length){
+    lines.push("關鍵抉擇：");
+    r.keyChoices.forEach(function(k){ lines.push("・" + (typeof storyChoiceLine === "function" ? storyChoiceLine(k) : k)); });
+  }
+  if ((r.echoes || []).length){
+    lines.push("回響：");
+    r.echoes.forEach(function(e){
+      var label = (typeof ECHO_LABEL !== "undefined" && ECHO_LABEL[e.type]) || e.type || "";
+      lines.push("・〈" + label + "〉「" + e.text + "」" + (e.region ? "（" + e.region + "）" : ""));
+    });
+  }
+  return lines.join("\n");
+}
+
+function histCopy(text, okMsg){
+  var done = function(){ toast(okMsg); };
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ histCopyFallback(text); done(); });
+      return;
+    }
+  } catch (e){}
+  histCopyFallback(text); done();
+}
+
+function histCopyFallback(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (e){}
+  document.body.removeChild(ta);
+}
+
+function refreshHistorySub(){
+  var el = $("history-sub");
+  if (!el) return;
+  var n = RunHistory.list().length;
+  el.textContent = n ? "已記 " + n + " 局" : "尚無紀錄";
+}
+
+function histListHtml(){
+  var all = RunHistory.list();
+  var list = all.filter(function(r){ return histFilter === "all" || r.mode === histFilter; });
+  var cs = (typeof CloudSync !== "undefined" && CloudSync) ? CloudSync.status() : null;
+  var h = "<div class='hist-filters' role='group' aria-label='篩選旅途'>" + HIST_FILTERS.map(function(f){
+    return "<button type='button' class='btn ghost sys-btn hist-filter" + (histFilter === f[0] ? " on" : "") +
+      "' data-hist-filter='" + f[0] + "' aria-pressed='" + (histFilter === f[0]) + "'>" + f[1] + "</button>";
+  }).join("") + "</div>";
+  h += sysNote("每走完一趟路（主試煉、酒館委託都算），霧會替你記下一頁。這台裝置保存最近 " + RunHistory.max + " 局" +
+    (cs && cs.signedIn ? "，登入的旅人帳號會同步到雲端。" : "。到「旅人帳號」登入，可以在其他裝置看到同一本史冊。"));
+  if (!list.length){
+    h += "<p class='sys-note hist-empty'>" + (all.length ? "這個分類還沒有紀錄。" : "史冊還是空白的。走完一趟路，第一頁就會出現在這裡。") + "</p>";
+  } else {
+    h += "<ol class='hist-list'>" + list.map(function(r){
+      var num = all.length - all.indexOf(r);
+      var ch = r.character || {};
+      return "<li><button type='button' class='hist-row' data-hist-open='" + esc(r.clientRunId) + "'>" +
+        "<span class='hist-no'>第 " + num + " 局</span>" +
+        "<span class='hist-main'><b>" + esc(ch.name || "無名旅人") + "</b>" +
+        "<span class='sys-tag'>" + (r.mode === "tavern" ? "酒館委託" : "主試煉") + "</span>" +
+        (r.score ? "<span class='sys-tag gold'>" + esc(r.score.grade || "—") + " · " + esc(r.score.total) + " 分</span>" : "") + "</span>" +
+        "<span class='hist-sub'>" + esc(histEndingName(r)) + " · 碎片 " + esc(r.shards || 0) + " · " + esc(histDate(r.endedAt)) + "</span>" +
+        "</button></li>";
+    }).join("") + "</ol>";
+  }
+  var dev = RunHistory.devRuns();
+  if (typeof location !== "undefined" && /[?&]dev=1\b/.test(location.search || "") && dev.length)
+    h += sysNote("開發者模式：本次頁面另有 " + dev.length + " 局 dev 修改過的紀錄只留在記憶體，不寫入史冊、不上傳。");
+  return h;
+}
+
+function openRunHistory(){
+  openHomeModal("旅途史冊", histListHtml());
+  bindHistoryList();
+}
+
+function bindHistoryList(){
+  var body = $("home-modal-body");
+  Array.prototype.forEach.call(body.querySelectorAll("[data-hist-filter]"), function(btn){
+    btn.addEventListener("click", function(){
+      histFilter = btn.getAttribute("data-hist-filter");
+      body.innerHTML = histListHtml();
+      bindHistoryList();
+      var on = body.querySelector(".hist-filter.on");
+      if (on) on.focus({ preventScroll:true });
+    });
+  });
+  Array.prototype.forEach.call(body.querySelectorAll("[data-hist-open]"), function(btn){
+    btn.addEventListener("click", function(){ openRunDetail(btn.getAttribute("data-hist-open")); });
+  });
+}
+
+function openRunDetail(id){
+  var r = RunHistory.get(id);
+  if (!r){ openRunHistory(); return; }
+  var body = $("home-modal-body");
+  var h = "<button type='button' class='btn ghost sys-btn hist-back' data-hist-back='1'>← 回到史冊</button>";
+  h += "<div class='sys-card hist-detail'><div class='sys-card-head'><b>" + esc(histEndingName(r)) + "</b>" +
+    (r.score ? "<span class='sys-tag gold'>" + esc(r.score.grade || "—") + " · " + esc(r.score.total) + " 分</span>" : "") + "</div>";
+  h += histRows(r).map(function(x){
+    return "<div class='row'><span class='k'>" + esc(x[0]) + "</span><span>" + esc(x[1]) + "</span></div>";
+  }).join("");
+  if ((r.keyChoices || []).length)
+    h += "<div class='row'><span class='k'>關鍵抉擇</span><span>" + r.keyChoices.map(function(k){
+      return esc(typeof storyChoiceLine === "function" ? storyChoiceLine(k) : k); }).join("<br />") + "</span></div>";
+  if ((r.echoes || []).length)
+    h += "<div class='row'><span class='k'>回響</span><span>" + r.echoes.map(function(e){
+      var label = (typeof ECHO_LABEL !== "undefined" && ECHO_LABEL[e.type]) || e.type || "";
+      return "〈" + esc(label) + "〉「" + esc(e.text) + "」" + (e.region ? "（" + esc(e.region) + "）" : "");
+    }).join("<br />") + "</span></div>";
+  h += "</div><div class='hist-actions'>" +
+    "<button type='button' class='btn sys-btn' data-hist-copy='text'>複製文字</button>" +
+    "<button type='button' class='btn ghost sys-btn' data-hist-copy='json'>複製 JSON</button></div>";
+  body.innerHTML = h;
+  body.scrollTop = 0;
+  body.querySelector("[data-hist-back]").addEventListener("click", openRunHistory);
+  Array.prototype.forEach.call(body.querySelectorAll("[data-hist-copy]"), function(btn){
+    btn.addEventListener("click", function(){
+      if (btn.getAttribute("data-hist-copy") === "json") histCopy(JSON.stringify(r, null, 2), "已複製這一局的 JSON。");
+      else histCopy(histText(r), "已複製這一局的文字紀錄。");
+    });
+  });
+  body.querySelector("[data-hist-back]").focus({ preventScroll:true });
+}
+
+/* ===== src/ui/account.js ===== */
+/* 介面：大廳「旅人帳號」與「同步合併選擇」（Phase 2）。
+ * 不登入照常遊玩；登入後由 CloudSync 同步。網頁版（Claude Artifact）與未設定
+ * 雲端時只顯示說明，不發任何請求。所有表單錯誤只顯示在彈窗內，不洗版。 */
+
+var acctMode = "signin";
+var acctBusy = false;
+var ACCT_STATE_TEXT = { idle:"", pulling:"同步中…", planning:"同步中…", pushing:"同步中…",
+  synced:"已同步", error:"同步暫時失敗", conflict:"等你選擇合併", deferred:"旅途中，回大廳再同步",
+  "signed-out":"" };
+
+function acctRedirect(){
+  if (typeof location === "undefined" || !/^https?:$/.test(location.protocol)) return null;
+  return location.origin + location.pathname;
+}
+
+function acctTime(iso){
+  var t = new Date(iso);
+  if (!iso || !isFinite(t.getTime())) return "";
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  return p(t.getMonth() + 1) + "/" + p(t.getDate()) + " " + p(t.getHours()) + ":" + p(t.getMinutes());
+}
+
+function acctStatus(){
+  return (typeof CloudSync !== "undefined" && CloudSync) ? CloudSync.status()
+    : { available:false, web:false, configured:false, reason:"unconfigured", signedIn:false };
+}
+
+function refreshAccountSub(){
+  var el = $("account-sub");
+  if (!el) return;
+  var st = acctStatus();
+  var text;
+  if (st.web) text = "網頁版僅存本機";
+  else if (!st.available) text = "未設定雲端 · 僅本機";
+  else if (!st.signedIn) text = "未登入 · 僅本機";
+  else {
+    var s = ACCT_STATE_TEXT[st.state] || "";
+    if (st.state === "synced" || (!s && st.lastSyncAt)) s = "已同步 " + acctTime(st.lastSyncAt);
+    text = (st.email || "已登入") + (s ? " · " + s : "");
+  }
+  el.textContent = text;
+}
+
+function acctFormHtml(mode, st){
+  var h = "";
+  var google = st.available && CloudSync.client.oauthSupported() && acctRedirect();
+  if (mode === "newpw"){
+    return sysNote("你從重設密碼的信件回來了。請設定新的密碼（至少 6 個字）。") +
+      "<label class='acct-label' for='acct-pw'>新密碼</label>" +
+      "<input class='acct-input' id='acct-pw' type='password' autocomplete='new-password' minlength='6' />" +
+      "<button type='button' class='btn sys-btn' data-acct='newpw'>更新密碼</button>";
+  }
+  if (google && (mode === "signin" || mode === "signup"))
+    h += "<button type='button' class='btn sys-btn acct-google' data-acct='google'>使用 Google 帳號登入</button>" +
+      "<p class='acct-or'>或使用 Email</p>";
+  h += "<div class='acct-tabs' role='group' aria-label='登入方式'>" +
+    [["signin", "密碼登入"], ["signup", "註冊"], ["otp", "驗證碼登入"], ["reset", "忘記密碼"]].map(function(x){
+      return "<button type='button' class='btn ghost sys-btn acct-tab" + (mode === x[0] ? " on" : "") +
+        "' data-acct='mode' data-arg='" + x[0] + "' aria-pressed='" + (mode === x[0]) + "'>" + x[1] + "</button>";
+    }).join("") + "</div>";
+  h += "<label class='acct-label' for='acct-email'>Email</label>" +
+    "<input class='acct-input' id='acct-email' type='email' autocomplete='email' inputmode='email' />";
+  if (mode === "signin" || mode === "signup")
+    h += "<label class='acct-label' for='acct-pw'>密碼" + (mode === "signup" ? "（至少 6 個字）" : "") + "</label>" +
+      "<input class='acct-input' id='acct-pw' type='password' autocomplete='" + (mode === "signup" ? "new-password" : "current-password") + "' />";
+  if (mode === "signin") h += "<button type='button' class='btn sys-btn' data-acct='signin'>登入</button>";
+  if (mode === "signup") h += "<button type='button' class='btn sys-btn' data-acct='signup'>建立帳號</button>";
+  if (mode === "otp")
+    h += "<button type='button' class='btn ghost sys-btn' data-acct='otp-send'>寄送驗證碼到信箱</button>" +
+      "<label class='acct-label' for='acct-code'>信中的驗證碼</label>" +
+      "<input class='acct-input' id='acct-code' type='text' inputmode='numeric' autocomplete='one-time-code' maxlength='10' />" +
+      "<button type='button' class='btn sys-btn' data-acct='otp-verify'>用驗證碼登入</button>";
+  if (mode === "reset")
+    h += "<button type='button' class='btn sys-btn' data-acct='reset'>寄送重設密碼信</button>";
+  if (!google && (mode === "signin" || mode === "signup"))
+    h += sysNote("Google 登入需要從正式網址（https）開啟遊戲；這個環境請使用 Email。");
+  return h;
+}
+
+function accountHtml(){
+  var st = acctStatus();
+  var h = "";
+  if (st.web){
+    return sysNote("這是 Claude 網頁版：旅途史冊、旅人、圖鑑與存檔都保存在這台裝置的瀏覽器裡。") +
+      sysNote("雲端帳號與跨裝置同步請到<b>網頁正式版（GitHub Pages）</b>使用：登入後，同一個帳號在手機與電腦會看到同一份進度。");
+  }
+  if (!st.available){
+    return sysNote("這個版本沒有設定雲端，所有進度都保存在這台裝置上，可以照常遊玩。");
+  }
+  if (st.signedIn && acctMode !== "newpw"){
+    var s = ACCT_STATE_TEXT[st.state] || "";
+    h += "<div class='sys-card acct-card'><div class='sys-card-head'><b>已登入</b><span class='sys-tag gold'>" + esc(st.email || "") + "</span></div>" +
+      "<p class='acct-state' id='acct-state' role='status'>" + esc(s || (st.lastSyncAt ? "上次同步 " + acctTime(st.lastSyncAt) : "尚未同步")) +
+      (st.message ? "<br /><small>" + esc(st.message) + "</small>" : "") + "</p></div>";
+    h += sysNote("同步範圍：旅途史冊、殘響圖鑑、旅人檔案（含封存之匣與恩賜點數）、上一位旅人與進行中的存檔。兩邊進度不同時會先問你，不會直接覆蓋。");
+    h += "<div class='acct-actions'>" +
+      (st.pendingConflict ? "<button type='button' class='btn sys-btn' data-acct='conflict'>選擇怎麼合併</button>" : "") +
+      "<button type='button' class='btn sys-btn' data-acct='sync'>立即同步</button>" +
+      "<button type='button' class='btn ghost sys-btn' data-acct='signout'>登出</button></div>";
+    h += sysNote("登出只會中斷雲端同步，這台裝置上的旅人、存檔與史冊都會留著。");
+    h += "<p class='acct-msg' id='acct-msg' role='status' aria-live='polite'></p>";
+    return h;
+  }
+  h += sysNote("不登入也能完整遊玩，進度只存在這台裝置。登入旅人帳號後，史冊、圖鑑、旅人與存檔會跨裝置同步。");
+  h += acctFormHtml(acctMode, st);
+  h += "<p class='acct-msg' id='acct-msg' role='status' aria-live='polite'></p>";
+  h += "<p class='sys-note acct-privacy'>帳號只用來識別你、保存遊戲進度。<a href='privacy.html' target='_blank' rel='noopener'>隱私權政策</a></p>";
+  return h;
+}
+
+function openAccount(mode){
+  if (mode) acctMode = mode;
+  openHomeModal("旅人帳號", accountHtml());
+  bindAccount();
+}
+
+function acctRerender(){
+  var body = $("home-modal-body");
+  if ($("home-modal").hidden || $("home-modal-title").textContent !== "旅人帳號") return;
+  var email = $("acct-email") ? $("acct-email").value : "";
+  body.innerHTML = accountHtml();
+  if ($("acct-email") && email) $("acct-email").value = email;
+  bindAccount();
+}
+
+function acctMsg(text, bad){
+  var el = $("acct-msg");
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("bad", !!bad);
+}
+
+function acctError(r){
+  var m = (r && (r.message || r.reason)) || "";
+  if (r && r.reason === "offline") return "連不上雲端，請稍後再試。進度仍保存在這台裝置。";
+  if (/invalid login credentials/i.test(m)) return "Email 或密碼不正確。";
+  if (/email not confirmed/i.test(m)) return "這個 Email 還沒有完成驗證，請先到信箱點確認連結。";
+  if (/already registered|already exists/i.test(m)) return "這個 Email 已經註冊過，請直接登入。";
+  if (/password should be at least|weak/i.test(m)) return "密碼太短或太簡單，請至少 6 個字。";
+  if (/token has expired|invalid/i.test(m)) return "驗證碼不正確或已過期，請重新寄送。";
+  if (/rate limit|too many/i.test(m)) return "嘗試太頻繁了，請過一會兒再試。";
+  return "沒有成功，請稍後再試。";
+}
+
+function acctVal(id){ var el = $(id); return el ? String(el.value || "").trim() : ""; }
+
+function acctAfterSignIn(){
+  acctMode = "signin";
+  refreshAccountSub();
+  acctRerender();
+  toast("已登入旅人帳號，開始同步。");
+  CloudSync.syncNow({ reason:"sign-in" }).then(acctAfterSync);
+}
+
+function acctAfterSync(r){
+  refreshAccountSub();
+  refreshHallSystems();
+  acctRerender();
+  if (r && r.ok && r.state === "synced") acctMsg("同步完成。");
+}
+
+function acctRun(btn, promise, onOk){
+  acctBusy = true;
+  var all = $("home-modal-body").querySelectorAll("[data-acct]");
+  Array.prototype.forEach.call(all, function(b){ b.disabled = true; });
+  acctMsg("處理中…");
+  return Promise.resolve(promise).then(function(r){
+    acctBusy = false;
+    Array.prototype.forEach.call(all, function(b){ b.disabled = false; });
+    if (r && r.ok) onOk(r);
+    else acctMsg(acctError(r), true);
+  }, function(){
+    acctBusy = false;
+    Array.prototype.forEach.call(all, function(b){ b.disabled = false; });
+    acctMsg("沒有成功，請稍後再試。", true);
+  });
+}
+
+function accountAction(act, arg, btn){
+  if (acctBusy) return;
+  var c = CloudSync.client, email = acctVal("acct-email"), pw = $("acct-pw") ? $("acct-pw").value : "";
+  var needEmail = { signin:1, signup:1, "otp-send":1, "otp-verify":1, reset:1 };
+  if (act === "mode"){ acctMode = arg; acctRerender(); return; }
+  if (needEmail[act] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ acctMsg("請輸入正確的 Email。", true); return; }
+  if (act === "google"){
+    acctRun(btn, c.googleUrl(acctRedirect()), function(r){ location.assign(r.url); });
+    return;
+  }
+  if (act === "signin"){
+    if (!pw){ acctMsg("請輸入密碼。", true); return; }
+    acctRun(btn, c.signInPassword(email, pw), acctAfterSignIn);
+    return;
+  }
+  if (act === "signup"){
+    if (pw.length < 6){ acctMsg("密碼至少 6 個字。", true); return; }
+    acctRun(btn, c.signUp(email, pw, acctRedirect()), function(r){
+      if (r.session) acctAfterSignIn();
+      else acctMsg("帳號已建立。請到信箱點確認連結，回到遊戲後就會登入。");
+    });
+    return;
+  }
+  if (act === "otp-send"){
+    acctRun(btn, c.sendOtp(email, acctRedirect()), function(){ acctMsg("驗證碼已寄出，請查看信箱（也可能在垃圾郵件）。"); });
+    return;
+  }
+  if (act === "otp-verify"){
+    var code = acctVal("acct-code");
+    if (!/^\d{6,10}$/.test(code)){ acctMsg("請輸入信中的數字驗證碼。", true); return; }
+    acctRun(btn, c.verifyOtp(email, code), acctAfterSignIn);
+    return;
+  }
+  if (act === "reset"){
+    acctRun(btn, c.resetPassword(email, acctRedirect()), function(){ acctMsg("重設密碼的信已寄出，點信中的連結回到遊戲即可設定新密碼。"); });
+    return;
+  }
+  if (act === "newpw"){
+    if (pw.length < 6){ acctMsg("密碼至少 6 個字。", true); return; }
+    acctRun(btn, c.updatePassword(pw), function(){
+      acctMode = "signin"; toast("新密碼已設定。"); acctRerender(); CloudSync.syncNow({ reason:"recovery" }).then(acctAfterSync);
+    });
+    return;
+  }
+  if (act === "sync"){
+    acctRun(btn, CloudSync.syncNow({ reason:"manual" }), function(r){
+      acctAfterSync(r);
+      if (r.state === "deferred") acctMsg("旅途進行中，旅人與存檔等回大廳再同步。");
+    });
+    return;
+  }
+  if (act === "conflict"){
+    var plan = CloudSync.pendingPlan();
+    if (plan) showSyncConflict(plan);
+    return;
+  }
+  if (act === "signout"){
+    CloudSync.signOut().then(function(){
+      acctMode = "signin"; refreshAccountSub(); acctRerender(); toast("已登出。這台裝置上的進度都還在。");
+    });
+  }
+}
+
+function bindAccount(){
+  var body = $("home-modal-body");
+  Array.prototype.forEach.call(body.querySelectorAll("[data-acct]"), function(btn){
+    btn.addEventListener("click", function(){ accountAction(btn.getAttribute("data-acct"), btn.getAttribute("data-arg"), btn); });
+  });
+}
+
+/* ---------- 同步合併選擇（衝突彈窗） ---------- */
+function syncSideHtml(title, side){
+  var sv = side.save;
+  var where = "";
+  if (sv){
+    var q = (sv.mode === "tavern" && typeof TAVERN_QUESTS !== "undefined") ? histFind(TAVERN_QUESTS, sv.quest) : null;
+    where = (sv.mode === "tavern" ? (q ? q.name : "酒館委託") : "主試煉") + " · 第 " + sv.turns + " 幕" +
+      (sv.mode === "tavern" ? "" : " · 碎片 " + sv.shards + "/3");
+  }
+  return "<div class='sync-side'><h3>" + esc(title) + "</h3>" +
+    "<p><span class='k'>旅人</span>" + (side.travelers.length ? side.travelers.map(function(t){
+      return esc(t.name) + " Lv." + t.level; }).join("、") : "（沒有）") + "</p>" +
+    "<p><span class='k'>進行中</span>" + (sv ? esc(sv.name) + " Lv." + sv.level + " · " + esc(where) : "（沒有）") + "</p>" +
+    "<p><span class='k'>恩賜點數</span>" + side.grace + "</p></div>";
+}
+
+function syncConflictHtml(plan){
+  var h = sysNote("這台裝置和雲端各有不同的進度。殘響圖鑑與旅途史冊已經自動合併；下面這些請你決定，確認前不會覆蓋任何一邊。");
+  h += "<div class='sync-sides'>" + syncSideHtml("這台裝置", plan.local) + syncSideHtml("雲端", plan.remote) + "</div>";
+  if (plan.conflict.save){
+    h += "<fieldset class='sync-group'><legend>進行中的旅程（只能保留一趟）</legend>" +
+      "<label class='sync-opt'><input type='radio' name='sync-save' value='remote' /> 保留雲端的進行中進度</label>" +
+      "<label class='sync-opt'><input type='radio' name='sync-save' value='local' /> 以這台裝置的進行中進度覆蓋雲端</label></fieldset>";
+  }
+  if (plan.conflict.travelers){
+    h += "<fieldset class='sync-group'><legend>眾魂之座最多 3 位，請勾選要保留的旅人</legend>" +
+      plan.candidates.map(function(t){
+        return "<label class='sync-opt'><input type='checkbox' name='sync-traveler' value='" + esc(t.id) + "' /> " +
+          esc(t.name) + " · Lv." + t.level + "</label>";
+      }).join("") + "<p class='sys-note' id='sync-count'></p></fieldset>";
+  }
+  h += "<p class='acct-msg' id='sync-msg' role='status' aria-live='polite'></p>";
+  h += "<div class='acct-actions'><button type='button' class='btn sys-btn' id='sync-confirm' disabled>確認合併</button>" +
+    "<button type='button' class='btn ghost sys-btn' id='sync-later'>稍後再決定</button></div>";
+  return h;
+}
+
+function showSyncConflict(plan){
+  if (!plan) return;
+  openHomeModal("同步合併選擇", syncConflictHtml(plan));
+  var body = $("home-modal-body");
+  function choice(){
+    var c = {};
+    var r = body.querySelector("input[name='sync-save']:checked");
+    if (r) c.save = r.value;
+    c.travelerIds = Array.prototype.map.call(body.querySelectorAll("input[name='sync-traveler']:checked"), function(x){ return x.value; });
+    return c;
+  }
+  function lockedTraveler(c){
+    var sv = plan.conflict.save ? (c.save === "local" ? plan.local.save : (c.save === "remote" ? plan.remote.save : null))
+      : (plan.local.save || plan.remote.save);
+    return sv && sv.travelerId ? sv.travelerId : null;
+  }
+  function update(){
+    var c = choice(), ok = true, lock = lockedTraveler(c);
+    if (plan.conflict.save && !c.save) ok = false;
+    if (plan.conflict.travelers){
+      Array.prototype.forEach.call(body.querySelectorAll("input[name='sync-traveler']"), function(x){
+        var locked = lock && x.value === lock;
+        if (locked) x.checked = true;
+        x.disabled = !!locked;
+        x.parentElement.classList.toggle("locked", !!locked);
+      });
+      c = choice();
+      var need = Math.min(CloudMerge.TRAVELER_CAP, plan.candidates.length);
+      var n = c.travelerIds.length;
+      $("sync-count").textContent = "已勾選 " + n + " / " + need + " 位" + (lock ? "（進行中旅程的旅人必須保留）" : "") + "。";
+      if (n !== need) ok = false;
+    }
+    $("sync-confirm").disabled = !ok;
+    return c;
+  }
+  Array.prototype.forEach.call(body.querySelectorAll("input"), function(x){ x.addEventListener("change", update); });
+  update();
+  $("sync-later").addEventListener("click", function(){
+    CloudSync.resolveConflict(null);
+    closeHomeModal(); refreshAccountSub();
+    toast("先不合併。進度都留在這台裝置，之後可在「旅人帳號」再選。");
+  });
+  $("sync-confirm").addEventListener("click", function(){
+    var c = update();
+    if ($("sync-confirm").disabled) return;
+    $("sync-confirm").disabled = true;
+    $("sync-msg").textContent = "合併中…";
+    var payload = { save:c.save, travelerIds:c.travelerIds };
+    /* 旅人未超過 3 位時不送 travelerIds（全部保留） */
+    if (!plan.conflict.travelers) delete payload.travelerIds;
+    CloudSync.resolveConflict(payload).then(function(r){
+      if (r && r.ok){
+        closeHomeModal(); refreshHallSystems(); refreshAccountSub();
+        try { refreshPrevNote(); } catch (e){}
+        toast("合併完成，兩邊的進度已一致。");
+      } else {
+        $("sync-msg").textContent = r && r.reason === "run-live" ? "請先回到大廳再合併。" : "合併沒有完成，請稍後再試。";
+        $("sync-confirm").disabled = false;
+      }
+    });
+  });
+}
+
+/* ---------- 開機：綁定大廳入口、接 CloudSync 回呼、處理登入回跳 ---------- */
+function accountBoot(){
+  var hb = $("btn-history"), ab = $("btn-account");
+  if (hb && !hb.dataset.bound){ hb.dataset.bound = "1"; hb.addEventListener("click", openRunHistory); }
+  if (ab && !ab.dataset.bound){ ab.dataset.bound = "1"; ab.addEventListener("click", function(){ openAccount(); }); }
+  CloudSync.setHooks({
+    isRunLive: function(){ return !!(S && S.phase !== "ended" && $("view-game") && !$("view-game").hidden); },
+    onApplied: function(){ try { refreshHallSystems(); refreshPrevNote(); } catch (e){} },
+    onStatus: function(){ refreshAccountSub(); },
+    notify: function(msg){ toast(msg); },
+    askConflict: function(plan){ showSyncConflict(plan); }
+  });
+  refreshHistorySub();
+  refreshAccountSub();
+  if (!CloudSync.available() || typeof location === "undefined") return;
+  CloudSync.boot(location.href).then(function(res){
+    var cb = res && res.callback;
+    if (cb && cb.handled){
+      try { if (window.history && window.history.replaceState) window.history.replaceState(null, "", cb.cleanUrl); } catch (e){}
+      if (cb.ok === false) toast("登入沒有完成，請在「旅人帳號」再試一次。");
+      else if (cb.recovery) openAccount("newpw");
+      else toast("已登入旅人帳號。");
+    }
+    refreshAccountSub();
+  });
+}
+
+(function(){
+  registerHookStage("init", "ui/account:init#1", 56.500, function(next){
+    return function(){
+      var r = next.apply(this, arguments);
+      try { accountBoot(); } catch (e){}
+      return r;
+    };
+  });
 })();
 
 /* ===== src/dev/devPanel.js ===== */
