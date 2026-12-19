@@ -269,14 +269,16 @@ async function handleApi(kind, body, signal){
       "<input id='by-model-manual' type='text' maxlength='120' autocomplete='off' spellcheck='false' disabled />" +
       "<div class='tc-actions'><button type='button' class='btn' id='by-save'>五、請這位說書人</button>" +
       "<button type='button' class='btn ghost' id='by-clear'>清除金鑰</button></div>" +
-      "<p class='sys-note' id='by-status' role='status' aria-live='polite'>" + (cur ? "說書人已入座（" + esc(ByokTeller.PROVIDERS[cur.provider].label) + "・" + esc(cur.model) + "）。想換人，照上面順序重新請一次。" : "") + "</p>" +
+      "<p class='sys-note' id='by-status' role='status' aria-live='polite'>" + (cur ? "說書人已就座（" + esc(ByokTeller.PROVIDERS[cur.provider].label) + "・" + esc(cur.model) + "）。想換人，照上面順序重新請一次。" : "目前是規則之書（無 LLM）講述。想請說書人，照上面順序填金鑰。") + "</p>" +
       (typeof window.openTellerSeatServerCore === "function" ? "<div class='tc-actions'><button type='button' class='btn ghost' id='by-orig'>其他請法（原有設定）</button></div>" : "") +
       "</div>";
   }
   function openSeat(){
     openHomeModal("說書人之席", seatHtml());
     var tested = false, testFailed = false, warned = false;
-    function status(t){ var e = el("by-status"); if (e) e.textContent = t; }
+    function status(t){ var e = el("by-status"); if (e) e.textContent = t;
+      if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
+      if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); }
     function provider(){ return el("by-provider").value; }
     function readKey(){
       var key = el("by-key").value.trim();
@@ -356,7 +358,9 @@ async function handleApi(kind, body, signal){
     });
     resetModel();
     var cur = ByokTeller.publicCfg();
-    if (cur) status("說書人已入座（" + ByokTeller.PROVIDERS[cur.provider].label + "・" + cur.model + "）。想換人，照上面順序重新請一次。");
+    if (cur) status("說書人已就座（" + ByokTeller.PROVIDERS[cur.provider].label + "・" + cur.model + "）。想換人，照上面順序重新請一次。");
+    if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
+    if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave();
   }
   window.openTellerSeat = openSeat;
   /* 大廳圖示：seat.js（server 設定可用時）或這裡建立，點擊一律開公開入口；

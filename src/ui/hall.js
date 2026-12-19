@@ -68,10 +68,18 @@ function sysAction(act, arg, btn){
     var hasSave = false;
     try { hasSave = !!StorageAdapter.get(SAVE_KEY); } catch(e){}
     if (hasSave && btn.getAttribute("data-confirm") !== "1"){
+      var origText = btn.textContent;
       btn.setAttribute("data-confirm", "1");
       btn.textContent = "目前有一趟路進行中，接委託會覆蓋它——再按一次確認";
+      clearTimeout(btn.__confirmTimer);
+      btn.__confirmTimer = setTimeout(function(){
+        if (btn.getAttribute("data-confirm") === "1"){
+          btn.removeAttribute("data-confirm"); btn.textContent = origText;
+        }
+      }, 5000);
       return;
     }
+    if (btn) clearTimeout(btn.__confirmTimer);
     closeHomeModal();
     startTavern(arg);
     return;
@@ -217,10 +225,9 @@ function openQuests(){
   var nMain = clears.main || 0;
   h += "<div class='series-head'><b>碎片之路系列</b><span class='sys-tag'>主試煉</span>" +
     (t ? "<span class='sys-tag gold'>這位旅人已通過 " + nMain + " 次</span>" : "") + "</div>" +
-    "<div class='sys-card'><div class='sys-card-head'><b>回響大陸 · 三枚碎片</b>" +
-    (nMain ? "<span class='sys-tag'>再走只算三成</span>" : (t ? "<span class='sys-tag gold'>首次通過 · 恩賜全額</span>" : "")) + "</div>" +
-    "<p>三個區域、三位守護者、三枚碎片，最後是歸還之門。路上的人會記得你說過的話。約 16 幕，鐘聲響起前要走完。</p>" +
-    "<button type='button' class='btn sys-btn' data-sys='main-trial'>走向試煉之門</button></div>";
+    sysNote("回響大陸 · 三枚碎片：三個區域、三位守護者、三枚碎片，最後是歸還之門，約 16 幕。" +
+      (nMain ? "這位旅人已通過 " + nMain + " 次，再走只算三成。" : (t ? "首次通過 · 恩賜全額。" : "")) +
+      "從大廳正中央的試煉之門出發。");
   openHomeModal("他界之門", h);
   bindModalButtons();
   $("home-modal-body").querySelector(".cat-flow-open").onclick = QuestActions.showHallFlow;
@@ -355,81 +362,16 @@ function authReportHtml(v, t, trades){
     "<button type='button' class='btn ghost sys-btn' data-sys='auth-cancel'>取消</button></div></div>";
 }
 
-function openAuthority(){
-  var m = loadMeta(), t = activeTraveler(m);
-  var h = "<span class='locked-kicker'>權 柄 之 座 · 主 神 賦 予</span>" +
-    "<p class='locked-oracle'>「走得越遠，我給得越多。」</p>";
-  if (!t){
-    h += sysNote("眾魂之座還沒有旅人。先走一趟試煉，讓霧記下你的名字，再回來領權柄。");
-    openHomeModal("權柄之座", h); bindModalButtons(); return;
-  }
-  if (AUTH_V){ h += authReportHtml(AUTH_V.v, t, AUTH_V.trades); openHomeModal("權柄之座", h); bindModalButtons(); return; }
-  var pts = authorityPoints(t);
-  h += sysNote("旅人每升 2 級，主神多給一份權柄，只在這裡領。領到的技能跟著這位旅人進每一趟試煉，開局時次數回滿。" +
-    "目前旅人 <b>" + esc(t.name) + "</b> Lv." + (t.level || 1) + "，可領 <b>" + pts + "</b> 份。");
-  var owned = (t.skills || []);
-  h += "<div class='sys-row'><span class='sys-shop-main'><b>已有權柄</b><br /><small>" +
-    (owned.length ? owned.map(function(sk){ return esc((sk.icon || "✦") + " " + sk.name) + "（" + skillAttrName(sk) +
-      " +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + "）"; }).join("<br />") : "還沒有。") + "</small></span></div>";
-  if (!pts){
-    var next = (Math.floor((t.level || 1) / 2) + 1) * 2;
-    if (owned.length >= Math.floor((t.level || 1) / 2)) h += sysNote("下一份權柄在 Lv." + next + "。在試煉裡累積經驗，回來再領。");
-    openHomeModal("權柄之座", h); bindModalButtons(); return;
-  }
-  var ids = owned.map(function(x){ return x.id; });
-  h += "<p class='sys-note'><b>技能庫</b>：直接領一份。</p><div class='lvl-grid'>" +
-    SKILL_LIBRARY.filter(function(x){ return ids.indexOf(x.id) < 0; }).map(function(sk){
-      return "<button type='button' class='lvl-card sys-btn' data-sys='auth-lib' data-arg='" + sk.id + "'><span class='kind'>技 能 庫</span>" +
-        "<span class='mark'>" + esc(sk.icon) + "</span><span class='name'>" + esc(sk.name) + "</span>" +
-        "<span class='desc'>" + esc(sk.desc) + "<br />" + sk.uses + " 次 · 冷卻 " + sk.cooldown + " 幕</span></button>";
-    }).join("") + "</div>";
-  h += "<div class='skill-form'><b>自創權柄</b>" +
-    "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='16' autocomplete='off' placeholder='例如：讀心術' />" +
-    "<label for='auth-desc'>技能描述（寫清楚它能做什麼）</label><textarea id='auth-desc' maxlength='120' placeholder='例如：能讀取所有人的心思，隨時使用'></textarea>" +
-    "<div style='margin-top:10px'><button type='button' class='btn sys-btn' data-sys='auth-eval'>交給規則天平裁定</button></div>" +
-    "<p class='sys-note'>主神會用固定的步驟秤它：強度、特殊能力、和技能庫比、三種難度試擲、不同長度的故事。太重的願望會被削弱或封印，你也可以自己提出代價換更強。</p></div>";
-  openHomeModal("權柄之座", h); bindModalButtons();
-}
-
 function authAction(act, arg){
+  /* 其餘 auth-* 由下方權柄之座 hook 處理；這裡只留 auth-trade。 */
   var m = loadMeta(), t = activeTraveler(m);
   if (!t){ openAuthority(); return; }
-  if (act === "auth-lib"){
-    if (!authorityPoints(t)){ toast("目前沒有可領的權柄。"); return; }
-    var lib = null; SKILL_LIBRARY.forEach(function(x){ if (x.id === arg) lib = x; });
-    if (!lib) return;
-    t.skills = t.skills || [];
-    t.skills.push({ id:lib.id, name:lib.name, icon:lib.icon, attr:lib.attr, bonus:lib.bonus,
-      uses:lib.uses, maxUses:lib.uses, cooldown:lib.cooldown, cdUntil:0, desc:lib.desc, custom:false });
-    t.grown = true; saveMeta(m); openAuthority(); refreshHallSystems();
-    toast("主神把權柄〈" + lib.name + "〉放進你掌心。");
-    return;
-  }
-  if (act === "auth-eval"){
-    if (!authorityPoints(t)){ toast("目前沒有可領的權柄。"); return; }
-    var name = stripTags(($("auth-name") || {}).value || "").trim();
-    var desc = stripTags(($("auth-desc") || {}).value || "").trim();
-    if (!name || !desc){ toast("先寫下技能名稱與描述，主神才能裁定。"); return; }
-    AUTH_V = { v:SkillEvaluator.evaluate(name, desc, t.level || 1), trades:[] };
-    openAuthority(); return;
-  }
   if (act === "auth-trade" && AUTH_V){
     var i = AUTH_V.trades.indexOf(arg);
     if (i >= 0) AUTH_V.trades.splice(i, 1);
     else if (AUTH_V.trades.length < 1) AUTH_V.trades.push(arg);
     else { AUTH_V.trades = [arg]; }
     openAuthority(); return;
-  }
-  if (act === "auth-back"){ AUTH_V = null; openAuthority(); return; }
-  if (act === "auth-accept" && AUTH_V){
-    if (!authorityPoints(t)){ AUTH_V = null; toast("目前沒有可領的權柄。"); openAuthority(); return; }
-    var v = AUTH_V.v, sk = authApplyTrades(v, AUTH_V.trades);
-    t.skills = t.skills || [];
-    t.skills.push({ id:"custom-" + Date.now(), name:v.name, icon:"✦", attr:v.attr, bonus:sk.bonus,
-      uses:sk.uses, maxUses:sk.uses, cooldown:sk.cooldown, cdUntil:0, desc:v.desc, debuff:sk.debuff,
-      effect:v.effect || null, attrs:v.attrs || null, custom:true, verdict:{ requested:v.requested, maxBonus:v.maxBonus, seals:v.seals, trades:AUTH_V.trades.slice() } });
-    t.grown = true; AUTH_V = null; saveMeta(m); openAuthority(); refreshHallSystems();
-    toast("主神把權柄〈" + v.name + "〉放進你掌心。");
   }
 }
 
@@ -471,6 +413,7 @@ function showHallHome(){
   var h = $("hall-home"), c = $("hall-create");
   if (h) h.hidden = false;
   if (c) c.hidden = true;
+  var tt = $("btn-to-title"); if (tt) tt.hidden = false;
   refreshHallSystems();
 }
 
@@ -478,6 +421,7 @@ function openHallCreate(focusName){
   var h = $("hall-home"), c = $("hall-create");
   if (h) h.hidden = true;
   if (c) c.hidden = false;
+  var tt = $("btn-to-title"); if (tt) tt.hidden = true;
   refreshCreateNote();
   window.scrollTo(0, 0);
   if (focusName) $("char-name").focus({ preventScroll:true });
@@ -524,7 +468,7 @@ var HELP_HTML =
 
 /* ---------- 權柄之座（組員建議）：自創權柄進技能庫、已選可放回、改寫願望保留原文、技能庫可刪除、自創後清空 ---------- */
 (function(){
-  if (typeof openAuthority !== "function" || typeof authAction !== "function") return;
+  if (typeof authAction !== "function") return;
   var DRAFT = null, DEL = null, LIB_MAX = 12;
   function lib(t){
     t.customLib = t.customLib || [];
@@ -655,19 +599,3 @@ var HELP_HTML =
   });
 })();
 
-(function(){
-  try {
-    
-    
-    
-  } catch (e){}
-})();
-
-
-
-  /* v62 主神大廳對稱：同一中軸、同一寬度基準、八按鈕等寬等高、文字同列對齊 */
-  (function(){
-     
-    
-    
-  })();

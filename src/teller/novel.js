@@ -41,6 +41,7 @@ var NovelDesk = (function(){
     var b = document.getElementById("btn-novel"); if (!b) return;
     var k = key();
     b.textContent = cache[k] ? LABEL_READY : (busy && busy.k === k ? LABEL_BUSY : LABEL);
+    b.classList.toggle("novel-on", !!(cache[k] || (typeof Teller === "object" && Teller.on)));
   }
   function modal(html){ openHomeModal("這一輪的小說", "<div class='novel-desk'>" + html + "</div>"); }
   function waiting(){ return !!document.getElementById("nv-wait") && !$("home-modal").hidden; }

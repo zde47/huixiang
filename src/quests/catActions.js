@@ -398,6 +398,7 @@ var flowEndings = [
       status.dataset.message = text;
       inputFeedback();
     } else toast(text);
+    if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
   }
   function noRoll(){ return { outcome:"success" }; }
 

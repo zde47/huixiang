@@ -60,7 +60,9 @@ function renderSuggestionCards(cards, label, hint){
       Array.prototype.forEach.call(area.querySelectorAll(".suggest-card"), function(b){
         b.classList.toggle("filled", b === btn); });
       input.classList.add("filled-flash");
-      setTimeout(function(){ input.classList.remove("filled-flash"); }, 900);
+      var send = $("free-send");
+      if (send){ send.classList.remove("suggest-flash"); void send.offsetWidth; send.classList.add("suggest-flash"); }
+      setTimeout(function(){ input.classList.remove("filled-flash"); if (send) send.classList.remove("suggest-flash"); }, 900);
       input.focus({ preventScroll:true });
       try { input.setSelectionRange(input.value.length, input.value.length); } catch(e){}
       S.log.push({ turn:S.turnsUsed + 1, type:"suggestion-filled", tag:card.tag, text:input.value });
@@ -88,7 +90,7 @@ function renderEventChoices(){
   if (QuestActions.active(S)) return QuestActions.renderActions();
   var sk = S.current.skel;
   var cards = SUGGESTION_SETS[sk.id] || SUGGESTION_SETS.guardian;
-  var area = renderSuggestionCards(cards, "建議行動 · 點一下就行動，也可以自己寫",
+  var area = renderSuggestionCards(cards, "建議行動 · 點一下填入下方，可先改字再按『行動』",
     EVENT_HINTS[sk.id] || "眼前的局面還在等你決定。");
   if (sk.id === "merchant"){
     Array.prototype.forEach.call(area.querySelectorAll("button"), function(btn){
@@ -138,7 +140,7 @@ function renderGuardianChoices(){
             skelId:"guardian", text:tr.t }).total) + "</b>" };
   });
   var area = renderSuggestionCards(trialCards.length ? trialCards : SUGGESTION_SETS.guardian,
-    "守護者試煉 · " + R.guardian + " · 建議行動可改字", hint);
+    "守護者試煉 · " + R.guardian + " · 點一下填入下方，可先改字再按『行動』", hint);
   if (S.echoFailed && !S.clues.echo){
     var cb = document.createElement("button");
     cb.className = "choice-btn"; cb.type = "button"; cb.style.gridColumn = "1/-1";
@@ -308,9 +310,9 @@ $("choices").innerHTML = '<div class="hint-card"><span class="h-label">' + esc(l
       if (!b) return;
       if (b.classList && (b.classList.contains("lvl-card") || b.classList.contains("shop-btn") ||
           b.id === "skill-accept" ||
-          (b.closest && b.closest("#choices") && !b.classList.contains("skill-chip")))){
+          (b.closest && b.closest("#choices") && !b.classList.contains("skill-chip") && !b.classList.contains("suggest-card")))){
         if (b.dataset.done54){ ev.stopPropagation(); ev.preventDefault(); return; }
-        b.dataset.done54 = "1";
+        if (!(typeof S === "object" && S && S.busy)) b.dataset.done54 = "1";
       }
     }, true);
 })();

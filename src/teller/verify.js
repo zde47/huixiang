@@ -170,15 +170,17 @@
           return;
         }
         save.disabled = true;
-        verifySeat(provider, model, key, function(t){ if (statusEl) statusEl.textContent = t; })
-          .then(function(){ save.disabled = false; if (keyEl){ keyEl.value = ""; keyEl.placeholder = "已有一把金鑰，留空沿用"; } });
+        verifySeat(provider, model, key, function(t){ if (statusEl) statusEl.textContent = t;
+            if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); })
+          .then(function(){ save.disabled = false; if (keyEl){ keyEl.value = ""; keyEl.placeholder = "已有一把金鑰，留空沿用"; }
+            if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); });
       }, true);
     }
   }
   /* 文案明示與找貓錯誤類別 */
   function patchText(){
     try {
-      document.querySelectorAll(".sys-note,.hint-card,#by-status").forEach(function(el){
+      document.querySelectorAll(".sys-note,.hint-card,#by-status,#quest-core-feedback").forEach(function(el){
         if (el.__v55t === el.textContent) return;
         var t = el.textContent;
         t = t.replace(/連上了，這家有 (\d+) 位名號可挑。選好後按「請這位說書人」。/,
@@ -191,9 +193,8 @@
     } catch(e){}
     patchSeat();
   }
-  if (typeof MutationObserver === "function" && document.body){
-    new MutationObserver(function(){ patchText(); }).observe(document.body, { childList:true, subtree:true, characterData:true });
-  }
+  /* 不掛全頁觀察器：席位開啟與狀態切換時由 openSeat／狀態函式直接呼叫。 */
+  window.__refreshSeatVerify = patchText;
   patchText();
   Teller.init();
 })();

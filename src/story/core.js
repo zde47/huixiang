@@ -746,6 +746,10 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
   registerHookStage("sysAction", "story/core:sysAction#36", 31.035, function(next){
     return function(act, arg, btn){
     if (act === "main-trial") pendingEra = null;
+    if (!window.__eraGateBound){ window.__eraGateBound = 1;
+      document.addEventListener("click", function(ev){
+        if (ev.target && ev.target.closest && ev.target.closest("#btn-trial-gate")) pendingEra = null;
+      }, true); }
     if (act === "era-trial"){
       if (!ERA_DEFS[arg] || !eraUnlocked()) return;
       closeHomeModal();
@@ -762,8 +766,8 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
     return function(){
     var r = next.apply(this, arguments);
     try {
-      var btn = document.querySelector("[data-sys='main-trial']");
-      var host = btn ? btn.closest(".sys-card") : null;
+      /* 他界之門已無重複的主試煉卡：時代卡接在彈窗內容最後。 */
+      var host = document.getElementById("home-modal-body");
       if (host){
         var m = loadMeta(), t = activeTraveler(m), clears = (t && t.clears) || {}, open = eraUnlocked();
         var h = "";
@@ -775,7 +779,7 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
             "<p>" + esc(open ? D.desc : "先走完一次碎片之路，霧才會讓你看見這段路。") + "</p>" +
             (open ? "<button type='button' class='btn sys-btn' data-sys='era-trial' data-arg='" + era + "'>走進" + esc(D.short) + "</button>" : "") + "</div>";
         });
-        host.insertAdjacentHTML("afterend", h);
+        host.insertAdjacentHTML("beforeend", h);
         Array.prototype.forEach.call(document.querySelectorAll("[data-sys='era-trial']"), function(b){
           b.addEventListener("click", function(){ sysAction("era-trial", b.getAttribute("data-arg"), b); });
         });

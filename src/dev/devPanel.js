@@ -26,6 +26,7 @@ var on =!!(S && S.devOn);
 var db = $("dev-btn");
 if (db){ db.textContent = "開發者視圖" + (on? " ✓": ""); db.setAttribute("aria-pressed", on? "true": "false");}
   if (db) db.hidden = !/[?&]dev=1/.test(location.search);
+  var dw = $("dev-wrap"); if (dw) dw.hidden = !/[?&]dev=1/.test(location.search);
   if (db && db.hidden) on = false;
   $("dev-panel").hidden = !on;
   if (!on || !S) return;

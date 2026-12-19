@@ -117,17 +117,7 @@ function init(){
     newRun(v || randomSeed(), currentCharInput(), { newTraveler:isNew });
     window.scrollTo(0, 0);
   });
-  $("btn-abandon").addEventListener("click", function(){
-    var b = $("btn-abandon");
-    if (b.getAttribute("data-confirm") !== "1"){
-      b.setAttribute("data-confirm", "1"); b.textContent = "再按一次放棄";
-      setTimeout(function(){ b.removeAttribute("data-confirm"); b.textContent = "放棄本輪"; }, 4000);
-      return;
-    }
-    b.removeAttribute("data-confirm"); b.textContent = "放棄本輪";
-    try { StorageAdapter.remove(SAVE_KEY); } catch(e){}
-    goHome();
-  });
+  /* 放棄本輪確認流程只保留 story/understand.js 一套。 */
   $("btn-to-hall").addEventListener("click", function(){
     goHome();
     toast("這一趟路先停在這裡。在大廳按「接著走這一趟路」就能回來。");
