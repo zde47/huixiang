@@ -209,11 +209,6 @@
       .res{ border-top:1px dashed var(--line-soft); padding-top:8px; font-size:.94rem; }
       .deltas{ font-family:"Noto Sans TC",sans-serif; font-size:.82rem; color:var(--ink-soft); margin-top:3px; }
       .deltas .up{ color:var(--good); } .deltas .down{ color:var(--bad); }
-      #dev-panel{ margin-top:14px; }
-      #dev-panel .inner{ border:1px solid var(--accent); background:var(--paper-3); padding:14px 16px; }
-      #dev-panel h3{ color:var(--accent); font-size:1rem; margin-bottom:8px; }
-      #dev-panel pre{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.74rem; line-height:1.5; overflow-x:auto; white-space:pre-wrap; word-break:break-word; background:var(--paper); border:1px solid var(--line-soft); padding:10px; max-height:300px; overflow-y:auto; }
-      #dev-panel .loglist{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.74rem; line-height:1.55; max-height:300px; overflow-y:auto; background:var(--paper); border:1px solid var(--line-soft); padding:10px; white-space:pre-wrap; word-break:break-word; }
       /* end */
       .end-stage{ position:relative;   overflow:hidden; margin:14px 0; }
       .end-stage .scene-svg{ position:absolute; inset:0; width:100%; height:100%; }
@@ -1854,6 +1849,77 @@ html body #btn-pack .pk-manual { display: none; }
   html body #view-game .statusbar > span.daytag { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 
+/* ---------- 開發者工具（?dev=1 才由 dev/devPanel.js 建立這些節點；正常網址零命中） ----------
+ * 一律以 .dev-ui 根節點限定範圍，不影響遊戲本體與抽屜。 */
+html body .dev-ui .dev-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
+html body .dev-ui .btn {
+  width: auto; min-width: 44px; min-height: 44px; padding: 6px 12px;
+  flex: 0 0 auto; font-size: .92rem; letter-spacing: .02em;
+}
+html body .dev-ui .dev-input {
+  flex: 1 1 160px; min-width: 0; min-height: 44px; box-sizing: border-box;
+  padding: 8px 10px; font-size: .95rem; font-family: inherit;
+  background: #0f1c15; color: var(--ink); border: 1px solid var(--line); border-radius: 4px;
+}
+html body .dev-ui .dev-input::placeholder { color: var(--ink-soft); opacity: .8; }
+html body .dev-ui .dev-input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+html body .dev-ui .dev-input-num { flex: 0 1 120px; }
+html body .dev-ui h3 { color: var(--accent); font-size: .95rem; margin: 12px 0 4px; }
+html body .dev-ui .dev-note { font-family: "Noto Sans TC", sans-serif; font-size: .82rem; color: var(--ink-soft); margin: 0 0 6px; }
+html body .dev-ui .dev-adj { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 4px 0 8px; }
+html body .dev-ui .dev-adj-cell { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border: 1px solid var(--line-soft); border-radius: 4px; }
+html body .dev-ui .dev-adj-k { flex: 1 1 auto; font-family: "Noto Sans TC", sans-serif; font-size: .9rem; white-space: nowrap; }
+html body .dev-ui .dev-pre {
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line-soft);
+  padding: 10px; margin: 0 0 8px; max-height: min(50vh, 460px); overflow: auto;
+}
+html body .dev-ui .dev-pre:empty { display: none; }
+
+/* 大廳／封面頂部快捷列 */
+html body .dev-quickbar {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  margin: 0 0 10px; padding: 6px 8px; position: relative; z-index: 40;
+  background: var(--paper-3); border: 1px dashed var(--accent); border-radius: 6px;
+}
+html body .dev-quickbar .dev-tag { font: 700 .78rem ui-monospace, Menlo, Consolas, monospace; color: var(--accent); padding: 0 4px; }
+
+/* 常駐浮動鈕：避開頂部狀態列與手機底部輸入列 */
+html body .dev-fab {
+  position: fixed; right: 10px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 170;
+  min-height: 44px; min-width: 44px; padding: 8px 14px;
+  font: 700 .85rem ui-monospace, Menlo, Consolas, monospace;
+  background: var(--paper-3); color: var(--accent); border: 1px solid var(--accent); border-radius: 22px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.45); cursor: pointer; opacity: .92;
+}
+body.dev-modal-open { overflow: hidden; }
+
+/* 寬版彈窗：桌機兩欄、手機單欄單層捲動；低於 toast（200） */
+html body .dev-modal { position: fixed; inset: 0; z-index: 180; display: flex; align-items: center; justify-content: center; }
+html body .dev-modal[hidden] { display: none; }
+html body .dev-modal-backdrop { position: absolute; inset: 0; background: rgba(5,10,8,.72); }
+html body .dev-modal-card {
+  position: relative; box-sizing: border-box; width: min(900px, 94vw); max-height: 92dvh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--paper-2); color: var(--ink); border: 1px solid var(--accent); border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0,0,0,.6);
+}
+html body .dev-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--line-soft); }
+html body .dev-modal-head h2 { font-size: 1.05rem; color: var(--accent); margin: 0; }
+html body .dev-modal-body {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;
+  padding: 8px 16px 16px; overflow-y: auto; min-height: 0; overscroll-behavior: contain;
+}
+html body .dev-col { min-width: 0; }
+@media (max-width: 640px) {
+  html body .dev-modal { align-items: stretch; }
+  html body .dev-modal-card { width: 100vw; max-height: none; height: 100dvh; border-radius: 0; border-left: 0; border-right: 0; }
+  html body .dev-modal-body { grid-template-columns: minmax(0, 1fr); padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  html body .dev-ui .dev-pre { max-height: none; overflow-y: visible; overflow-x: auto; }
+  html body .dev-fab { right: 8px; padding: 8px 12px; }
+}
+
 </style>
   </head>
   <body>
@@ -2038,22 +2104,7 @@ html body #btn-pack .pk-manual { display: none; }
             <div class="story" id="story"></div>
           </div>
           </div>
-          <div class="panel" id="dev-wrap" hidden>
-            <button class="btn ghost" id="dev-btn" type="button" aria-pressed="false" hidden>開發者視圖</button>
-            <div id="dev-panel" hidden>
-              <div class="inner">
-                <h3>開發者視圖 — Agent 決策軌跡</h3>
-                <p class="sans" style="font-size:.85rem;margin:4px 0;">World State</p>
-                <div id="dev-controls"></div>
-        <pre id="dev-state"></pre>
-                <p class="sans" style="font-size:.85rem;margin:10px 0 4px;">決策軌跡（意圖解析〔規則引擎〕→ 程式裁定 → 敘事與狀態變化）</p>
-                <div class="loglist" id="dev-log"></div>
-                <div style="height:10px"></div>
-                <button class="btn" id="btn-copy">複製本輪冒險紀錄</button>
-                <span class="copy-status" id="copy-status"></span>
-              </div>
-            </div>
-          </div>
+          <div class="panel" id="dev-wrap" hidden></div>
         </div>
       </aside>
     </section>
@@ -2238,13 +2289,7 @@ function init(){
   $("drawer-backdrop").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeDrawer(); });
   Teller.init();
-  $("dev-btn").addEventListener("click", function(){
-    if (!S) return;
-    S.devOn = !S.devOn;
-    renderDev();
-    if (S.devOn) $("dev-panel").scrollIntoView({ block:"start", behavior:"smooth" });
-    saveGame();
-  });
+  /* 開發者工具（?dev=1）由 dev/devPanel.js 自行掛載與綁定 */
   renderAlloc();
   renderLobbyCodex();
   Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function(b){
@@ -2294,7 +2339,6 @@ function init(){
     e.preventDefault();
     handleFree();
   });
-  $("btn-copy").addEventListener("click", function(){ copyRecord($("copy-status")); });
   $("btn-copy2").addEventListener("click", function(){ copyRecord($("copy-status2")); });
   $("btn-again").addEventListener("click", function(){
     if (S && S.mode === "tavern"){ startTavern(S.quest); return; }
@@ -7680,6 +7724,7 @@ function questById(id){
    舊存檔第一次載入時自動遷移為第一名旅人，不動舊存檔格式。
    ============================================================ */
 var META_KEY = "huixiang_meta_v1";
+var DEV_TRAVELER_ID = "dev-sandbox";
 
 var pendingNewTraveler = false;
  /* 容量 4→6 花 60 恩賜點，6→8 花 120 */
@@ -7788,6 +7833,9 @@ function addOpeningItems(state, items){
 function newRun(seedStr, charInput, opts){
 opts = opts || {};
 var tavern = opts.mode === "tavern";
+/* 開發者一鍵開局（?dev=1）：沙盒旅人只活在記憶體，整局一開始就標記 devDirty；
+   不讀寫正式旅人、不消耗開局佇列、不寫 meta，召喚動畫交給呼叫端略過。 */
+var devRun = opts.dev === true && !tavern;
 var quest = tavern ? questById(opts.quest) : null;
 var questCore = tavern && quest.id === "cat" && opts.questCore === true;
 RNG = makeRng(seedStr);
@@ -7805,9 +7853,13 @@ var ch = parseCharacter(
 charInput && charInput.alloc);
 /* 眾魂之座：綁定旅人檔案。新增旅人或尚無檔案時建檔；
    已有成長（等級/技能）的旅人沿用屬性、特質、等級經驗與技能。 */
-var meta = loadMeta();
+var meta = devRun ? null : loadMeta();
 var profile = null;
-if (opts.newTraveler && meta.travelers.length < 3){
+if (devRun){
+  profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar,
+    stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
+  profile.id = DEV_TRAVELER_ID;
+} else if (opts.newTraveler && meta.travelers.length < 3){
   profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar,
     stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
   meta.travelers.push(profile);
@@ -7819,7 +7871,7 @@ if (opts.newTraveler && meta.travelers.length < 3){
     meta.travelers.push(profile);
   }
 }
-meta.activeId = profile.id;
+if (!devRun) meta.activeId = profile.id;
 var grown = !!(profile.grown || profile.level > 1 || (profile.skills && profile.skills.length));
 if (grown){
   ch.name = profile.name; ch.bg = profile.bg; ch.avatar = profile.avatar;
@@ -7833,7 +7885,7 @@ if (grown){
   profile.traits = JSON.parse(JSON.stringify(ch.traits));
   profile.weakness = Object.assign({}, ch.weakness);
 }
-saveMeta(meta);
+if (!devRun) saveMeta(meta);
 var startLevel = grown ? (profile.level || 1) : 1;
 var startXp = grown ? (profile.xp || 0) : 0;
 var startSkills = grown ? JSON.parse(JSON.stringify(profile.skills || [])) : [];
@@ -7864,8 +7916,9 @@ _pendingEchoes:[], _usedItems:[], _itemRefIdx:0, _bgRefDone:false, _checkPreview
 _lastScene:null, _travelFrom:null, _echoRefKey:null, _npcLineCount:{}, _askCount:0, _cheatCount:0, _traitTailTurn:0, _woundLineTurn:0,
 story:[], log:[], keyChoices:[], prevRun:prev, ending:null
 };
+if (devRun) S.devDirty = true;
 /* 封存之匣取出／恩賜天平換得的開局道具，在此帶入並消耗佇列 */
-var queueItems = meta.queue.slice();
+var queueItems = devRun ? [] : meta.queue.slice();
 if (queueItems.length && !questCore){
   meta.queue = [];
   saveMeta(meta);
@@ -7901,6 +7954,7 @@ if (ch.cheat) pushStory("n", "主神的聲音冷冷落下：「誇口我收下�
 if (ch.bgCut) pushStory("n", "命運之書翻動時，你寫下的幾句話被墨跡吞掉了。書只記旅人自己的來歷，不聽任何人的差遣。");
 if (prev) pushStory("n", "霧裡有個灰袍人影多看了你一眼。上一位旅人「" + prev.identity + "」走到「" + prev.ending + "」那一步就停下了；諾瓦還記得那張臉，也會看著你怎麼走。");
 lastStageKey = "";
+if (devRun) return;
 showSummonReveal();
 }
 
@@ -13958,7 +14012,7 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
       saveCodex(codex);
       try {
         var prev = JSON.parse(StorageAdapter.get(PREV_KEY) || "null");
-        if (prev){ prev.ending = $("end-title").textContent.replace(/^(隱藏)?結局 · /, ""); StorageAdapter.set(PREV_KEY, JSON.stringify(prev)); }
+        if (prev && !S.devDirty){ /* dev 局不改寫上一位正式旅人的結局 */ prev.ending = $("end-title").textContent.replace(/^(隱藏)?結局 · /, ""); StorageAdapter.set(PREV_KEY, JSON.stringify(prev)); }
       } catch (e){}
       if (Teller.on && typeof Teller._post === "function"){
         var ctx = Teller.ctx();
@@ -22587,6 +22641,8 @@ var flowEndings = [
   }
   function sameSlot(){ return StorageAdapter.get(SAVE_KEY) === savedRaw; }
   function persist(state){
+    /* devDirty 局只更新記憶體中的 S：不檢查也不覆寫正式存檔槽 */
+    if (state && state.devDirty === true){ S = state; return true; }
     try {
       if (!sameSlot()){ toast("這趟旅程的存檔已變更，請重新讀取。"); return false; }
       state.rngState = RNG.state();
@@ -23143,6 +23199,14 @@ var flowEndings = [
   function creditResult(state){
     var q = state.questRun;
     var result = q.result;
+    /* devDirty 局：不讀寫 meta（恩賜、委託紀錄、通關次數、結算收據、劇情路線封存都不動），
+     * 只把紀錄交給 onRunEnded 留在開發者記憶體檢視；同一局重算只記一次。 */
+    if (state.devDirty === true){
+      if (q.devReceipt) return q.devReceipt;
+      q.devReceipt = { grace:0, priorClears:0, devDirty:true };
+      try { onRunEnded(buildRunRecord(state)); } catch (err){}
+      return q.devReceipt;
+    }
     var meta = loadMeta();
     meta.questSettlements = meta.questSettlements || {};
     var id = q.pendingSettlement;
@@ -23214,11 +23278,15 @@ var flowEndings = [
     var q = S.questRun;
     var result = q.result;
     var receipt;
+    var dev = S.devDirty === true;
     try {
-      if (!sameSlot()) throw new Error("quest-slot-changed");
+      /* devDirty 局不碰正式存檔槽：略過 sameSlot 與 clearSettled */
+      if (!dev && !sameSlot()) throw new Error("quest-slot-changed");
       receipt = creditResult(S);
-      clearSettled(savedRaw);
-      savedRaw = null;
+      if (!dev){
+        clearSettled(savedRaw);
+        savedRaw = null;
+      }
     } catch (err){
       showView("game");
       renderChoices([{ label:"重新結算委託", primary:true, fn:finish }]);
@@ -23591,8 +23659,9 @@ var flowEndings = [
   // 先確認找貓存檔可以封存，再讓共用開局包裝修改本局或寫檔。
   
   registerHookStage("newRun", "quests/catActions:newRun#3", 47.002, function(next){
-    return function(){
-    if (!QuestActions.beforeNewRun()) return false;
+    return function(seedStr, charInput, opts){
+    /* 開發者一鍵開局不代為補結算正式找貓存檔（不寫 meta、不清正式存檔） */
+    if (!(opts && opts.dev === true) && !QuestActions.beforeNewRun()) return false;
     return next.apply(this, arguments);
   };
   });
@@ -27157,16 +27226,17 @@ intent_parser:Teller.on ? "teller (LLM via backend proxy) → rule-engine adjudi
 }
 
 function renderDev(){
-var on =!!(S && S.devOn);
-var db = $("dev-btn");
-if (db){ db.textContent = "開發者視圖" + (on? " ✓": ""); db.setAttribute("aria-pressed", on? "true": "false");}
-  if (db) db.hidden = !/[?&]dev=1/.test(location.search);
-  var dw = $("dev-wrap"); if (dw) dw.hidden = !/[?&]dev=1/.test(location.search);
-  if (db && db.hidden) on = false;
-  $("dev-panel").hidden = !on;
-  if (!on || !S) return;
-  $("dev-state").textContent = JSON.stringify(worldState(), null, 2);
-  $("dev-log").textContent = S.log.map(function(e){ return JSON.stringify(e); }).join("\n");
+  if (!devEnabled()) return;
+  devMountUi();
+  var modal = $("dev-modal");
+  var hasRun = !!S;
+  var actBox = $("dev-controls");
+  if (actBox){
+    Array.prototype.forEach.call(actBox.querySelectorAll("[data-needs-run]"), function(b){ b.disabled = !hasRun; });
+  }
+  if (!modal || modal.hidden) return;
+  $("dev-state").textContent = hasRun ? JSON.stringify(worldState(), null, 2) : "尚未開局。按左側「⚡ Dev 一鍵開局」直接進第 1 幕。";
+  $("dev-log").textContent = hasRun ? S.log.map(function(e){ return JSON.stringify(e); }).join("\n") : "";
 }
 
 function copyRecord(statusEl){
@@ -27295,34 +27365,161 @@ function devLastInput(){
   }
   return "";
 }
+/* ---------- 一鍵開局（?dev=1） ----------
+ * 用固定的沙盒測試旅人（平均屬性）呼叫 newRun(..., { dev:true })：
+ * state/store.js 在建局當下就標記 devDirty，不讀寫正式旅人、不消耗開局佇列、
+ * 不寫 meta，也不播召喚動畫；之後的存檔、圖鑑、恩賜、史冊與雲端守衛一律生效。 */
+var DEV_QUICK_CHAR = { name:"測試旅人", bg:"開發者沙盒裡的測試旅人", avatar:"student",
+  alloc:{ "力":11, "敏":11, "智":12, "魅":11, "感":11 } };
+function devQuickStart(target){
+  if (!devEnabled()) return false;
+  target = target || "act1";
+  S = null;
+  var seed = "DEV-" + String(Date.now()).slice(-6);
+  if (newRun(seed, JSON.parse(JSON.stringify(DEV_QUICK_CHAR)), { dev:true }) === false || !S) return false;
+  S.devDirty = true; /* 冗餘保險：建局後不論哪條 hook 都維持隔離 */
+  var ok = target === "guardian" ? devJumpGuardian()
+    : target === "gate" ? devJumpGate()
+    : target === "region3" ? devJumpRegion(3)
+    : target === "region2" ? devJumpRegion(2)
+    : devJumpRegion(1);
+  devClosePanel();
+  if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+  return ok;
+}
+
+var DEV_QUICK_TARGETS = [["act1", "⚡ Dev 一鍵開局"], ["region2", "區 2"], ["region3", "區 3"],
+  ["guardian", "守護者"], ["gate", "歸還之門"]];
+function devQuickButtons(){
+  return DEV_QUICK_TARGETS.map(function(t){
+    return '<button type="button" class="btn' + (t[0] === "act1" ? "" : " ghost") +
+      '" data-dev-quick="' + t[0] + '">' + t[1] + "</button>";
+  }).join("");
+}
+function devOnQuickClick(ev){
+  var b = ev.target && ev.target.closest ? ev.target.closest("[data-dev-quick]") : null;
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  devQuickStart(b.dataset.devQuick);
+}
+
+/* 寬版 Dev 工具：常駐浮動鈕＋置中彈窗。整組 DOM 只在 ?dev=1 時建立，
+ * 正常網址完全沒有這些節點。左欄：一鍵開局、本局跳轉、d20、數值、意圖診斷；
+ * 右欄：World State 與決策軌跡。 */
+function devMountUi(){
+  if (!devEnabled() || typeof document === "undefined") return false;
+  if ($("dev-modal")) return true;
+  ["view-home", "view-start"].forEach(function(id){
+    var sec = $(id);
+    if (!sec || sec.querySelector(".dev-quickbar")) return;
+    var bar = document.createElement("div");
+    bar.className = "dev-ui dev-quickbar";
+    bar.setAttribute("role", "toolbar");
+    bar.setAttribute("aria-label", "開發者快捷列");
+    bar.innerHTML = '<span class="dev-tag">DEV</span>' + devQuickButtons();
+    bar.addEventListener("click", devOnQuickClick);
+    sec.insertBefore(bar, sec.firstChild);
+  });
+  var fab = document.createElement("button");
+  fab.type = "button"; fab.id = "dev-fab"; fab.className = "dev-ui dev-fab";
+  fab.setAttribute("aria-haspopup", "dialog");
+  fab.textContent = "Dev 工具";
+  fab.addEventListener("click", devOpenPanel);
+  document.body.appendChild(fab);
+  var modal = document.createElement("div");
+  modal.id = "dev-modal"; modal.className = "dev-ui dev-modal"; modal.hidden = true;
+  modal.innerHTML =
+    '<div class="dev-modal-backdrop" data-dev-close="1"></div>' +
+    '<div class="dev-modal-card" role="dialog" aria-modal="true" aria-labelledby="dev-modal-title">' +
+      '<div class="dev-modal-head"><h2 id="dev-modal-title">Dev 工具</h2>' +
+      '<button type="button" class="btn ghost dev-close" data-dev-close="1" aria-label="關閉 Dev 工具">✕</button></div>' +
+      '<div class="dev-modal-body">' +
+        '<section class="dev-col" aria-label="控制與意圖診斷">' +
+          '<h3>一鍵開局</h3><p class="dev-note">用沙盒測試旅人直接開新局，本局標記 devDirty，不寫圖鑑、恩賜、史冊、正式存檔，也不上傳。</p>' +
+          '<div class="dev-row dev-quick">' + devQuickButtons() + '</div>' +
+          '<div id="dev-controls"></div>' +
+        '</section>' +
+        '<section class="dev-col" aria-label="World State 與決策軌跡">' +
+          '<h3>World State</h3><pre id="dev-state" class="dev-pre"></pre>' +
+          '<h3>決策軌跡（意圖解析 → 程式裁定 → 敘事與狀態變化）</h3><pre id="dev-log" class="dev-pre"></pre>' +
+          '<div class="dev-row"><button type="button" class="btn" id="btn-copy">複製本輪冒險紀錄</button>' +
+          '<span class="copy-status" id="copy-status" role="status"></span></div>' +
+        '</section>' +
+      '</div>' +
+    '</div>';
+  modal.addEventListener("click", function(ev){
+    var t = ev.target;
+    if (t && t.closest && t.closest("[data-dev-close]")){ devClosePanel(); return; }
+    devOnQuickClick(ev);
+  });
+  document.body.appendChild(modal);
+  $("btn-copy").addEventListener("click", function(){
+    if (!S){ $("copy-status").textContent = "尚未開局，沒有可複製的紀錄。"; return; }
+    copyRecord($("copy-status"));
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && !modal.hidden) devClosePanel();
+  });
+  var wrap = $("dev-wrap");
+  if (wrap){
+    wrap.hidden = false;
+    wrap.innerHTML = '<button type="button" class="btn ghost" id="dev-open-wide" aria-haspopup="dialog">開啟寬版開發者面板</button>';
+    $("dev-open-wide").addEventListener("click", function(){
+      if (typeof closeDrawer === "function") closeDrawer();
+      devOpenPanel();
+    });
+  }
+  renderDevControls();
+  return true;
+}
+function devOpenPanel(){
+  if (!devMountUi()) return false;
+  $("dev-modal").hidden = false;
+  document.body.classList.add("dev-modal-open");
+  renderDev();
+  var close = $("dev-modal").querySelector(".dev-close");
+  if (close && close.focus) close.focus({ preventScroll:true });
+  return true;
+}
+function devClosePanel(){
+  var modal = $("dev-modal");
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  document.body.classList.remove("dev-modal-open");
+  var fab = $("dev-fab");
+  if (fab && fab.focus) fab.focus({ preventScroll:true });
+}
+
 function renderDevControls(){
   var box = $("dev-controls");
   if (!box || !devEnabled()) return;
   if (box.dataset.built) return;
   box.dataset.built = "1";
+  var needs = ' data-needs-run="1"';
   box.innerHTML =
-    '<p class="sans" style="font-size:.85rem;margin:4px 0;">流程跳轉（使用後本局標記 devDirty，不寫圖鑑／恩賜／正式存檔）</p>' +
+    '<h3>本局跳轉</h3><p class="dev-note">作用在目前這一局；使用後本局標記 devDirty。</p>' +
     '<div class="dev-row">' +
-    [1,2,3].map(function(n){ return '<button type="button" class="btn ghost" data-dev-region="' + n + '">跳區 ' + n + '</button>'; }).join("") +
-    '<button type="button" class="btn ghost" data-dev-guardian="1">守護者</button>' +
-    '<button type="button" class="btn ghost" data-dev-gate="1">歸還之門</button></div>' +
-    '<div class="dev-row"><input id="dev-event-id" type="text" placeholder="事件 ID：liar / faction / chain_liar3" style="flex:1;min-height:44px;" />' +
-    '<button type="button" class="btn ghost" data-dev-jump="1">跳幕</button></div>' +
-    '<p class="sans" style="font-size:.85rem;margin:8px 0 4px;">強制下次 d20</p>' +
-    '<div class="dev-row"><button type="button" class="btn ghost" data-dev-d20="20">20</button>' +
-    '<button type="button" class="btn ghost" data-dev-d20="1">1</button>' +
-    '<input id="dev-d20-custom" type="number" min="1" max="20" placeholder="自訂" style="width:80px;min-height:44px;" />' +
-    '<button type="button" class="btn ghost" data-dev-d20-custom="1">設定</button></div>' +
-    '<p class="sans" style="font-size:.85rem;margin:8px 0 4px;">數值增減</p>' +
-    '<div class="dev-row">' +
+    [1,2,3].map(function(n){ return '<button type="button" class="btn ghost"' + needs + ' data-dev-region="' + n + '">跳區 ' + n + '</button>'; }).join("") +
+    '<button type="button" class="btn ghost"' + needs + ' data-dev-guardian="1">守護者</button>' +
+    '<button type="button" class="btn ghost"' + needs + ' data-dev-gate="1">歸還之門</button></div>' +
+    '<div class="dev-row"><input id="dev-event-id" class="dev-input" type="text" placeholder="事件 ID：liar / faction / chain_liar3" aria-label="事件 ID" />' +
+    '<button type="button" class="btn ghost"' + needs + ' data-dev-jump="1">跳幕</button></div>' +
+    '<h3>強制下次 d20</h3>' +
+    '<div class="dev-row"><button type="button" class="btn ghost"' + needs + ' data-dev-d20="20">20</button>' +
+    '<button type="button" class="btn ghost"' + needs + ' data-dev-d20="1">1</button>' +
+    '<input id="dev-d20-custom" class="dev-input dev-input-num" type="number" min="1" max="20" placeholder="自訂 1–20" aria-label="自訂 d20" />' +
+    '<button type="button" class="btn ghost"' + needs + ' data-dev-d20-custom="1">設定</button></div>' +
+    '<h3>數值增減</h3>' +
+    '<div class="dev-adj">' +
     [["hp","HP"],["gold","金幣"],["sup","補給"],["shards","碎片"],["bond","羈絆"]].map(function(x){
-      return '<span>' + x[1] + ' <button type="button" class="btn ghost" data-dev-adj="' + x[0] + ':-1">−</button>' +
-        '<button type="button" class="btn ghost" data-dev-adj="' + x[0] + ':1">＋</button></span>';
+      return '<div class="dev-adj-cell"><span class="dev-adj-k">' + x[1] + '</span>' +
+        '<button type="button" class="btn ghost"' + needs + ' data-dev-adj="' + x[0] + ':-1" aria-label="' + x[1] + '減一">−</button>' +
+        '<button type="button" class="btn ghost"' + needs + ' data-dev-adj="' + x[0] + ':1" aria-label="' + x[1] + '加一">＋</button></div>';
     }).join("") + '</div>' +
-    '<p class="sans" style="font-size:.85rem;margin:8px 0 4px;">意圖診斷（intent → logicJudge → facts）</p>' +
-    '<div class="dev-row"><input id="dev-diag-input" type="text" placeholder="輸入一句話診斷" style="flex:1;min-height:44px;" />' +
+    '<h3>意圖診斷（intent → logicJudge → facts）</h3>' +
+    '<div class="dev-row"><input id="dev-diag-input" class="dev-input" type="text" placeholder="輸入一句話診斷（留空用上一句）" aria-label="意圖診斷輸入" />' +
     '<button type="button" class="btn ghost" data-dev-diag="1">診斷</button></div>' +
-    '<pre id="dev-diag-out"></pre>';
+    '<pre id="dev-diag-out" class="dev-pre"></pre>';
   box.addEventListener("click", function(ev){
     var b = ev.target.closest ? ev.target.closest("button") : null;
     if (!b) return;
@@ -27343,16 +27540,15 @@ function renderDevControls(){
       var text = ($("dev-diag-input").value || "").trim() || devLastInput();
       $("dev-diag-out").textContent = JSON.stringify(devDiagnose(text), null, 2);
     }
+    else return;
+    if (b.dataset.devRegion || b.dataset.devGuardian || b.dataset.devGate || b.dataset.devJump) devClosePanel();
   });
 }
 
-registerHookStage("renderDev", "dev/devPanel:renderDev#1", 55.000, function(next){
-  return function(){
-  if (devEnabled() && S && S.devOn === undefined) S.devOn = true;
-  next();
-  if (devEnabled() && S && S.devOn) renderDevControls();
-};
-});
+/* ?dev=1 才掛 UI；DOMContentLoaded 晚於 main.js 的 init（MANIFEST 順序）。 */
+if (typeof document !== "undefined" && document.addEventListener)
+  document.addEventListener("DOMContentLoaded", function(){ if (devEnabled()) devMountUi(); });
+
 
 /* ===== src/core/installHooks.js ===== */
 /* 公開函式 dispatcher 安裝（唯一定義點）：全部 feature 模組載入後，

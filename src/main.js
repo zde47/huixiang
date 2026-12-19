@@ -84,13 +84,7 @@ function init(){
   $("drawer-backdrop").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeDrawer(); });
   Teller.init();
-  $("dev-btn").addEventListener("click", function(){
-    if (!S) return;
-    S.devOn = !S.devOn;
-    renderDev();
-    if (S.devOn) $("dev-panel").scrollIntoView({ block:"start", behavior:"smooth" });
-    saveGame();
-  });
+  /* 開發者工具（?dev=1）由 dev/devPanel.js 自行掛載與綁定 */
   renderAlloc();
   renderLobbyCodex();
   Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function(b){
@@ -140,7 +134,6 @@ function init(){
     e.preventDefault();
     handleFree();
   });
-  $("btn-copy").addEventListener("click", function(){ copyRecord($("copy-status")); });
   $("btn-copy2").addEventListener("click", function(){ copyRecord($("copy-status2")); });
   $("btn-again").addEventListener("click", function(){
     if (S && S.mode === "tavern"){ startTavern(S.quest); return; }

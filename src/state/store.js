@@ -37,6 +37,7 @@ function questById(id){
    舊存檔第一次載入時自動遷移為第一名旅人，不動舊存檔格式。
    ============================================================ */
 var META_KEY = "huixiang_meta_v1";
+var DEV_TRAVELER_ID = "dev-sandbox";
 
 var pendingNewTraveler = false;
  /* 容量 4→6 花 60 恩賜點，6→8 花 120 */
@@ -145,6 +146,9 @@ function addOpeningItems(state, items){
 function newRun(seedStr, charInput, opts){
 opts = opts || {};
 var tavern = opts.mode === "tavern";
+/* 開發者一鍵開局（?dev=1）：沙盒旅人只活在記憶體，整局一開始就標記 devDirty；
+   不讀寫正式旅人、不消耗開局佇列、不寫 meta，召喚動畫交給呼叫端略過。 */
+var devRun = opts.dev === true && !tavern;
 var quest = tavern ? questById(opts.quest) : null;
 var questCore = tavern && quest.id === "cat" && opts.questCore === true;
 RNG = makeRng(seedStr);
@@ -162,9 +166,13 @@ var ch = parseCharacter(
 charInput && charInput.alloc);
 /* 眾魂之座：綁定旅人檔案。新增旅人或尚無檔案時建檔；
    已有成長（等級/技能）的旅人沿用屬性、特質、等級經驗與技能。 */
-var meta = loadMeta();
+var meta = devRun ? null : loadMeta();
 var profile = null;
-if (opts.newTraveler && meta.travelers.length < 3){
+if (devRun){
+  profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar,
+    stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
+  profile.id = DEV_TRAVELER_ID;
+} else if (opts.newTraveler && meta.travelers.length < 3){
   profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar,
     stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
   meta.travelers.push(profile);
@@ -176,7 +184,7 @@ if (opts.newTraveler && meta.travelers.length < 3){
     meta.travelers.push(profile);
   }
 }
-meta.activeId = profile.id;
+if (!devRun) meta.activeId = profile.id;
 var grown = !!(profile.grown || profile.level > 1 || (profile.skills && profile.skills.length));
 if (grown){
   ch.name = profile.name; ch.bg = profile.bg; ch.avatar = profile.avatar;
@@ -190,7 +198,7 @@ if (grown){
   profile.traits = JSON.parse(JSON.stringify(ch.traits));
   profile.weakness = Object.assign({}, ch.weakness);
 }
-saveMeta(meta);
+if (!devRun) saveMeta(meta);
 var startLevel = grown ? (profile.level || 1) : 1;
 var startXp = grown ? (profile.xp || 0) : 0;
 var startSkills = grown ? JSON.parse(JSON.stringify(profile.skills || [])) : [];
@@ -221,8 +229,9 @@ _pendingEchoes:[], _usedItems:[], _itemRefIdx:0, _bgRefDone:false, _checkPreview
 _lastScene:null, _travelFrom:null, _echoRefKey:null, _npcLineCount:{}, _askCount:0, _cheatCount:0, _traitTailTurn:0, _woundLineTurn:0,
 story:[], log:[], keyChoices:[], prevRun:prev, ending:null
 };
+if (devRun) S.devDirty = true;
 /* 封存之匣取出／恩賜天平換得的開局道具，在此帶入並消耗佇列 */
-var queueItems = meta.queue.slice();
+var queueItems = devRun ? [] : meta.queue.slice();
 if (queueItems.length && !questCore){
   meta.queue = [];
   saveMeta(meta);
@@ -258,6 +267,7 @@ if (ch.cheat) pushStory("n", "主神的聲音冷冷落下：「誇口我收下�
 if (ch.bgCut) pushStory("n", "命運之書翻動時，你寫下的幾句話被墨跡吞掉了。書只記旅人自己的來歷，不聽任何人的差遣。");
 if (prev) pushStory("n", "霧裡有個灰袍人影多看了你一眼。上一位旅人「" + prev.identity + "」走到「" + prev.ending + "」那一步就停下了；諾瓦還記得那張臉，也會看著你怎麼走。");
 lastStageKey = "";
+if (devRun) return;
 showSummonReveal();
 }
 

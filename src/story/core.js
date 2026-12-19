@@ -521,7 +521,7 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
       saveCodex(codex);
       try {
         var prev = JSON.parse(StorageAdapter.get(PREV_KEY) || "null");
-        if (prev){ prev.ending = $("end-title").textContent.replace(/^(隱藏)?結局 · /, ""); StorageAdapter.set(PREV_KEY, JSON.stringify(prev)); }
+        if (prev && !S.devDirty){ /* dev 局不改寫上一位正式旅人的結局 */ prev.ending = $("end-title").textContent.replace(/^(隱藏)?結局 · /, ""); StorageAdapter.set(PREV_KEY, JSON.stringify(prev)); }
       } catch (e){}
       if (Teller.on && typeof Teller._post === "function"){
         var ctx = Teller.ctx();
