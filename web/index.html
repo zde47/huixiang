@@ -1766,6 +1766,14 @@ html body .pack-detail button, html body .drawer-head button {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* 360px 抽屜頁籤：「狀態與背包」5 字不溢出重疊，維持 44px 觸控高 */
+@media (max-width: 420px) {
+  html body .drawer-tabs { grid-template-columns: 1.35fr 1fr 1fr 1fr; }
+  html body .drawer-tabs button {
+    font-size: 0.78rem; letter-spacing: 0; padding: 8px 2px; min-height: 44px;
+  }
+}
+
 </style>
   </head>
   <body>
@@ -6727,7 +6735,7 @@ function afterResolution(special, outcome){
   var ok = outcome === "success" || outcome === "crit";
   if (special === "guardian" && ok){
     codexUnlock("guardians", regionNow().id);
-    S.shards++;
+    S.shards = Math.min(3, (S.shards || 0) + 1); /* 碎片上限 3 */
     S.guardianFails = 0;
     var last = S.log[S.log.length - 1];
     if (last && last.type === "check"){ last.shardGained = true; last.state.shards = S.shards; }
@@ -7616,7 +7624,7 @@ function activeTraveler(m){
 }
 
 function syncTravelerFromRun(){
-  if (!S || !S.travelerId) return;
+  if (!S || !S.travelerId || S.devDirty) return; /* dev 局不把修改寫回正式旅人 */
   var m = loadMeta();
   if (writeTravelerToMeta(m)) saveMeta(m);
 }
@@ -7935,7 +7943,7 @@ function clearFactor(key, cleared){
   m.travelers.forEach(function(x){ if (x.id === S.travelerId) t = x; });
   var prevN = (t && t.clears) ? (t.clears[key] || 0) : 0;
   var info = { key:key, cleared:!!cleared, first:!!cleared && prevN === 0, n:prevN, mult:prevN > 0 ? 0.3 : 1 };
-  if (t && cleared){ t.clears = t.clears || {}; t.clears[key] = prevN + 1; saveMeta(m); }
+  if (t && cleared && !(S && S.devDirty)){ t.clears = t.clears || {}; t.clears[key] = prevN + 1; saveMeta(m); } /* dev 局只算倍率、不寫正式通關次數 */
   S._clearInfo = info;
   return info;
 }
@@ -8020,7 +8028,7 @@ function bloodPactGuardianCore(){
   S.maxHp -= BLOOD_PACT_HP;
   S.hp = Math.min(S.hp, S.maxHp);
   S.bloodPacts = (S.bloodPacts || 0) + 1;
-  S.shards++;
+  S.shards = Math.min(3, (S.shards || 0) + 1); /* 碎片上限 3 */
   S.guardianFails = 0;
   codexUnlock("guardians", R.id);
   pushStory("res", "你把手按上門檻。有什麼從你身體裡被抽走了，像一盞燈被調暗了一格，再也調不回來。" + R.guardian + "鬆開手，碎片落進你掌心，冰得發燙。",
@@ -8399,7 +8407,7 @@ function tradeGuardianCore(kind, compId){
     S.log.push({ turn:S.turnsUsed, type:"companion-leave", companion:p.id, name:C.name, why:"留下替你守門" });
   }
   S.feats.trades++;
-  S.shards++;
+  S.shards = Math.min(3, (S.shards || 0) + 1); /* 碎片上限 3 */
   S.guardianFails = 0;
   codexUnlock("guardians", R.id);
   deltas.push({ t:"歸還碎片 +1（" + S.shards + "/3）", up:true });
@@ -8423,6 +8431,7 @@ function adjustHp(delta){
 function adjustStat(key, delta){
   if (!S || ["gold","sup","shards","bond"].indexOf(key) < 0) return null;
   S[key] = Math.max(0, (S[key] || 0) + delta);
+  if (key === "shards") S[key] = Math.min(3, S[key]); /* 碎片上限 3 */
   return S[key];
 }
 function addCompanion(id){
@@ -8487,7 +8496,8 @@ var turn = clamp(S.turnsUsed + ((S.phase === "event" && !S.awaiting && !(S.busy 
   !S._rerollPending && !S.levelUpOpen && !S.skillLearnOpen) ? 1 : 0), 1, turnMax);
 var hpPct = Math.round(S.hp / S.maxHp * 100);
 var xpPct = Math.round(S.xp / xpNeed(S.level) * 100);
-var shards = "◆".repeat(S.shards) + "◇".repeat(3 - S.shards);
+var sc = clamp(S.shards || 0, 0, 3); /* 顯示夾 0..3，異常值不拋 RangeError */
+var shards = "◆".repeat(sc) + "◇".repeat(3 - sc);
 $("statusbar").innerHTML =
 (QuestActions.active(S) ? "" : "<span>幕 <b>" + turn + "/" + turnMax + "</b></span>") +
 '<span class="xpwrap"><b>Lv.' + S.level + '</b><span class="xpbar"><i style="width:' + xpPct + '%"></i></span></span>' +
@@ -11794,16 +11804,18 @@ function endTavernCore(completed, why){
   var gracePts = completed ? Math.max(1, Math.round((8 + score.wins * 3 + (score.grade === "S" ? 6 : score.grade === "A" ? 4 : 0)) * clr.mult)) : Math.max(1, Math.round(4 * clr.mult));
   awardGrace(gracePts);
   syncTravelerFromRun();
-  var m = loadMeta();
-  var rec = m.quests[q.id] || { done:0, best:"" };
-  if (completed){
-    rec.done = (rec.done || 0) + 1;
-    var rank = { S:4, A:3, B:2, C:1 };
-    if (!rec.best || rank[score.grade] > rank[rec.best]) rec.best = score.grade;
+  if (!S.devDirty){ /* dev 局不寫正式委託紀錄、不刪正式存檔 */
+    var m = loadMeta();
+    var rec = m.quests[q.id] || { done:0, best:"" };
+    if (completed){
+      rec.done = (rec.done || 0) + 1;
+      var rank = { S:4, A:3, B:2, C:1 };
+      if (!rec.best || rank[score.grade] > rank[rec.best]) rec.best = score.grade;
+    }
+    m.quests[q.id] = rec;
+    saveMeta(m);
+    try { StorageAdapter.remove(SAVE_KEY); } catch(e){}
   }
-  m.quests[q.id] = rec;
-  saveMeta(m);
-  try { StorageAdapter.remove(SAVE_KEY); } catch(e){}
   onRunEnded(buildRunRecord(S));
   S.log.push({ turn:S.turnsUsed, type:"ending", ending:S.ending, quest:q.id,
     wins:score.wins, grade:score.grade, grace:gracePts });
@@ -11876,8 +11888,10 @@ if (score.total > (codex.bestScore || 0)){ codex.bestScore = score.total; codex.
 saveCodex(codex);
 var E = ENDINGS[type];
 var prev = { identity:S.charName, ending:E.title.replace("結局 · ","").replace("隱藏結局 · ",""), seed:S.seed, turns:S.turnsUsed};
-try { StorageAdapter.set(PREV_KEY, JSON.stringify(prev));} catch(e){}
-try { StorageAdapter.remove(SAVE_KEY);} catch(e){}
+if (!S.devDirty){ /* dev 局不覆寫上一局紀錄、不刪正式存檔 */
+  try { StorageAdapter.set(PREV_KEY, JSON.stringify(prev));} catch(e){}
+  try { StorageAdapter.remove(SAVE_KEY);} catch(e){}
+}
 onRunEnded(buildRunRecord(S));
 S.log.push({ turn:S.turnsUsed, type:"ending", ending:type, bond:S.bond, shards:S.shards, echoes:S.echoes, level:S.level});
 var endBg, endActors;
@@ -25564,111 +25578,6 @@ if (typeof newRun === "function"){
 }
 })();
 
-/* ===== src/core/installHooks.js ===== */
-/* 公開函式 dispatcher 安裝（唯一定義點）：全部 feature 模組載入後，
- * 把已註冊 hook stage 的一般目標換成 HookPipeline dispatcher。
- * 已有專屬管線的目標不在此列，其公開定義在正確位置呼叫
- * HookPipeline.around：presentEvent/presentGate/endRun/endTavern/
- * renderStatus/bonusBreakdown/loadGame/checkModeText/proceedNext/
- * useItem/actorForState/handleFreeInner（守衛/結算層維持最外）。
- * stage 清單可用 HookPipeline.stages("目標") 檢視。 */
-if (typeof Bridge !== "undefined" && typeof Bridge.lure === "function")
-  Bridge.lure = HookPipeline.install("Bridge.lure", Bridge.lure);
-if (typeof Bridge !== "undefined" && typeof Bridge.toGuardian === "function")
-  Bridge.toGuardian = HookPipeline.install("Bridge.toGuardian", Bridge.toGuardian);
-if (typeof CHAIN_NEXT !== "undefined" && typeof CHAIN_NEXT.faction === "function")
-  CHAIN_NEXT.faction = HookPipeline.install("CHAIN_NEXT.faction", CHAIN_NEXT.faction);
-if (typeof CompanionTalk !== "undefined" && typeof CompanionTalk.handle === "function")
-  CompanionTalk.handle = HookPipeline.install("CompanionTalk.handle", CompanionTalk.handle);
-if (typeof FactGuard !== "undefined" && typeof FactGuard.clean === "function")
-  FactGuard.clean = HookPipeline.install("FactGuard.clean", FactGuard.clean);
-if (typeof Facts !== "undefined" && typeof Facts.desc === "function")
-  Facts.desc = HookPipeline.install("Facts.desc", Facts.desc);
-if (typeof Narration !== "undefined" && typeof Narration.apply === "function")
-  Narration.apply = HookPipeline.install("Narration.apply", Narration.apply);
-if (typeof Narration !== "undefined" && typeof Narration.ensure === "function")
-  Narration.ensure = HookPipeline.install("Narration.ensure", Narration.ensure);
-if (typeof SkillEvaluator !== "undefined" && typeof SkillEvaluator.evaluate === "function")
-  SkillEvaluator.evaluate = HookPipeline.install("SkillEvaluator.evaluate", SkillEvaluator.evaluate);
-if (typeof Tags !== "undefined" && typeof Tags.payoffLine === "function")
-  Tags.payoffLine = HookPipeline.install("Tags.payoffLine", Tags.payoffLine);
-if (typeof Tags !== "undefined" && typeof Tags.presentLine === "function")
-  Tags.presentLine = HookPipeline.install("Tags.presentLine", Tags.presentLine);
-if (typeof Teller !== "undefined" && typeof Teller._unpend === "function")
-  Teller._unpend = HookPipeline.install("Teller._unpend", Teller._unpend);
-if (typeof Teller !== "undefined" && typeof Teller.persona === "function")
-  Teller.persona = HookPipeline.install("Teller.persona", Teller.persona);
-if (typeof Teller !== "undefined" && typeof Teller.scene === "function")
-  Teller.scene = HookPipeline.install("Teller.scene", Teller.scene);
-if (typeof World !== "undefined" && typeof World.state === "function")
-  World.state = HookPipeline.install("World.state", World.state);
-if (typeof actGuardianLine === "function") actGuardianLine = HookPipeline.install("actGuardianLine", actGuardianLine);
-if (typeof afterResolution === "function") afterResolution = HookPipeline.install("afterResolution", afterResolution);
-if (typeof authAction === "function") authAction = HookPipeline.install("authAction", authAction);
-if (typeof buildSchedule === "function") buildSchedule = HookPipeline.install("buildSchedule", buildSchedule);
-if (typeof chooseOption === "function") chooseOption = HookPipeline.install("chooseOption", chooseOption);
-if (typeof clearFactor === "function") clearFactor = HookPipeline.install("clearFactor", clearFactor);
-if (typeof closeDrawer === "function") closeDrawer = HookPipeline.install("closeDrawer", closeDrawer);
-if (typeof codexFoeList === "function") codexFoeList = HookPipeline.install("codexFoeList", codexFoeList);
-if (typeof codexHtml === "function") codexHtml = HookPipeline.install("codexHtml", codexHtml);
-if (typeof codexNorm === "function") codexNorm = HookPipeline.install("codexNorm", codexNorm);
-if (typeof codexProgress === "function") codexProgress = HookPipeline.install("codexProgress", codexProgress);
-if (typeof codexSideList === "function") codexSideList = HookPipeline.install("codexSideList", codexSideList);
-if (typeof computeIdentity === "function") computeIdentity = HookPipeline.install("computeIdentity", computeIdentity);
-if (typeof computeScore === "function") computeScore = HookPipeline.install("computeScore", computeScore);
-if (typeof consequenceTail === "function") consequenceTail = HookPipeline.install("consequenceTail", consequenceTail);
-if (typeof depthLine === "function") depthLine = HookPipeline.install("depthLine", depthLine);
-if (typeof echoReference === "function") echoReference = HookPipeline.install("echoReference", echoReference);
-if (typeof eventDc === "function") eventDc = HookPipeline.install("eventDc", eventDc);
-if (typeof eventOpening === "function") eventOpening = HookPipeline.install("eventOpening", eventOpening);
-if (typeof fillSuggestion === "function") fillSuggestion = HookPipeline.install("fillSuggestion", fillSuggestion);
-if (typeof fillText === "function") fillText = HookPipeline.install("fillText", fillText);
-if (typeof guardianFree === "function") guardianFree = HookPipeline.install("guardianFree", guardianFree);
-if (typeof guardianOutcome === "function") guardianOutcome = HookPipeline.install("guardianOutcome", guardianOutcome);
-if (typeof guardianTrialOutcome === "function") guardianTrialOutcome = HookPipeline.install("guardianTrialOutcome", guardianTrialOutcome);
-if (typeof handleFree === "function") handleFree = HookPipeline.install("handleFree", handleFree);
-if (typeof init === "function") init = HookPipeline.install("init", init);
-if (typeof loadCodex === "function") loadCodex = HookPipeline.install("loadCodex", loadCodex);
-if (typeof loadMeta === "function") loadMeta = HookPipeline.install("loadMeta", loadMeta);
-if (typeof monsterArt === "function") monsterArt = HookPipeline.install("monsterArt", monsterArt);
-if (typeof needsCheck === "function") needsCheck = HookPipeline.install("needsCheck", needsCheck);
-if (typeof newRun === "function") newRun = HookPipeline.install("newRun", newRun);
-if (typeof npcAnswer === "function") npcAnswer = HookPipeline.install("npcAnswer", npcAnswer);
-if (typeof npcArt === "function") npcArt = HookPipeline.install("npcArt", npcArt);
-if (typeof npcLineFor === "function") npcLineFor = HookPipeline.install("npcLineFor", npcLineFor);
-if (typeof openDrawer === "function") openDrawer = HookPipeline.install("openDrawer", openDrawer);
-if (typeof openHallCreate === "function") openHallCreate = HookPipeline.install("openHallCreate", openHallCreate);
-if (typeof openQuests === "function") openQuests = HookPipeline.install("openQuests", openQuests);
-if (typeof outcomeForIntent === "function") outcomeForIntent = HookPipeline.install("outcomeForIntent", outcomeForIntent);
-if (typeof presentGuardian === "function") presentGuardian = HookPipeline.install("presentGuardian", presentGuardian);
-if (typeof presentInterlude === "function") presentInterlude = HookPipeline.install("presentInterlude", presentInterlude);
-if (typeof prevConsequence === "function") prevConsequence = HookPipeline.install("prevConsequence", prevConsequence);
-if (typeof pushStory === "function") pushStory = HookPipeline.install("pushStory", pushStory);
-if (typeof queueChain === "function") queueChain = HookPipeline.install("queueChain", queueChain);
-if (typeof recapActorArt === "function") recapActorArt = HookPipeline.install("recapActorArt", recapActorArt);
-if (typeof recordEcho === "function") recordEcho = HookPipeline.install("recordEcho", recordEcho);
-if (typeof rememberScene === "function") rememberScene = HookPipeline.install("rememberScene", rememberScene);
-if (typeof renderDev === "function") renderDev = HookPipeline.install("renderDev", renderDev);
-if (typeof renderDialogue === "function") renderDialogue = HookPipeline.install("renderDialogue", renderDialogue);
-if (typeof renderEventChoices === "function") renderEventChoices = HookPipeline.install("renderEventChoices", renderEventChoices);
-if (typeof renderGuardianChoices === "function") renderGuardianChoices = HookPipeline.install("renderGuardianChoices", renderGuardianChoices);
-if (typeof renderManual === "function") renderManual = HookPipeline.install("renderManual", renderManual);
-if (typeof renderStory === "function") renderStory = HookPipeline.install("renderStory", renderStory);
-if (typeof renderSuggestionCards === "function") renderSuggestionCards = HookPipeline.install("renderSuggestionCards", renderSuggestionCards);
-if (typeof saveGame === "function") saveGame = HookPipeline.install("saveGame", saveGame);
-if (typeof sceneRouteIntent === "function") sceneRouteIntent = HookPipeline.install("sceneRouteIntent", sceneRouteIntent);
-if (typeof showContinue === "function") showContinue = HookPipeline.install("showContinue", showContinue);
-if (typeof showHallHome === "function") showHallHome = HookPipeline.install("showHallHome", showHallHome);
-if (typeof spawnFloaters === "function") spawnFloaters = HookPipeline.install("spawnFloaters", spawnFloaters);
-if (typeof storyAfterCheck === "function") storyAfterCheck = HookPipeline.install("storyAfterCheck", storyAfterCheck);
-if (typeof storyFill === "function") storyFill = HookPipeline.install("storyFill", storyFill);
-if (typeof suggestionMeta === "function") suggestionMeta = HookPipeline.install("suggestionMeta", suggestionMeta);
-if (typeof sysAction === "function") sysAction = HookPipeline.install("sysAction", sysAction);
-if (typeof toast === "function") toast = HookPipeline.install("toast", toast);
-if (typeof travelerFromSave === "function") travelerFromSave = HookPipeline.install("travelerFromSave", travelerFromSave);
-if (typeof updateEndButtons === "function") updateEndButtons = HookPipeline.install("updateEndButtons", updateEndButtons);
-if (typeof updateInputState === "function") updateInputState = HookPipeline.install("updateInputState", updateInputState);
-
 /* ===== src/dev/devPanel.js ===== */
 /* 開發者模式（?dev=1）：跳轉、覆寫、診斷；devDirty 局不寫正式圖鑑與恩賜。 */
 
@@ -25889,6 +25798,111 @@ registerHookStage("renderDev", "dev/devPanel:renderDev#1", 55.000, function(next
   if (devEnabled() && S && S.devOn) renderDevControls();
 };
 });
+
+/* ===== src/core/installHooks.js ===== */
+/* 公開函式 dispatcher 安裝（唯一定義點）：全部 feature 模組載入後，
+ * 把已註冊 hook stage 的一般目標換成 HookPipeline dispatcher。
+ * 已有專屬管線的目標不在此列，其公開定義在正確位置呼叫
+ * HookPipeline.around：presentEvent/presentGate/endRun/endTavern/
+ * renderStatus/bonusBreakdown/loadGame/checkModeText/proceedNext/
+ * useItem/actorForState/handleFreeInner（守衛/結算層維持最外）。
+ * stage 清單可用 HookPipeline.stages("目標") 檢視。 */
+if (typeof Bridge !== "undefined" && typeof Bridge.lure === "function")
+  Bridge.lure = HookPipeline.install("Bridge.lure", Bridge.lure);
+if (typeof Bridge !== "undefined" && typeof Bridge.toGuardian === "function")
+  Bridge.toGuardian = HookPipeline.install("Bridge.toGuardian", Bridge.toGuardian);
+if (typeof CHAIN_NEXT !== "undefined" && typeof CHAIN_NEXT.faction === "function")
+  CHAIN_NEXT.faction = HookPipeline.install("CHAIN_NEXT.faction", CHAIN_NEXT.faction);
+if (typeof CompanionTalk !== "undefined" && typeof CompanionTalk.handle === "function")
+  CompanionTalk.handle = HookPipeline.install("CompanionTalk.handle", CompanionTalk.handle);
+if (typeof FactGuard !== "undefined" && typeof FactGuard.clean === "function")
+  FactGuard.clean = HookPipeline.install("FactGuard.clean", FactGuard.clean);
+if (typeof Facts !== "undefined" && typeof Facts.desc === "function")
+  Facts.desc = HookPipeline.install("Facts.desc", Facts.desc);
+if (typeof Narration !== "undefined" && typeof Narration.apply === "function")
+  Narration.apply = HookPipeline.install("Narration.apply", Narration.apply);
+if (typeof Narration !== "undefined" && typeof Narration.ensure === "function")
+  Narration.ensure = HookPipeline.install("Narration.ensure", Narration.ensure);
+if (typeof SkillEvaluator !== "undefined" && typeof SkillEvaluator.evaluate === "function")
+  SkillEvaluator.evaluate = HookPipeline.install("SkillEvaluator.evaluate", SkillEvaluator.evaluate);
+if (typeof Tags !== "undefined" && typeof Tags.payoffLine === "function")
+  Tags.payoffLine = HookPipeline.install("Tags.payoffLine", Tags.payoffLine);
+if (typeof Tags !== "undefined" && typeof Tags.presentLine === "function")
+  Tags.presentLine = HookPipeline.install("Tags.presentLine", Tags.presentLine);
+if (typeof Teller !== "undefined" && typeof Teller._unpend === "function")
+  Teller._unpend = HookPipeline.install("Teller._unpend", Teller._unpend);
+if (typeof Teller !== "undefined" && typeof Teller.persona === "function")
+  Teller.persona = HookPipeline.install("Teller.persona", Teller.persona);
+if (typeof Teller !== "undefined" && typeof Teller.scene === "function")
+  Teller.scene = HookPipeline.install("Teller.scene", Teller.scene);
+if (typeof World !== "undefined" && typeof World.state === "function")
+  World.state = HookPipeline.install("World.state", World.state);
+if (typeof actGuardianLine === "function") actGuardianLine = HookPipeline.install("actGuardianLine", actGuardianLine);
+if (typeof afterResolution === "function") afterResolution = HookPipeline.install("afterResolution", afterResolution);
+if (typeof authAction === "function") authAction = HookPipeline.install("authAction", authAction);
+if (typeof buildSchedule === "function") buildSchedule = HookPipeline.install("buildSchedule", buildSchedule);
+if (typeof chooseOption === "function") chooseOption = HookPipeline.install("chooseOption", chooseOption);
+if (typeof clearFactor === "function") clearFactor = HookPipeline.install("clearFactor", clearFactor);
+if (typeof closeDrawer === "function") closeDrawer = HookPipeline.install("closeDrawer", closeDrawer);
+if (typeof codexFoeList === "function") codexFoeList = HookPipeline.install("codexFoeList", codexFoeList);
+if (typeof codexHtml === "function") codexHtml = HookPipeline.install("codexHtml", codexHtml);
+if (typeof codexNorm === "function") codexNorm = HookPipeline.install("codexNorm", codexNorm);
+if (typeof codexProgress === "function") codexProgress = HookPipeline.install("codexProgress", codexProgress);
+if (typeof codexSideList === "function") codexSideList = HookPipeline.install("codexSideList", codexSideList);
+if (typeof computeIdentity === "function") computeIdentity = HookPipeline.install("computeIdentity", computeIdentity);
+if (typeof computeScore === "function") computeScore = HookPipeline.install("computeScore", computeScore);
+if (typeof consequenceTail === "function") consequenceTail = HookPipeline.install("consequenceTail", consequenceTail);
+if (typeof depthLine === "function") depthLine = HookPipeline.install("depthLine", depthLine);
+if (typeof echoReference === "function") echoReference = HookPipeline.install("echoReference", echoReference);
+if (typeof eventDc === "function") eventDc = HookPipeline.install("eventDc", eventDc);
+if (typeof eventOpening === "function") eventOpening = HookPipeline.install("eventOpening", eventOpening);
+if (typeof fillSuggestion === "function") fillSuggestion = HookPipeline.install("fillSuggestion", fillSuggestion);
+if (typeof fillText === "function") fillText = HookPipeline.install("fillText", fillText);
+if (typeof guardianFree === "function") guardianFree = HookPipeline.install("guardianFree", guardianFree);
+if (typeof guardianOutcome === "function") guardianOutcome = HookPipeline.install("guardianOutcome", guardianOutcome);
+if (typeof guardianTrialOutcome === "function") guardianTrialOutcome = HookPipeline.install("guardianTrialOutcome", guardianTrialOutcome);
+if (typeof handleFree === "function") handleFree = HookPipeline.install("handleFree", handleFree);
+if (typeof init === "function") init = HookPipeline.install("init", init);
+if (typeof loadCodex === "function") loadCodex = HookPipeline.install("loadCodex", loadCodex);
+if (typeof loadMeta === "function") loadMeta = HookPipeline.install("loadMeta", loadMeta);
+if (typeof monsterArt === "function") monsterArt = HookPipeline.install("monsterArt", monsterArt);
+if (typeof needsCheck === "function") needsCheck = HookPipeline.install("needsCheck", needsCheck);
+if (typeof newRun === "function") newRun = HookPipeline.install("newRun", newRun);
+if (typeof npcAnswer === "function") npcAnswer = HookPipeline.install("npcAnswer", npcAnswer);
+if (typeof npcArt === "function") npcArt = HookPipeline.install("npcArt", npcArt);
+if (typeof npcLineFor === "function") npcLineFor = HookPipeline.install("npcLineFor", npcLineFor);
+if (typeof openDrawer === "function") openDrawer = HookPipeline.install("openDrawer", openDrawer);
+if (typeof openHallCreate === "function") openHallCreate = HookPipeline.install("openHallCreate", openHallCreate);
+if (typeof openQuests === "function") openQuests = HookPipeline.install("openQuests", openQuests);
+if (typeof outcomeForIntent === "function") outcomeForIntent = HookPipeline.install("outcomeForIntent", outcomeForIntent);
+if (typeof presentGuardian === "function") presentGuardian = HookPipeline.install("presentGuardian", presentGuardian);
+if (typeof presentInterlude === "function") presentInterlude = HookPipeline.install("presentInterlude", presentInterlude);
+if (typeof prevConsequence === "function") prevConsequence = HookPipeline.install("prevConsequence", prevConsequence);
+if (typeof pushStory === "function") pushStory = HookPipeline.install("pushStory", pushStory);
+if (typeof queueChain === "function") queueChain = HookPipeline.install("queueChain", queueChain);
+if (typeof recapActorArt === "function") recapActorArt = HookPipeline.install("recapActorArt", recapActorArt);
+if (typeof recordEcho === "function") recordEcho = HookPipeline.install("recordEcho", recordEcho);
+if (typeof rememberScene === "function") rememberScene = HookPipeline.install("rememberScene", rememberScene);
+if (typeof renderDev === "function") renderDev = HookPipeline.install("renderDev", renderDev);
+if (typeof renderDialogue === "function") renderDialogue = HookPipeline.install("renderDialogue", renderDialogue);
+if (typeof renderEventChoices === "function") renderEventChoices = HookPipeline.install("renderEventChoices", renderEventChoices);
+if (typeof renderGuardianChoices === "function") renderGuardianChoices = HookPipeline.install("renderGuardianChoices", renderGuardianChoices);
+if (typeof renderManual === "function") renderManual = HookPipeline.install("renderManual", renderManual);
+if (typeof renderStory === "function") renderStory = HookPipeline.install("renderStory", renderStory);
+if (typeof renderSuggestionCards === "function") renderSuggestionCards = HookPipeline.install("renderSuggestionCards", renderSuggestionCards);
+if (typeof saveGame === "function") saveGame = HookPipeline.install("saveGame", saveGame);
+if (typeof sceneRouteIntent === "function") sceneRouteIntent = HookPipeline.install("sceneRouteIntent", sceneRouteIntent);
+if (typeof showContinue === "function") showContinue = HookPipeline.install("showContinue", showContinue);
+if (typeof showHallHome === "function") showHallHome = HookPipeline.install("showHallHome", showHallHome);
+if (typeof spawnFloaters === "function") spawnFloaters = HookPipeline.install("spawnFloaters", spawnFloaters);
+if (typeof storyAfterCheck === "function") storyAfterCheck = HookPipeline.install("storyAfterCheck", storyAfterCheck);
+if (typeof storyFill === "function") storyFill = HookPipeline.install("storyFill", storyFill);
+if (typeof suggestionMeta === "function") suggestionMeta = HookPipeline.install("suggestionMeta", suggestionMeta);
+if (typeof sysAction === "function") sysAction = HookPipeline.install("sysAction", sysAction);
+if (typeof toast === "function") toast = HookPipeline.install("toast", toast);
+if (typeof travelerFromSave === "function") travelerFromSave = HookPipeline.install("travelerFromSave", travelerFromSave);
+if (typeof updateEndButtons === "function") updateEndButtons = HookPipeline.install("updateEndButtons", updateEndButtons);
+if (typeof updateInputState === "function") updateInputState = HookPipeline.install("updateInputState", updateInputState);
 
 </script>
   </body>
