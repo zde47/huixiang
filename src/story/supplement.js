@@ -203,7 +203,7 @@
     next.apply(this, arguments);
     try {
       var b = $("btn-pack");
-      if (b && S) b.innerHTML = '<span class="pk-hp' + (S.hp / S.maxHp <= 0.3 ? " low" : "") + '">♥' + S.hp + "</span><span class=\"pk-k\">狀態／</span>背包";
+      if (b && S) b.innerHTML = '<span class="pk-hp' + (S.hp / S.maxHp <= 0.3 ? " low" : "") + '">♥' + S.hp + "</span><span class=\"pk-k\">狀態／</span><span class=\"pk-pack\">背包</span><span class=\"pk-manual\">手冊</span>";
     } catch (e){}
   };
   });
@@ -228,24 +228,7 @@
   };
   });
 
-  /* ---------- 建議卡：點了就做 ---------- */
-  
-  registerHookStage("renderSuggestionCards", "story/supplement:renderSuggestionCards#12", 34.011, function(next){
-    return function(cards){
-    var area = next.apply(this, arguments);
-    try {
-      Array.prototype.forEach.call(area.querySelectorAll("[data-suggest]"), function(btn){
-        btn.addEventListener("click", function(){
-          if (!S || S.busy || S.awaiting) return;
-          var input = $("free-input");
-          if (!input || !input.value.trim()) return;
-          handleFree();
-        });
-      });
-    } catch (e){}
-    return area;
-  };
-  });
+  /* 建議卡只填入輸入框（ui/choices.js），不自動送出。 */
 
   /* ---------- 自動前進：一幕結束後，讀完自己往下走 ---------- */
   function autoEligible(){

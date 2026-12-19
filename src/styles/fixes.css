@@ -79,3 +79,31 @@ html body .pack-detail button, html body .drawer-head button {
     font-size: 0.78rem; letter-spacing: 0; padding: 8px 2px; min-height: 44px;
   }
 }
+
+/* Phase 1.5：建議卡填入後「行動」閃一下提示 */
+@keyframes suggestFlash { 0% { filter: brightness(1.9); transform: scale(1.06); } 100% { filter: none; transform: none; } }
+html body #free-send.suggest-flash { animation: suggestFlash .9s ease-out; }
+/* Phase 1.5：席位已離席狀態鈕弱化 */
+html body #by-leave.seat-off, html body #tc-leave.seat-off { opacity: .65; }
+/* Phase 1.5：結局頁主／次行動分層 */
+html body .end-primary { display: grid; gap: var(--ui-gap, 10px); margin-top: 12px; }
+html body .end-primary .btn { width: 100%; }
+html body .end-secondary { margin-top: 18px; opacity: .92; }
+html body .end-secondary .btn { font-size: .92em; }
+html body #btn-novel.novel-on { opacity: 1; border-color: var(--gold); color: var(--gold); font-weight: 700; }
+html body #btn-novel:not(.novel-on) { opacity: .62; }
+html body #btn-pack .pk-manual { display: none; }
+/* Phase 1.5：手機狀態列單行，右側只留手冊鈕（抽屜分頁切換其餘） */
+@media (max-width: 640px) {
+  html body #view-game .statusbar { flex-wrap: nowrap; overflow: hidden; }
+  html body #view-game .statusbar > span, html body #view-game .statusbar button { white-space: nowrap; flex: 0 0 auto; }
+  html body #view-game .statusbar .spacer { flex: 1 1 0; min-width: 0; }
+  html body #view-game .statusbar #btn-manual,
+  html body #view-game .statusbar #btn-codex,
+  html body #view-game .statusbar #btn-log { display: none; }
+  html body #btn-pack .pk-k, html body #btn-pack .pk-pack { display: none; }
+  html body #btn-pack .pk-manual { display: inline; }
+  html body #view-game .statusbar > span.partytag,
+  html body #view-game .statusbar > span.bondtag,
+  html body #view-game .statusbar > span.daytag { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}

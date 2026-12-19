@@ -43,6 +43,14 @@
       var ap = isOff() ? "true" : "false";
       if (leave.getAttribute("aria-pressed") !== ap) leave.setAttribute("aria-pressed", ap);
     }
+    /* 未設金鑰且已離席／規則之書：沒有金鑰可清，收起「清除金鑰」，
+       只留一顆已離席狀態鈕，避免兩顆看起來同功能。 */
+    var clear = el("by-clear");
+    if (clear){
+      var hasKey = typeof ByokTeller === "object" && ByokTeller.configured && ByokTeller.configured();
+      clear.hidden = !hasKey;
+    }
+    if (leave) leave.classList.toggle("seat-off", isOff());
     if (isOff()) setStatus(OFF_TEXT);
   }
   function leaveSeat(){
@@ -152,10 +160,8 @@
     }
   }, true);
 
-  if (typeof MutationObserver === "function" && document.body){
-    new MutationObserver(function(){ patchSeat56(); })
-      .observe(document.body, { childList:true, subtree:true, characterData:true });
-  }
+  /* 不掛全頁觀察器：席位開啟與狀態切換時直接呼叫。 */
+  window.__refreshSeatLeave = patchSeat56;
   patchSeat56();
   if (isOff()){ Teller.on = false; Teller.provider = null; }
   else Teller.init();

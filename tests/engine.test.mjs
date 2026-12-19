@@ -143,3 +143,27 @@ test('devDirty 結算隔離：clearFactor 不寫正式通關次數', () => {
   assert.equal(meta.travelers[0].clears.main, 2); /* 正式局照常寫入 */
   assert.ok(saved);
 });
+
+test('嚴格模式載入保護：src 無未宣告全域函式賦值（openAuthority 具頂層宣告）', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
+  const files = [];
+  (function walk(d){ for (const e of fs.readdirSync(d, { withFileTypes: true })){
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else if (e.name.endsWith('.js')) files.push(p);
+  } })(srcDir);
+  const declared = new Set(), assigns = [];
+  for (const f of files){
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+      const d = line.match(/^(?:function|var|let|const|class)\s+([A-Za-z_$][\w$]*)/);
+      if (d) declared.add(d[1]);
+      const a = line.match(/^\s+([A-Za-z_$][\w$]*)\s*=\s*function\b/);
+      if (a) assigns.push({ file: path.relative(srcDir, f), line: i + 1, name: a[1] });
+    });
+  }
+  assert.ok(declared.has('openAuthority'), 'openAuthority 必須具頂層宣告');
+  assert.deepEqual(assigns.filter(a => !declared.has(a.name)), [],
+    '嚴格模式下未宣告賦值會在載入時拋 ReferenceError');
+});

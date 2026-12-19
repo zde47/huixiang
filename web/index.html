@@ -1774,6 +1774,34 @@ html body .pack-detail button, html body .drawer-head button {
   }
 }
 
+/* Phase 1.5：建議卡填入後「行動」閃一下提示 */
+@keyframes suggestFlash { 0% { filter: brightness(1.9); transform: scale(1.06); } 100% { filter: none; transform: none; } }
+html body #free-send.suggest-flash { animation: suggestFlash .9s ease-out; }
+/* Phase 1.5：席位已離席狀態鈕弱化 */
+html body #by-leave.seat-off, html body #tc-leave.seat-off { opacity: .65; }
+/* Phase 1.5：結局頁主／次行動分層 */
+html body .end-primary { display: grid; gap: var(--ui-gap, 10px); margin-top: 12px; }
+html body .end-primary .btn { width: 100%; }
+html body .end-secondary { margin-top: 18px; opacity: .92; }
+html body .end-secondary .btn { font-size: .92em; }
+html body #btn-novel.novel-on { opacity: 1; border-color: var(--gold); color: var(--gold); font-weight: 700; }
+html body #btn-novel:not(.novel-on) { opacity: .62; }
+html body #btn-pack .pk-manual { display: none; }
+/* Phase 1.5：手機狀態列單行，右側只留手冊鈕（抽屜分頁切換其餘） */
+@media (max-width: 640px) {
+  html body #view-game .statusbar { flex-wrap: nowrap; overflow: hidden; }
+  html body #view-game .statusbar > span, html body #view-game .statusbar button { white-space: nowrap; flex: 0 0 auto; }
+  html body #view-game .statusbar .spacer { flex: 1 1 0; min-width: 0; }
+  html body #view-game .statusbar #btn-manual,
+  html body #view-game .statusbar #btn-codex,
+  html body #view-game .statusbar #btn-log { display: none; }
+  html body #btn-pack .pk-k, html body #btn-pack .pk-pack { display: none; }
+  html body #btn-pack .pk-manual { display: inline; }
+  html body #view-game .statusbar > span.partytag,
+  html body #view-game .statusbar > span.bondtag,
+  html body #view-game .statusbar > span.daytag { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+
 </style>
   </head>
   <body>
@@ -1951,7 +1979,7 @@ html body .pack-detail button, html body .drawer-head button {
             <div class="story" id="story"></div>
           </div>
           </div>
-          <div class="panel">
+          <div class="panel" id="dev-wrap" hidden>
             <button class="btn ghost" id="dev-btn" type="button" aria-pressed="false" hidden>開發者視圖</button>
             <div id="dev-panel" hidden>
               <div class="inner">
@@ -1980,15 +2008,17 @@ html body .pack-detail button, html body .drawer-head button {
         <div id="end-score"></div>
         <div class="summary" id="end-summary"></div>
         <div id="end-safebox"></div>
-        <button class="btn big" id="btn-recap">▶ 故事回顧 · 翻開這一輪的書</button>
-        <button class="btn big ghost" id="btn-novel" type="button">✒ 請說書人把這一輪寫成小說</button>
-        <div class="end-actions">
-          <button class="btn big ghost" id="btn-home">回主神大廳</button>
-          <button class="btn big ghost" id="btn-newchar">換一位旅人重新召喚</button>
-          <button class="btn big ghost" id="btn-again">同一位旅人，再走一趟霧中之路</button>
-          <button class="btn big ghost" id="btn-sameseed">以同一枚命運刻印再走一次</button>
-          <button class="btn big ghost" id="btn-copy2">複製本輪冒險紀錄</button>
-          <button class="btn big ghost" id="btn-shelf-home">合上書 · 放進書櫃（回封面）</button>
+        <div class="end-primary">
+          <button class="btn big" id="btn-recap">▶ 故事回顧 · 翻開這一輪的書</button>
+          <button class="btn big" id="btn-again">同一位旅人，再走一趟霧中之路</button>
+          <button class="btn big" id="btn-home">回主神大廳</button>
+        </div>
+        <div class="end-actions end-secondary">
+          <button class="btn ghost" id="btn-novel" type="button">✒ 請說書人把這一輪寫成小說</button>
+          <button class="btn ghost" id="btn-newchar">換一位旅人重新召喚</button>
+          <button class="btn ghost" id="btn-sameseed">以同一枚命運刻印再走一次</button>
+          <button class="btn ghost" id="btn-copy2">複製本輪冒險紀錄</button>
+          <button class="btn ghost" id="btn-shelf-home">合上書 · 放進書櫃（回封面）</button>
         </div>
         <div class="copy-status" id="copy-status2"></div>
       </div>
@@ -2182,17 +2212,7 @@ function init(){
     newRun(v || randomSeed(), currentCharInput(), { newTraveler:isNew });
     window.scrollTo(0, 0);
   });
-  $("btn-abandon").addEventListener("click", function(){
-    var b = $("btn-abandon");
-    if (b.getAttribute("data-confirm") !== "1"){
-      b.setAttribute("data-confirm", "1"); b.textContent = "再按一次放棄";
-      setTimeout(function(){ b.removeAttribute("data-confirm"); b.textContent = "放棄本輪"; }, 4000);
-      return;
-    }
-    b.removeAttribute("data-confirm"); b.textContent = "放棄本輪";
-    try { StorageAdapter.remove(SAVE_KEY); } catch(e){}
-    goHome();
-  });
+  /* 放棄本輪確認流程只保留 story/understand.js 一套。 */
   $("btn-to-hall").addEventListener("click", function(){
     goHome();
     toast("這一趟路先停在這裡。在大廳按「接著走這一趟路」就能回來。");
@@ -8123,6 +8143,7 @@ if ((it.use === "bonus" || it.use === "bonusAll" || it.use === "echoBell") &&
   toast("判定加成已達上限 +" + BONUS_CAP + "，「" + name + "」先留著。"); return;
 }
 S.inventory.splice(idx, 1);
+var overflowNote = "";
 if (it.use === "hp"){
 var b = S.hp; S.hp = clamp(S.hp + it.val, 0, S.maxHp);
 pushStory("item", name === "藥水" ? "你喝下藥水，溫熱的感覺從喉嚨散到四肢。" : (name === "月光藥劑" ? "月光藥劑滑入喉嚨，清涼的光沿著傷口亮起。" : "你仔細包紮傷口，疼痛退了一些。"),
@@ -8132,13 +8153,13 @@ if (it.use === "bonus"){
 var addedB = addBonusNext(it.val, it.attr);
 pushStory("item", "你翻開筆記本，把這一輪的見聞快速記下，字跡在紙上排成一條清晰的路。",
 { deltas:[{ t:ATTR_NAME[it.attr] + "判定 +" + addedB + "（下一次" + (addedB < it.val ? " · 已達上限 +" + BONUS_CAP : "") + "）", up:true}]});
-if (addedB < it.val) toast("判定加成已達上限 +" + BONUS_CAP + "，多出的部分散掉了。");
+if (addedB < it.val) overflowNote = "（判定加成已達上限 +" + BONUS_CAP + "，多出部分散掉了）";
 }
 if (it.use === "bonusAll"){
 var addedA = addBonusNext(it.val, null);
 pushStory("item", name === "星核" ? "你捏碎星核，暖光沿著指紋爬滿整隻手。" : "你把星塵粉撒在掌心，星光沿著指紋亮起。",
 { deltas:[{ t:"下一次判定 +" + addedA + (addedA < it.val ? "（已達上限 +" + BONUS_CAP + "）" : ""), up:true}]});
-if (addedA < it.val) toast("判定加成已達上限 +" + BONUS_CAP + "，多出的星光散掉了。");
+if (addedA < it.val) overflowNote = "（判定加成已達上限 +" + BONUS_CAP + "，多出的星光散掉了）";
 }
 if (it.use === "reroll"){
 S.rerollArmed = true;
@@ -8150,12 +8171,13 @@ S.bond = clamp(S.bond + 1, 0, 10);
 var addedE = addBonusNext(2, null);
 pushStory("item", "回響鈴輕輕響了一聲，霧裡有人影抬起頭，朝你的方向看了一眼。",
 { deltas:[{ t:"下一次判定 +" + addedE, up:true}]});
+if (addedE < 2) overflowNote = "（判定加成已達上限 +" + BONUS_CAP + "，多出部分散掉了）";
 }
 if (!S._usedItems) S._usedItems = [];
 S._usedItems.push({ name:name, turn:S.turnsUsed });
 S.log.push({ turn:S.turnsUsed, type:"item", item:name, region:regionNow().id, regionName:regionNow().name, state:{ hp:S.hp, gold:S.gold, sup:S.sup, shards:S.shards, bond:S.bond } });
   S._stageOutcome = "success";
-toast("用了「" + name + "」");
+toast("用了「" + name + "」" + overflowNote);
 renderAll(); saveGame();
 }
 
@@ -9344,7 +9366,9 @@ function renderSuggestionCards(cards, label, hint){
       Array.prototype.forEach.call(area.querySelectorAll(".suggest-card"), function(b){
         b.classList.toggle("filled", b === btn); });
       input.classList.add("filled-flash");
-      setTimeout(function(){ input.classList.remove("filled-flash"); }, 900);
+      var send = $("free-send");
+      if (send){ send.classList.remove("suggest-flash"); void send.offsetWidth; send.classList.add("suggest-flash"); }
+      setTimeout(function(){ input.classList.remove("filled-flash"); if (send) send.classList.remove("suggest-flash"); }, 900);
       input.focus({ preventScroll:true });
       try { input.setSelectionRange(input.value.length, input.value.length); } catch(e){}
       S.log.push({ turn:S.turnsUsed + 1, type:"suggestion-filled", tag:card.tag, text:input.value });
@@ -9372,7 +9396,7 @@ function renderEventChoices(){
   if (QuestActions.active(S)) return QuestActions.renderActions();
   var sk = S.current.skel;
   var cards = SUGGESTION_SETS[sk.id] || SUGGESTION_SETS.guardian;
-  var area = renderSuggestionCards(cards, "建議行動 · 點一下就行動，也可以自己寫",
+  var area = renderSuggestionCards(cards, "建議行動 · 點一下填入下方，可先改字再按『行動』",
     EVENT_HINTS[sk.id] || "眼前的局面還在等你決定。");
   if (sk.id === "merchant"){
     Array.prototype.forEach.call(area.querySelectorAll("button"), function(btn){
@@ -9422,7 +9446,7 @@ function renderGuardianChoices(){
             skelId:"guardian", text:tr.t }).total) + "</b>" };
   });
   var area = renderSuggestionCards(trialCards.length ? trialCards : SUGGESTION_SETS.guardian,
-    "守護者試煉 · " + R.guardian + " · 建議行動可改字", hint);
+    "守護者試煉 · " + R.guardian + " · 點一下填入下方，可先改字再按『行動』", hint);
   if (S.echoFailed && !S.clues.echo){
     var cb = document.createElement("button");
     cb.className = "choice-btn"; cb.type = "button"; cb.style.gridColumn = "1/-1";
@@ -9592,9 +9616,9 @@ $("choices").innerHTML = '<div class="hint-card"><span class="h-label">' + esc(l
       if (!b) return;
       if (b.classList && (b.classList.contains("lvl-card") || b.classList.contains("shop-btn") ||
           b.id === "skill-accept" ||
-          (b.closest && b.closest("#choices") && !b.classList.contains("skill-chip")))){
+          (b.closest && b.closest("#choices") && !b.classList.contains("skill-chip") && !b.classList.contains("suggest-card")))){
         if (b.dataset.done54){ ev.stopPropagation(); ev.preventDefault(); return; }
-        b.dataset.done54 = "1";
+        if (!(typeof S === "object" && S && S.busy)) b.dataset.done54 = "1";
       }
     }, true);
 })();
@@ -10297,10 +10321,18 @@ function sysAction(act, arg, btn){
     var hasSave = false;
     try { hasSave = !!StorageAdapter.get(SAVE_KEY); } catch(e){}
     if (hasSave && btn.getAttribute("data-confirm") !== "1"){
+      var origText = btn.textContent;
       btn.setAttribute("data-confirm", "1");
       btn.textContent = "目前有一趟路進行中，接委託會覆蓋它——再按一次確認";
+      clearTimeout(btn.__confirmTimer);
+      btn.__confirmTimer = setTimeout(function(){
+        if (btn.getAttribute("data-confirm") === "1"){
+          btn.removeAttribute("data-confirm"); btn.textContent = origText;
+        }
+      }, 5000);
       return;
     }
+    if (btn) clearTimeout(btn.__confirmTimer);
     closeHomeModal();
     startTavern(arg);
     return;
@@ -10446,10 +10478,9 @@ function openQuests(){
   var nMain = clears.main || 0;
   h += "<div class='series-head'><b>碎片之路系列</b><span class='sys-tag'>主試煉</span>" +
     (t ? "<span class='sys-tag gold'>這位旅人已通過 " + nMain + " 次</span>" : "") + "</div>" +
-    "<div class='sys-card'><div class='sys-card-head'><b>回響大陸 · 三枚碎片</b>" +
-    (nMain ? "<span class='sys-tag'>再走只算三成</span>" : (t ? "<span class='sys-tag gold'>首次通過 · 恩賜全額</span>" : "")) + "</div>" +
-    "<p>三個區域、三位守護者、三枚碎片，最後是歸還之門。路上的人會記得你說過的話。約 16 幕，鐘聲響起前要走完。</p>" +
-    "<button type='button' class='btn sys-btn' data-sys='main-trial'>走向試煉之門</button></div>";
+    sysNote("回響大陸 · 三枚碎片：三個區域、三位守護者、三枚碎片，最後是歸還之門，約 16 幕。" +
+      (nMain ? "這位旅人已通過 " + nMain + " 次，再走只算三成。" : (t ? "首次通過 · 恩賜全額。" : "")) +
+      "從大廳正中央的試煉之門出發。");
   openHomeModal("他界之門", h);
   bindModalButtons();
   $("home-modal-body").querySelector(".cat-flow-open").onclick = QuestActions.showHallFlow;
@@ -10584,81 +10615,16 @@ function authReportHtml(v, t, trades){
     "<button type='button' class='btn ghost sys-btn' data-sys='auth-cancel'>取消</button></div></div>";
 }
 
-function openAuthority(){
-  var m = loadMeta(), t = activeTraveler(m);
-  var h = "<span class='locked-kicker'>權 柄 之 座 · 主 神 賦 予</span>" +
-    "<p class='locked-oracle'>「走得越遠，我給得越多。」</p>";
-  if (!t){
-    h += sysNote("眾魂之座還沒有旅人。先走一趟試煉，讓霧記下你的名字，再回來領權柄。");
-    openHomeModal("權柄之座", h); bindModalButtons(); return;
-  }
-  if (AUTH_V){ h += authReportHtml(AUTH_V.v, t, AUTH_V.trades); openHomeModal("權柄之座", h); bindModalButtons(); return; }
-  var pts = authorityPoints(t);
-  h += sysNote("旅人每升 2 級，主神多給一份權柄，只在這裡領。領到的技能跟著這位旅人進每一趟試煉，開局時次數回滿。" +
-    "目前旅人 <b>" + esc(t.name) + "</b> Lv." + (t.level || 1) + "，可領 <b>" + pts + "</b> 份。");
-  var owned = (t.skills || []);
-  h += "<div class='sys-row'><span class='sys-shop-main'><b>已有權柄</b><br /><small>" +
-    (owned.length ? owned.map(function(sk){ return esc((sk.icon || "✦") + " " + sk.name) + "（" + skillAttrName(sk) +
-      " +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + "）"; }).join("<br />") : "還沒有。") + "</small></span></div>";
-  if (!pts){
-    var next = (Math.floor((t.level || 1) / 2) + 1) * 2;
-    if (owned.length >= Math.floor((t.level || 1) / 2)) h += sysNote("下一份權柄在 Lv." + next + "。在試煉裡累積經驗，回來再領。");
-    openHomeModal("權柄之座", h); bindModalButtons(); return;
-  }
-  var ids = owned.map(function(x){ return x.id; });
-  h += "<p class='sys-note'><b>技能庫</b>：直接領一份。</p><div class='lvl-grid'>" +
-    SKILL_LIBRARY.filter(function(x){ return ids.indexOf(x.id) < 0; }).map(function(sk){
-      return "<button type='button' class='lvl-card sys-btn' data-sys='auth-lib' data-arg='" + sk.id + "'><span class='kind'>技 能 庫</span>" +
-        "<span class='mark'>" + esc(sk.icon) + "</span><span class='name'>" + esc(sk.name) + "</span>" +
-        "<span class='desc'>" + esc(sk.desc) + "<br />" + sk.uses + " 次 · 冷卻 " + sk.cooldown + " 幕</span></button>";
-    }).join("") + "</div>";
-  h += "<div class='skill-form'><b>自創權柄</b>" +
-    "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='16' autocomplete='off' placeholder='例如：讀心術' />" +
-    "<label for='auth-desc'>技能描述（寫清楚它能做什麼）</label><textarea id='auth-desc' maxlength='120' placeholder='例如：能讀取所有人的心思，隨時使用'></textarea>" +
-    "<div style='margin-top:10px'><button type='button' class='btn sys-btn' data-sys='auth-eval'>交給規則天平裁定</button></div>" +
-    "<p class='sys-note'>主神會用固定的步驟秤它：強度、特殊能力、和技能庫比、三種難度試擲、不同長度的故事。太重的願望會被削弱或封印，你也可以自己提出代價換更強。</p></div>";
-  openHomeModal("權柄之座", h); bindModalButtons();
-}
-
 function authAction(act, arg){
+  /* 其餘 auth-* 由下方權柄之座 hook 處理；這裡只留 auth-trade。 */
   var m = loadMeta(), t = activeTraveler(m);
   if (!t){ openAuthority(); return; }
-  if (act === "auth-lib"){
-    if (!authorityPoints(t)){ toast("目前沒有可領的權柄。"); return; }
-    var lib = null; SKILL_LIBRARY.forEach(function(x){ if (x.id === arg) lib = x; });
-    if (!lib) return;
-    t.skills = t.skills || [];
-    t.skills.push({ id:lib.id, name:lib.name, icon:lib.icon, attr:lib.attr, bonus:lib.bonus,
-      uses:lib.uses, maxUses:lib.uses, cooldown:lib.cooldown, cdUntil:0, desc:lib.desc, custom:false });
-    t.grown = true; saveMeta(m); openAuthority(); refreshHallSystems();
-    toast("主神把權柄〈" + lib.name + "〉放進你掌心。");
-    return;
-  }
-  if (act === "auth-eval"){
-    if (!authorityPoints(t)){ toast("目前沒有可領的權柄。"); return; }
-    var name = stripTags(($("auth-name") || {}).value || "").trim();
-    var desc = stripTags(($("auth-desc") || {}).value || "").trim();
-    if (!name || !desc){ toast("先寫下技能名稱與描述，主神才能裁定。"); return; }
-    AUTH_V = { v:SkillEvaluator.evaluate(name, desc, t.level || 1), trades:[] };
-    openAuthority(); return;
-  }
   if (act === "auth-trade" && AUTH_V){
     var i = AUTH_V.trades.indexOf(arg);
     if (i >= 0) AUTH_V.trades.splice(i, 1);
     else if (AUTH_V.trades.length < 1) AUTH_V.trades.push(arg);
     else { AUTH_V.trades = [arg]; }
     openAuthority(); return;
-  }
-  if (act === "auth-back"){ AUTH_V = null; openAuthority(); return; }
-  if (act === "auth-accept" && AUTH_V){
-    if (!authorityPoints(t)){ AUTH_V = null; toast("目前沒有可領的權柄。"); openAuthority(); return; }
-    var v = AUTH_V.v, sk = authApplyTrades(v, AUTH_V.trades);
-    t.skills = t.skills || [];
-    t.skills.push({ id:"custom-" + Date.now(), name:v.name, icon:"✦", attr:v.attr, bonus:sk.bonus,
-      uses:sk.uses, maxUses:sk.uses, cooldown:sk.cooldown, cdUntil:0, desc:v.desc, debuff:sk.debuff,
-      effect:v.effect || null, attrs:v.attrs || null, custom:true, verdict:{ requested:v.requested, maxBonus:v.maxBonus, seals:v.seals, trades:AUTH_V.trades.slice() } });
-    t.grown = true; AUTH_V = null; saveMeta(m); openAuthority(); refreshHallSystems();
-    toast("主神把權柄〈" + v.name + "〉放進你掌心。");
   }
 }
 
@@ -10700,6 +10666,7 @@ function showHallHome(){
   var h = $("hall-home"), c = $("hall-create");
   if (h) h.hidden = false;
   if (c) c.hidden = true;
+  var tt = $("btn-to-title"); if (tt) tt.hidden = false;
   refreshHallSystems();
 }
 
@@ -10707,6 +10674,7 @@ function openHallCreate(focusName){
   var h = $("hall-home"), c = $("hall-create");
   if (h) h.hidden = true;
   if (c) c.hidden = false;
+  var tt = $("btn-to-title"); if (tt) tt.hidden = true;
   refreshCreateNote();
   window.scrollTo(0, 0);
   if (focusName) $("char-name").focus({ preventScroll:true });
@@ -10752,8 +10720,10 @@ var HELP_HTML =
 
 
 /* ---------- 權柄之座（組員建議）：自創權柄進技能庫、已選可放回、改寫願望保留原文、技能庫可刪除、自創後清空 ---------- */
+/* 頂層宣告：下方 IIFE 賦值實作；嚴格模式下未宣告賦值會在載入時拋 ReferenceError */
+var openAuthority;
 (function(){
-  if (typeof openAuthority !== "function" || typeof authAction !== "function") return;
+  if (typeof authAction !== "function") return;
   var DRAFT = null, DEL = null, LIB_MAX = 12;
   function lib(t){
     t.customLib = t.customLib || [];
@@ -10884,22 +10854,6 @@ var HELP_HTML =
   });
 })();
 
-(function(){
-  try {
-    
-    
-    
-  } catch (e){}
-})();
-
-
-
-  /* v62 主神大廳對稱：同一中軸、同一寬度基準、八按鈕等寬等高、文字同列對齊 */
-  (function(){
-     
-    
-    
-  })();
 
 /* ===== src/ui/charCreate.js ===== */
 /* 介面：創角、屬性分配與召喚三卡。 */
@@ -13966,6 +13920,10 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
   registerHookStage("sysAction", "story/core:sysAction#36", 31.035, function(next){
     return function(act, arg, btn){
     if (act === "main-trial") pendingEra = null;
+    if (!window.__eraGateBound){ window.__eraGateBound = 1;
+      document.addEventListener("click", function(ev){
+        if (ev.target && ev.target.closest && ev.target.closest("#btn-trial-gate")) pendingEra = null;
+      }, true); }
     if (act === "era-trial"){
       if (!ERA_DEFS[arg] || !eraUnlocked()) return;
       closeHomeModal();
@@ -13982,8 +13940,8 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
     return function(){
     var r = next.apply(this, arguments);
     try {
-      var btn = document.querySelector("[data-sys='main-trial']");
-      var host = btn ? btn.closest(".sys-card") : null;
+      /* 他界之門已無重複的主試煉卡：時代卡接在彈窗內容最後。 */
+      var host = document.getElementById("home-modal-body");
       if (host){
         var m = loadMeta(), t = activeTraveler(m), clears = (t && t.clears) || {}, open = eraUnlocked();
         var h = "";
@@ -13995,7 +13953,7 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
             "<p>" + esc(open ? D.desc : "先走完一次碎片之路，霧才會讓你看見這段路。") + "</p>" +
             (open ? "<button type='button' class='btn sys-btn' data-sys='era-trial' data-arg='" + era + "'>走進" + esc(D.short) + "</button>" : "") + "</div>";
         });
-        host.insertAdjacentHTML("afterend", h);
+        host.insertAdjacentHTML("beforeend", h);
         Array.prototype.forEach.call(document.querySelectorAll("[data-sys='era-trial']"), function(b){
           b.addEventListener("click", function(){ sysAction("era-trial", b.getAttribute("data-arg"), b); });
         });
@@ -14195,7 +14153,8 @@ function codexEraList(){
       "<p class='sys-note' id='tc-status' role='status' aria-live='polite'></p>" +
       "<p class='sys-note'>金鑰只存在這支程式的記憶體裡，每家各記一把：不會出現在畫面、不會寫進存檔，關掉程式就要重填。想長期使用，請照交接文件寫進 .env。</p></div>";
   }
-  function tcStatus(t){ var el = document.getElementById("tc-status"); if (el) el.textContent = t; }
+  function tcStatus(t){ var el = document.getElementById("tc-status"); if (el) el.textContent = t;
+    if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); }
   function el(id){ return document.getElementById(id); }
   function tcSync(keepValues){
     var p = el("tc-provider"); if (!p) return;
@@ -14278,6 +14237,8 @@ function codexEraList(){
           el("tc-model").focus({ preventScroll:true });
         }).catch(function(){ tcStatus(failText("net")); });
       });
+      if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
+      if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave();
       el("tc-clear").addEventListener("click", function(){
         var v = el("tc-provider").value;
         tcFetch("/api/teller/config", { provider:v, model:el("tc-model").value, baseUrl:el("tc-base").value, clearKey:true }).then(function(r){
@@ -14521,7 +14482,7 @@ function codexEraList(){
     next.apply(this, arguments);
     try {
       var b = $("btn-pack");
-      if (b && S) b.innerHTML = '<span class="pk-hp' + (S.hp / S.maxHp <= 0.3 ? " low" : "") + '">♥' + S.hp + "</span><span class=\"pk-k\">狀態／</span>背包";
+      if (b && S) b.innerHTML = '<span class="pk-hp' + (S.hp / S.maxHp <= 0.3 ? " low" : "") + '">♥' + S.hp + "</span><span class=\"pk-k\">狀態／</span><span class=\"pk-pack\">背包</span><span class=\"pk-manual\">手冊</span>";
     } catch (e){}
   };
   });
@@ -14546,24 +14507,7 @@ function codexEraList(){
   };
   });
 
-  /* ---------- 建議卡：點了就做 ---------- */
-  
-  registerHookStage("renderSuggestionCards", "story/supplement:renderSuggestionCards#12", 34.011, function(next){
-    return function(cards){
-    var area = next.apply(this, arguments);
-    try {
-      Array.prototype.forEach.call(area.querySelectorAll("[data-suggest]"), function(btn){
-        btn.addEventListener("click", function(){
-          if (!S || S.busy || S.awaiting) return;
-          var input = $("free-input");
-          if (!input || !input.value.trim()) return;
-          handleFree();
-        });
-      });
-    } catch (e){}
-    return area;
-  };
-  });
+  /* 建議卡只填入輸入框（ui/choices.js），不自動送出。 */
 
   /* ---------- 自動前進：一幕結束後，讀完自己往下走 ---------- */
   function autoEligible(){
@@ -15085,6 +15029,7 @@ var NovelDesk = (function(){
     var b = document.getElementById("btn-novel"); if (!b) return;
     var k = key();
     b.textContent = cache[k] ? LABEL_READY : (busy && busy.k === k ? LABEL_BUSY : LABEL);
+    b.classList.toggle("novel-on", !!(cache[k] || (typeof Teller === "object" && Teller.on)));
   }
   function modal(html){ openHomeModal("這一輪的小說", "<div class='novel-desk'>" + html + "</div>"); }
   function waiting(){ return !!document.getElementById("nv-wait") && !$("home-modal").hidden; }
@@ -18999,14 +18944,16 @@ async function handleApi(kind, body, signal){
       "<input id='by-model-manual' type='text' maxlength='120' autocomplete='off' spellcheck='false' disabled />" +
       "<div class='tc-actions'><button type='button' class='btn' id='by-save'>五、請這位說書人</button>" +
       "<button type='button' class='btn ghost' id='by-clear'>清除金鑰</button></div>" +
-      "<p class='sys-note' id='by-status' role='status' aria-live='polite'>" + (cur ? "說書人已入座（" + esc(ByokTeller.PROVIDERS[cur.provider].label) + "・" + esc(cur.model) + "）。想換人，照上面順序重新請一次。" : "") + "</p>" +
+      "<p class='sys-note' id='by-status' role='status' aria-live='polite'>" + (cur ? "說書人已就座（" + esc(ByokTeller.PROVIDERS[cur.provider].label) + "・" + esc(cur.model) + "）。想換人，照上面順序重新請一次。" : "目前是規則之書（無 LLM）講述。想請說書人，照上面順序填金鑰。") + "</p>" +
       (typeof window.openTellerSeatServerCore === "function" ? "<div class='tc-actions'><button type='button' class='btn ghost' id='by-orig'>其他請法（原有設定）</button></div>" : "") +
       "</div>";
   }
   function openSeat(){
     openHomeModal("說書人之席", seatHtml());
     var tested = false, testFailed = false, warned = false;
-    function status(t){ var e = el("by-status"); if (e) e.textContent = t; }
+    function status(t){ var e = el("by-status"); if (e) e.textContent = t;
+      if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
+      if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); }
     function provider(){ return el("by-provider").value; }
     function readKey(){
       var key = el("by-key").value.trim();
@@ -19086,7 +19033,9 @@ async function handleApi(kind, body, signal){
     });
     resetModel();
     var cur = ByokTeller.publicCfg();
-    if (cur) status("說書人已入座（" + ByokTeller.PROVIDERS[cur.provider].label + "・" + cur.model + "）。想換人，照上面順序重新請一次。");
+    if (cur) status("說書人已就座（" + ByokTeller.PROVIDERS[cur.provider].label + "・" + cur.model + "）。想換人，照上面順序重新請一次。");
+    if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
+    if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave();
   }
   window.openTellerSeat = openSeat;
   /* 大廳圖示：seat.js（server 設定可用時）或這裡建立，點擊一律開公開入口；
@@ -22466,6 +22415,7 @@ var flowEndings = [
       status.dataset.message = text;
       inputFeedback();
     } else toast(text);
+    if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
   }
   function noRoll(){ return { outcome:"success" }; }
 
@@ -23917,15 +23867,17 @@ var GuardStages = (function(){
           return;
         }
         save.disabled = true;
-        verifySeat(provider, model, key, function(t){ if (statusEl) statusEl.textContent = t; })
-          .then(function(){ save.disabled = false; if (keyEl){ keyEl.value = ""; keyEl.placeholder = "已有一把金鑰，留空沿用"; } });
+        verifySeat(provider, model, key, function(t){ if (statusEl) statusEl.textContent = t;
+            if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); })
+          .then(function(){ save.disabled = false; if (keyEl){ keyEl.value = ""; keyEl.placeholder = "已有一把金鑰，留空沿用"; }
+            if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); });
       }, true);
     }
   }
   /* 文案明示與找貓錯誤類別 */
   function patchText(){
     try {
-      document.querySelectorAll(".sys-note,.hint-card,#by-status").forEach(function(el){
+      document.querySelectorAll(".sys-note,.hint-card,#by-status,#quest-core-feedback").forEach(function(el){
         if (el.__v55t === el.textContent) return;
         var t = el.textContent;
         t = t.replace(/連上了，這家有 (\d+) 位名號可挑。選好後按「請這位說書人」。/,
@@ -23938,9 +23890,8 @@ var GuardStages = (function(){
     } catch(e){}
     patchSeat();
   }
-  if (typeof MutationObserver === "function" && document.body){
-    new MutationObserver(function(){ patchText(); }).observe(document.body, { childList:true, subtree:true, characterData:true });
-  }
+  /* 不掛全頁觀察器：席位開啟與狀態切換時由 openSeat／狀態函式直接呼叫。 */
+  window.__refreshSeatVerify = patchText;
   patchText();
   Teller.init();
 })();
@@ -23991,6 +23942,14 @@ var GuardStages = (function(){
       var ap = isOff() ? "true" : "false";
       if (leave.getAttribute("aria-pressed") !== ap) leave.setAttribute("aria-pressed", ap);
     }
+    /* 未設金鑰且已離席／規則之書：沒有金鑰可清，收起「清除金鑰」，
+       只留一顆已離席狀態鈕，避免兩顆看起來同功能。 */
+    var clear = el("by-clear");
+    if (clear){
+      var hasKey = typeof ByokTeller === "object" && ByokTeller.configured && ByokTeller.configured();
+      clear.hidden = !hasKey;
+    }
+    if (leave) leave.classList.toggle("seat-off", isOff());
     if (isOff()) setStatus(OFF_TEXT);
   }
   function leaveSeat(){
@@ -24100,10 +24059,8 @@ var GuardStages = (function(){
     }
   }, true);
 
-  if (typeof MutationObserver === "function" && document.body){
-    new MutationObserver(function(){ patchSeat56(); })
-      .observe(document.body, { childList:true, subtree:true, characterData:true });
-  }
+  /* 不掛全頁觀察器：席位開啟與狀態切換時直接呼叫。 */
+  window.__refreshSeatLeave = patchSeat56;
   patchSeat56();
   if (isOff()){ Teller.on = false; Teller.provider = null; }
   else Teller.init();
@@ -25607,6 +25564,7 @@ var on =!!(S && S.devOn);
 var db = $("dev-btn");
 if (db){ db.textContent = "開發者視圖" + (on? " ✓": ""); db.setAttribute("aria-pressed", on? "true": "false");}
   if (db) db.hidden = !/[?&]dev=1/.test(location.search);
+  var dw = $("dev-wrap"); if (dw) dw.hidden = !/[?&]dev=1/.test(location.search);
   if (db && db.hidden) on = false;
   $("dev-panel").hidden = !on;
   if (!on || !S) return;

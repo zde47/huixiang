@@ -54,7 +54,8 @@
       "<p class='sys-note' id='tc-status' role='status' aria-live='polite'></p>" +
       "<p class='sys-note'>金鑰只存在這支程式的記憶體裡，每家各記一把：不會出現在畫面、不會寫進存檔，關掉程式就要重填。想長期使用，請照交接文件寫進 .env。</p></div>";
   }
-  function tcStatus(t){ var el = document.getElementById("tc-status"); if (el) el.textContent = t; }
+  function tcStatus(t){ var el = document.getElementById("tc-status"); if (el) el.textContent = t;
+    if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); }
   function el(id){ return document.getElementById(id); }
   function tcSync(keepValues){
     var p = el("tc-provider"); if (!p) return;
@@ -137,6 +138,8 @@
           el("tc-model").focus({ preventScroll:true });
         }).catch(function(){ tcStatus(failText("net")); });
       });
+      if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
+      if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave();
       el("tc-clear").addEventListener("click", function(){
         var v = el("tc-provider").value;
         tcFetch("/api/teller/config", { provider:v, model:el("tc-model").value, baseUrl:el("tc-base").value, clearKey:true }).then(function(r){

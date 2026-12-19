@@ -188,7 +188,7 @@
             <div class="story" id="story"></div>
           </div>
           </div>
-          <div class="panel">
+          <div class="panel" id="dev-wrap" hidden>
             <button class="btn ghost" id="dev-btn" type="button" aria-pressed="false" hidden>開發者視圖</button>
             <div id="dev-panel" hidden>
               <div class="inner">
@@ -217,15 +217,17 @@
         <div id="end-score"></div>
         <div class="summary" id="end-summary"></div>
         <div id="end-safebox"></div>
-        <button class="btn big" id="btn-recap">▶ 故事回顧 · 翻開這一輪的書</button>
-        <button class="btn big ghost" id="btn-novel" type="button">✒ 請說書人把這一輪寫成小說</button>
-        <div class="end-actions">
-          <button class="btn big ghost" id="btn-home">回主神大廳</button>
-          <button class="btn big ghost" id="btn-newchar">換一位旅人重新召喚</button>
-          <button class="btn big ghost" id="btn-again">同一位旅人，再走一趟霧中之路</button>
-          <button class="btn big ghost" id="btn-sameseed">以同一枚命運刻印再走一次</button>
-          <button class="btn big ghost" id="btn-copy2">複製本輪冒險紀錄</button>
-          <button class="btn big ghost" id="btn-shelf-home">合上書 · 放進書櫃（回封面）</button>
+        <div class="end-primary">
+          <button class="btn big" id="btn-recap">▶ 故事回顧 · 翻開這一輪的書</button>
+          <button class="btn big" id="btn-again">同一位旅人，再走一趟霧中之路</button>
+          <button class="btn big" id="btn-home">回主神大廳</button>
+        </div>
+        <div class="end-actions end-secondary">
+          <button class="btn ghost" id="btn-novel" type="button">✒ 請說書人把這一輪寫成小說</button>
+          <button class="btn ghost" id="btn-newchar">換一位旅人重新召喚</button>
+          <button class="btn ghost" id="btn-sameseed">以同一枚命運刻印再走一次</button>
+          <button class="btn ghost" id="btn-copy2">複製本輪冒險紀錄</button>
+          <button class="btn ghost" id="btn-shelf-home">合上書 · 放進書櫃（回封面）</button>
         </div>
         <div class="copy-status" id="copy-status2"></div>
       </div>

@@ -200,6 +200,7 @@ if ((it.use === "bonus" || it.use === "bonusAll" || it.use === "echoBell") &&
   toast("判定加成已達上限 +" + BONUS_CAP + "，「" + name + "」先留著。"); return;
 }
 S.inventory.splice(idx, 1);
+var overflowNote = "";
 if (it.use === "hp"){
 var b = S.hp; S.hp = clamp(S.hp + it.val, 0, S.maxHp);
 pushStory("item", name === "藥水" ? "你喝下藥水，溫熱的感覺從喉嚨散到四肢。" : (name === "月光藥劑" ? "月光藥劑滑入喉嚨，清涼的光沿著傷口亮起。" : "你仔細包紮傷口，疼痛退了一些。"),
@@ -209,13 +210,13 @@ if (it.use === "bonus"){
 var addedB = addBonusNext(it.val, it.attr);
 pushStory("item", "你翻開筆記本，把這一輪的見聞快速記下，字跡在紙上排成一條清晰的路。",
 { deltas:[{ t:ATTR_NAME[it.attr] + "判定 +" + addedB + "（下一次" + (addedB < it.val ? " · 已達上限 +" + BONUS_CAP : "") + "）", up:true}]});
-if (addedB < it.val) toast("判定加成已達上限 +" + BONUS_CAP + "，多出的部分散掉了。");
+if (addedB < it.val) overflowNote = "（判定加成已達上限 +" + BONUS_CAP + "，多出部分散掉了）";
 }
 if (it.use === "bonusAll"){
 var addedA = addBonusNext(it.val, null);
 pushStory("item", name === "星核" ? "你捏碎星核，暖光沿著指紋爬滿整隻手。" : "你把星塵粉撒在掌心，星光沿著指紋亮起。",
 { deltas:[{ t:"下一次判定 +" + addedA + (addedA < it.val ? "（已達上限 +" + BONUS_CAP + "）" : ""), up:true}]});
-if (addedA < it.val) toast("判定加成已達上限 +" + BONUS_CAP + "，多出的星光散掉了。");
+if (addedA < it.val) overflowNote = "（判定加成已達上限 +" + BONUS_CAP + "，多出的星光散掉了）";
 }
 if (it.use === "reroll"){
 S.rerollArmed = true;
@@ -227,12 +228,13 @@ S.bond = clamp(S.bond + 1, 0, 10);
 var addedE = addBonusNext(2, null);
 pushStory("item", "回響鈴輕輕響了一聲，霧裡有人影抬起頭，朝你的方向看了一眼。",
 { deltas:[{ t:"下一次判定 +" + addedE, up:true}]});
+if (addedE < 2) overflowNote = "（判定加成已達上限 +" + BONUS_CAP + "，多出部分散掉了）";
 }
 if (!S._usedItems) S._usedItems = [];
 S._usedItems.push({ name:name, turn:S.turnsUsed });
 S.log.push({ turn:S.turnsUsed, type:"item", item:name, region:regionNow().id, regionName:regionNow().name, state:{ hp:S.hp, gold:S.gold, sup:S.sup, shards:S.shards, bond:S.bond } });
   S._stageOutcome = "success";
-toast("用了「" + name + "」");
+toast("用了「" + name + "」" + overflowNote);
 renderAll(); saveGame();
 }
 
