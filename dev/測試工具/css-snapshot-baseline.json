@@ -280,7 +280,7 @@
      "flex-direction": null,
      "flex-wrap": null,
      "gap": "12px",
-     "grid-template-columns": "repeat(4,minmax(0,1fr))",
+     "grid-template-columns": "repeat(3,minmax(0,1fr))",
      "grid-template-rows": null,
      "grid-column": null,
      "grid-row": null,
@@ -305,7 +305,7 @@
      "margin-bottom": "4px",
      "margin-left": "auto",
      "gap": "var(--ui-gap)",
-     "grid-template-columns": "repeat(4,minmax(0,1fr))",
+     "grid-template-columns": "repeat(3,minmax(0,1fr))",
      "align-items": "stretch",
      "justify-content": "center",
      "pointer-events": "auto"
@@ -4019,7 +4019,7 @@
      "margin-bottom": "4px",
      "margin-left": "auto",
      "gap": "var(--ui-gap)",
-     "grid-template-columns": "repeat(4,minmax(0,1fr))",
+     "grid-template-columns": "repeat(3,minmax(0,1fr))",
      "align-items": "stretch",
      "justify-content": "center",
      "pointer-events": "auto"
@@ -7733,7 +7733,7 @@
      "margin-bottom": "4px",
      "margin-left": "auto",
      "gap": "var(--ui-gap)",
-     "grid-template-columns": "repeat(4,minmax(0,1fr))",
+     "grid-template-columns": "repeat(3,minmax(0,1fr))",
      "align-items": "stretch",
      "justify-content": "center",
      "pointer-events": "auto"
@@ -11447,7 +11447,7 @@
      "margin-bottom": "4px",
      "margin-left": "auto",
      "gap": "var(--ui-gap)",
-     "grid-template-columns": "repeat(4,minmax(0,1fr))",
+     "grid-template-columns": "repeat(3,minmax(0,1fr))",
      "align-items": "stretch",
      "justify-content": "center",
      "pointer-events": "auto"
