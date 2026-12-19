@@ -845,7 +845,15 @@ const server = http.createServer(async (req, res) => {
     fs.readFile(GAME_FILE, (err, buf) => {
       if (err){ res.writeHead(404); return res.end("index.html not found"); }
       res.writeHead(200, { "content-type":"text/html; charset=utf-8",
-        "content-security-policy":"default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self' https://api.groq.com https://generativelanguage.googleapis.com https://openrouter.ai https://api.anthropic.com" });
+        "content-security-policy":"default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self' https://api.groq.com https://generativelanguage.googleapis.com https://openrouter.ai https://api.anthropic.com https://*.supabase.co" });
+      res.end(buf);
+    });
+    return;
+  }
+  if (req.method === "GET" && url.pathname === "/privacy.html"){
+    fs.readFile(path.join(__dirname, "privacy.html"), (err, buf) => {
+      if (err){ res.writeHead(404); return res.end("privacy.html not found"); }
+      res.writeHead(200, { "content-type":"text/html; charset=utf-8" });
       res.end(buf);
     });
     return;

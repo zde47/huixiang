@@ -92,6 +92,7 @@ function loadGameCore(){
       S.version = 3;
     }
     S.version = 4;
+    if (!S.runId) S.runId = newClientRunId(); /* Phase 2：舊存檔補通關紀錄去重鍵，下次存檔寫回 */
     S.mode = S.mode || "main";
     S.quest = S.quest || null;
     S.questWins = S.questWins || 0;

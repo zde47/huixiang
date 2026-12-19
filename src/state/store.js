@@ -118,6 +118,23 @@ function writeTravelerToMeta(m, preserveSelection){
   return true;
 }
 
+/* 通關紀錄去重鍵：每一局一個穩定 id（Phase 2）。存進 S.runId 隨存檔保存。 */
+function newClientRunId(){
+  try {
+    if (typeof crypto !== "undefined" && crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  } catch (e){}
+  return "r" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+/* 舊存檔沒有 runId 時的穩定後備鍵：同一局重算得到同一值 */
+function legacyRunId(st){
+  var basis = [st.seed || "", st.travelerId || "", st.charName || "", st.mode || "main",
+    st.quest || "", st.turnsUsed || 0, st.ending || ""].join("|");
+  var h = 0x811c9dc5;
+  for (var i = 0; i < basis.length; i++){ h ^= basis.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return "legacy-" + h.toString(36);
+}
+
 function addOpeningItems(state, items){
   items.forEach(function(item){
     if (item.name === "補給") state.sup++;
@@ -184,7 +201,7 @@ IDENTITIES.forEach(function(it){ if (it.id === ch.avatar) ident = it; });
 var prev = null;
 try { prev = JSON.parse(StorageAdapter.get(PREV_KEY) || "null");} catch(e){ prev = null;}
 S = {
-version:4, seed:seedStr, rngState:0,
+version:4, seed:seedStr, rngState:0, runId:newClientRunId(),
 mode:tavern ? "tavern" : "main", quest:tavern ? quest.id : null, questWins:0,
 travelerId:profile.id,
 identity:ch.avatar, charName:ch.name, charBg:ch.bg, traits:ch.traits, weakness:ch.weakness, bgCheat:ch.cheat, bgCut:!!ch.bgCut,
@@ -351,15 +368,18 @@ function codexSeeCheck(e){
   else if (k && k !== "act" && !SUPPLY_SKELS[e.skel]) codexUnlock("sides", e.skel);
 }
 
-/* ---------- 通關紀錄插座（下一階段接紀錄頁／雲端同步，本階段只留介面） ----------
- * buildRunRecord(S)：把一輪收斂成乾淨紀錄（拿掉肥大除錯欄位）。
- * onRunEnded(record)：結局結算完成時的唯一掛鉤；目前只保存最後一筆於
- * 記憶體供開發者模式檢視，不寫正式存檔、不上傳。 */
+/* ---------- 通關紀錄插座 ----------
+ * buildRunRecord(S)：把一輪收斂成乾淨紀錄（拿掉肥大除錯欄位），含去重鍵 clientRunId。
+ * onRunEnded(record)：結局結算完成時的唯一掛鉤（主試煉、酒館委託、找貓）。
+ *   一律保存最後一筆於記憶體供開發者模式檢視；devDirty 局只進記憶體，
+ *   不寫 huixiang_runs_v1、不上傳；正式局寫入旅途史冊（同 clientRunId 只記一次），
+ *   已登入時交給 CloudSync 上傳（失敗不影響本機）。 */
 var lastRunRecord = null;
 function buildRunRecord(state){
   var st = state || (typeof S !== "undefined" ? S : null);
   if (!st) return null;
   return {
+    clientRunId: st.runId || (st.questRun && st.questRun.runId) || legacyRunId(st),
     game: "回響大陸",
     version: (typeof GAME_VERSION !== "undefined" ? GAME_VERSION : null),
     seed: st.seed || null,
@@ -389,6 +409,15 @@ function buildRunRecord(state){
 }
 function onRunEnded(record){
   lastRunRecord = record || null;
+  if (!record) return lastRunRecord;
+  if (record.devDirty === true){
+    if (typeof RunHistory !== "undefined" && RunHistory) RunHistory.pushDev(record);
+    return lastRunRecord;
+  }
+  var res = (typeof RunHistory !== "undefined" && RunHistory) ? RunHistory.add(record) : null;
+  if (res && res.added && typeof CloudSync !== "undefined" && CloudSync && typeof CloudSync.afterRunEnded === "function"){
+    try { CloudSync.afterRunEnded(record); } catch (e){}
+  }
   return lastRunRecord;
 }
-export { buildRunRecord, onRunEnded, syncTravelerFromRun };
+export { buildRunRecord, onRunEnded, syncTravelerFromRun, newClientRunId, legacyRunId };

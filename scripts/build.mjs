@@ -18,6 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = [
   'main.js',
   'core/hooks.js',
+  'config/supabase.js', /* Phase 2：雲端公開設定（未填即純單機） */
   'data/character.js',
   'data/regions.js',
   'data/npcs.js',
@@ -35,6 +36,7 @@ const MANIFEST = [
   'engine/resolver.js',
   'state/storage.js',
   'state/store.js',
+  'state/history.js', /* Phase 2：旅途史冊本機紀錄 */
   'state/mutations.js',
   'ui/status.js',
   'ui/stage.js',
@@ -73,6 +75,11 @@ const MANIFEST = [
   'assets/artExtra.js',
   'engine/settlementGuard.js',
   'state/traveler.js',
+  'cloud/merge.js', /* Phase 2：純合併邏輯 */
+  'cloud/supabaseClient.js', /* Phase 2：原生 fetch 的 Auth／REST 用戶端 */
+  'cloud/sync.js', /* Phase 2：同步狀態機與全域 CloudSync */
+  'ui/history.js', /* Phase 2：旅途史冊彈窗 */
+  'ui/account.js', /* Phase 2：旅人帳號與同步合併選擇 */
   'dev/devPanel.js',
   'core/installHooks.js', /* 最後：全部 feature 模組（含 dev）載入後統一安裝 hook */
 ];

@@ -898,6 +898,8 @@ var flowEndings = [
     meta.graceEarned += grace;
     meta.questSettlements[id] = receipt;
     StorageAdapter.set(META_KEY, JSON.stringify(meta));
+    // 通關紀錄只在第一次寫下結算收據時記一次；finish() 重試、補結算與讀檔重進結算頁都不會重記。
+    try { onRunEnded(buildRunRecord(state)); } catch (err){}
     return receipt;
   }
   function clearSettled(raw){
