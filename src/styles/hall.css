@@ -557,4 +557,55 @@ html body #view-start .hall-icon>.hi-plain{letter-spacing:0;text-indent:0;displa
 html body #view-start .trial-gate{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
 html body #view-start .trial-gate>*{grid-column:1;width:100%;margin-left:auto;margin-right:auto;justify-self:center;text-align:center}
 html body #view-start .trial-gate>svg{width:56px}
-@media (max-width:640px){html body #view-start .hall-icon>svg{width:36px}}
+@media (max-width:640px){html body #view-start .hall-icon>svg{width:36px}}/* ===== Phase 2：旅人帳號列、旅途史冊、帳號表單與同步合併選擇 =====
+ * 觸控目標 >= 44px；長字（Email、日期）可斷行，360/375/390 不水平溢位；
+ * 彈窗內容沿用 #home-modal-body 單層捲動，不另開內層捲動。 */
+/* 圖示 9 格（原 7 格＋執行期加入的「說書人之席」＋旅途史冊）：桌機 3×3；
+ * 手機維持兩欄，第 9 格沿用既有規則整列置中。 */
+html body #view-start .hall-icons{grid-template-columns:repeat(3,minmax(0,1fr))}
+html body #view-start .hall-account{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;max-width:760px;min-height:48px;margin:12px auto 0;padding:8px 14px;box-sizing:border-box;cursor:pointer;color:var(--ink);font:inherit;background:rgba(16,28,21,.72);border:1px solid var(--line-soft);border-radius:6px;text-align:center}
+html body #view-start .hall-account svg{width:26px;height:26px;color:var(--gold);flex:0 0 auto}
+html body #view-start .hall-account .ha-name{font-weight:900;letter-spacing:.16em;white-space:nowrap}
+html body #view-start .hall-account .ha-sub{font-family:"Noto Sans TC",sans-serif;font-size:.86rem;color:var(--ink-soft);min-width:0;overflow-wrap:anywhere}
+html body #view-start .hall-account:hover,html body #view-start .hall-account:focus-visible{border-color:var(--gold);background:rgba(30,51,40,.9)}
+html body .hist-filters,html body .acct-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 10px}
+html body .acct-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+html body .hist-filters .sys-btn,html body .acct-tabs .sys-btn{margin:0;min-height:44px;padding:8px 4px;width:100%;white-space:nowrap}
+html body .hist-filter.on,html body .acct-tab.on{border-color:var(--gold);color:var(--gold)}
+html body .hist-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+html body .hist-row{display:grid;gap:4px;width:100%;min-height:44px;padding:10px 12px;box-sizing:border-box;text-align:left;cursor:pointer;color:var(--ink);font:inherit;background:rgba(16,28,21,.72);border:1px solid var(--line-soft)}
+html body .hist-row:hover,html body .hist-row:focus-visible{border-color:var(--gold)}
+html body .hist-row .hist-no{font-family:"Noto Sans TC",sans-serif;font-size:.78rem;color:var(--gold);letter-spacing:.12em}
+html body .hist-row .hist-main{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+html body .hist-row .hist-main b{overflow-wrap:anywhere}
+html body .hist-row .hist-sub{font-family:"Noto Sans TC",sans-serif;font-size:.86rem;color:var(--ink-soft);overflow-wrap:anywhere}
+html body .hist-detail .row{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line-soft);line-height:1.7;overflow-wrap:anywhere}
+html body .hist-detail .row .k{color:var(--gold);font-family:"Noto Sans TC",sans-serif;font-size:.86rem}
+html body .hist-back{margin:0 0 6px}
+html body .hist-actions,html body .acct-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+html body .hist-actions .sys-btn,html body .acct-actions .sys-btn{margin:0;width:100%}
+html body .acct-label{display:block;margin:10px 0 4px;font-family:"Noto Sans TC",sans-serif;font-size:.9rem;color:var(--ink-soft)}
+html body .acct-input{display:block;width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);background:rgba(8,16,12,.85);border:1px solid var(--line-soft)}
+html body .acct-input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+html body #home-modal-body .acct-input + .sys-btn,html body #home-modal-body .acct-google{display:block;width:100%;margin-top:10px}
+html body .acct-or{text-align:center;margin:10px 0 2px;font-family:"Noto Sans TC",sans-serif;font-size:.84rem;color:var(--ink-soft)}
+html body .acct-msg{min-height:1.6em;margin:10px 0 0;font-family:"Noto Sans TC",sans-serif;font-size:.9rem;color:var(--teal);overflow-wrap:anywhere}
+html body .acct-msg.bad{color:#e3a27a}
+html body .acct-card .sys-tag{overflow-wrap:anywhere;max-width:100%}
+html body .acct-privacy a{color:var(--teal);display:inline-block;min-height:44px;line-height:44px}
+html body .sync-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+html body .sync-side{border:1px solid var(--line-soft);background:rgba(16,28,21,.72);padding:10px 12px;min-width:0}
+html body .sync-side h3{margin:0 0 6px;font-size:1rem;letter-spacing:.14em;color:var(--gold)}
+html body .sync-side p{margin:4px 0;line-height:1.65;overflow-wrap:anywhere}
+html body .sync-side .k{display:block;font-family:"Noto Sans TC",sans-serif;font-size:.78rem;color:var(--ink-soft)}
+html body .sync-group{border:1px solid var(--line-soft);margin:10px 0;padding:6px 12px 8px;min-width:0}
+html body .sync-group legend{padding:0 6px;color:var(--gold);font-size:.95rem}
+html body .sync-opt{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;line-height:1.5;overflow-wrap:anywhere}
+html body .sync-opt input{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:var(--gold)}
+html body .sync-opt.locked{opacity:.8}
+@media (max-width:640px){
+html body #view-start .hall-icons{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .acct-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .sync-sides{grid-template-columns:minmax(0,1fr)}
+html body .hist-detail .row{grid-template-columns:minmax(0,1fr);gap:2px}
+}

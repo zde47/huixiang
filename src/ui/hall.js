@@ -9,6 +9,8 @@ function refreshHallSystems(){
   var au = $("authority-sub");
   if (au) au.textContent = t ? (authorityPoints(t) ? "可領 " + authorityPoints(t) + " 份" : (Math.floor((t.level || 1) / 2) === 0 ? "Lv.2 解鎖" : "已領完")) : "主神賦予";
   refreshCreateNote(m);
+  if (typeof refreshHistorySub === "function") refreshHistorySub(); /* Phase 2：旅途史冊局數 */
+  if (typeof refreshAccountSub === "function") refreshAccountSub(); /* Phase 2：旅人帳號狀態 */
 }
 
 function queueText(m){
