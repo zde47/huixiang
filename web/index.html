@@ -14012,7 +14012,7 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
       saveCodex(codex);
       try {
         var prev = JSON.parse(StorageAdapter.get(PREV_KEY) || "null");
-        if (prev){ prev.ending = $("end-title").textContent.replace(/^(隱藏)?結局 · /, ""); StorageAdapter.set(PREV_KEY, JSON.stringify(prev)); }
+        if (prev && !S.devDirty){ /* dev 局不改寫上一位正式旅人的結局 */ prev.ending = $("end-title").textContent.replace(/^(隱藏)?結局 · /, ""); StorageAdapter.set(PREV_KEY, JSON.stringify(prev)); }
       } catch (e){}
       if (Teller.on && typeof Teller._post === "function"){
         var ctx = Teller.ctx();
@@ -22641,6 +22641,8 @@ var flowEndings = [
   }
   function sameSlot(){ return StorageAdapter.get(SAVE_KEY) === savedRaw; }
   function persist(state){
+    /* devDirty 局只更新記憶體中的 S：不檢查也不覆寫正式存檔槽 */
+    if (state && state.devDirty === true){ S = state; return true; }
     try {
       if (!sameSlot()){ toast("這趟旅程的存檔已變更，請重新讀取。"); return false; }
       state.rngState = RNG.state();
@@ -23197,6 +23199,14 @@ var flowEndings = [
   function creditResult(state){
     var q = state.questRun;
     var result = q.result;
+    /* devDirty 局：不讀寫 meta（恩賜、委託紀錄、通關次數、結算收據、劇情路線封存都不動），
+     * 只把紀錄交給 onRunEnded 留在開發者記憶體檢視；同一局重算只記一次。 */
+    if (state.devDirty === true){
+      if (q.devReceipt) return q.devReceipt;
+      q.devReceipt = { grace:0, priorClears:0, devDirty:true };
+      try { onRunEnded(buildRunRecord(state)); } catch (err){}
+      return q.devReceipt;
+    }
     var meta = loadMeta();
     meta.questSettlements = meta.questSettlements || {};
     var id = q.pendingSettlement;
@@ -23268,11 +23278,15 @@ var flowEndings = [
     var q = S.questRun;
     var result = q.result;
     var receipt;
+    var dev = S.devDirty === true;
     try {
-      if (!sameSlot()) throw new Error("quest-slot-changed");
+      /* devDirty 局不碰正式存檔槽：略過 sameSlot 與 clearSettled */
+      if (!dev && !sameSlot()) throw new Error("quest-slot-changed");
       receipt = creditResult(S);
-      clearSettled(savedRaw);
-      savedRaw = null;
+      if (!dev){
+        clearSettled(savedRaw);
+        savedRaw = null;
+      }
     } catch (err){
       showView("game");
       renderChoices([{ label:"重新結算委託", primary:true, fn:finish }]);
@@ -23645,8 +23659,9 @@ var flowEndings = [
   // 先確認找貓存檔可以封存，再讓共用開局包裝修改本局或寫檔。
   
   registerHookStage("newRun", "quests/catActions:newRun#3", 47.002, function(next){
-    return function(){
-    if (!QuestActions.beforeNewRun()) return false;
+    return function(seedStr, charInput, opts){
+    /* 開發者一鍵開局不代為補結算正式找貓存檔（不寫 meta、不清正式存檔） */
+    if (!(opts && opts.dev === true) && !QuestActions.beforeNewRun()) return false;
     return next.apply(this, arguments);
   };
   });

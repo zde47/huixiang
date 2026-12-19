@@ -139,8 +139,69 @@ test('找貓結算原始碼：onRunEnded 寫在第一次寫入收據的分支', 
   const src = fs.readFileSync(path.join(ROOT, 'src/quests/catActions.js'), 'utf8');
   const body = src.slice(src.indexOf('function creditResult'), src.indexOf('function clearSettled'));
   const early = body.indexOf('return meta.questSettlements[id];');
-  const hook = body.indexOf('onRunEnded(buildRunRecord(state))');
+  /* 正式紀錄呼叫是最後一處；devDirty 分支的記憶體紀錄在 loadMeta 之前提早返回 */
+  const hook = body.lastIndexOf('onRunEnded(buildRunRecord(state))');
   assert.ok(early > 0 && hook > early, '紀錄呼叫必須在已結算的提早返回之後');
+  const devBranch = body.indexOf('if (state.devDirty === true)');
+  assert.ok(devBranch > 0 && devBranch < body.indexOf('loadMeta()'), 'devDirty 分支必須在讀寫 meta 之前');
+});
+
+test('找貓 devDirty 結算隔離：結算不改 meta、不碰正式存檔、不寫史冊；仍顯示結算畫面並進 dev 記憶體檢視', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/quests/catActions.js'), 'utf8')
+    .split('\n').filter((l) => !/^\s*(import|export)\s/.test(l)).join('\n');
+  const store = makeStorageAdapter('local');
+  const meta = { v: 1, travelers: [{ id: 't1', name: '測', clears: {} }], activeId: 't1', quests: {}, grace: 3, graceEarned: 5,
+    safebox: { cap: 4, items: [] }, queue: [{ name: '藥水', from: 'safebox' }] };
+  const formalSave = JSON.stringify({ version: 4, mode: 'main', seed: 'REAL', charName: '正式', phase: 'event' });
+  store.set('huixiang_meta_v1', JSON.stringify(meta));
+  store.set('huixiang_save_v2', formalSave);
+  store.remove(RUNS_KEY);
+  const before = { meta: store.get('huixiang_meta_v1'), save: store.get('huixiang_save_v2') };
+  const ended = [];
+  const views = [];
+  /* 最小 DOM 替身：只讓結算畫面能畫出來 */
+  const el = () => ({ textContent: '', innerHTML: '', dataset: {}, open: false, onclick: null,
+    insertAdjacentHTML() {}, setAttribute() {}, addEventListener() {}, close() {},
+    querySelector: () => el(), querySelectorAll: () => [] });
+  const nodes = {};
+  const ctx = vm.createContext({
+    console, JSON, Math, Date, Object, Array, Map, Set, Promise, crypto: globalThis.crypto,
+    S: null, SAVE_KEY: 'huixiang_save_v2', META_KEY: 'huixiang_meta_v1', StorageAdapter: store,
+    CAT_QUEST_CORE: { id: 'cat', version: 1, scenes: {}, actions: {},
+      initial: () => ({ timeUsed: 4 }),
+      /* 刻意給「完成、A 級、有恩賜、有成就」：若隔離失效，meta 一定會被改 */
+      result: () => ({ completed: true, grade: 'A', total: 900, graceBase: 27, achievement: 'family',
+        reason: 'abandoned', ending: '平安交還', text: 'ok' }) },
+    loadMeta: () => JSON.parse(store.get('huixiang_meta_v1')),
+    writeTravelerToMeta: () => true, toast: () => {}, registerHookStage: () => {},
+    buildRunRecord: (st) => ({ clientRunId: st.runId, devDirty: !!st.devDirty }),
+    /* 與 state/store.js 的 onRunEnded 同語意：dev 紀錄只進記憶體，正式紀錄寫史冊 */
+    onRunEnded: (r) => { ended.push(r); if (r.devDirty === true) RunHistory.pushDev(r); else RunHistory.add(r); return r; },
+    RNG: { state: () => 0 }, closeDrawer: () => {},
+    $: (id) => (nodes[id] ||= el()), document: { createElement: el, body: { appendChild() {} }, activeElement: { dataset: {} } },
+    artImg: () => '', ART: { ev: {} }, regionParticles: () => '', playerArt: () => '', esc: (x) => String(x),
+    questById: () => ({ title: '找貓' }), endSummaryWrap: (h) => h, renderEndSafebox: () => {}, updateEndButtons: () => {},
+    buildRecapScenes: () => [], showView: (v) => views.push(v), renderChoices: () => {}, refreshHallSystems: () => {},
+    window: { scrollTo() {} },
+  });
+  vm.runInContext(src + '\n;globalThis.__QA = QuestActions; globalThis.__setS = function(v){ S = v; }; globalThis.__getS = function(){ return S; };', ctx);
+  const state = { version: 4, mode: 'tavern', quest: 'cat', runId: 'cat-dev-1', travelerId: 't1', devDirty: true,
+    turnsUsed: 3, hp: 90, gold: 10, sup: 1, charName: '測', identity: 'student', story: [], log: [],
+    questRun: { definitionId: 'cat', schemaVersion: 1, runId: 'q-dev', revision: 2, timeUsed: 4,
+      pendingAction: null, lastActionId: null, result: null, pendingSettlement: null } };
+  ctx.__setS(state);
+  ctx.__QA.abandon(); /* 公開入口：terminate → persist → finish → creditResult */
+  const S = ctx.__getS();
+  assert.equal(S.questRun.devReceipt.devDirty, true);
+  assert.equal(S.questRun.devReceipt.grace, 0);
+  assert.deepEqual(views, ['end'], '找貓結算畫面照常顯示');
+  assert.equal(ended.length, 1, 'onRunEnded 仍被呼叫一次（dev 記憶體檢視）');
+  assert.equal(ended[0].devDirty, true);
+  assert.equal(RunHistory.devRuns()[0].clientRunId, 'cat-dev-1');
+  assert.equal(store.get('huixiang_meta_v1'), before.meta, 'huixiang_meta_v1 完全不變');
+  assert.equal(store.get('huixiang_save_v2'), before.save, 'huixiang_save_v2 完全不變');
+  assert.equal(store.get(RUNS_KEY), null, 'huixiang_runs_v1 不寫入');
+  store.remove('huixiang_meta_v1'); store.remove('huixiang_save_v2');
 });
 
 /* ---------- 合併邏輯 ---------- */
