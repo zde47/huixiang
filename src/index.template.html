@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>回響大陸</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+    {{WEB_META}}<style>
+{{CSS}}
+</style>
+  </head>
+  <body>
+    <!-- ================= HOME：桌上的書 ================= -->
+    <section id="view-home">
+      <div class="desk-scene" id="desk-scene" role="button" tabindex="0" aria-label="回響大陸：點擊任意處開始">
+        <div class="desk-zoom" id="desk-zoom">
+          <img class="desk-bg" id="desk-bg" alt="" decoding="sync" onerror="imgFailed(this)" />
+          <div class="desk-shade"></div>
+          <div class="candle-glow left" aria-hidden="true"></div>
+          <div class="candle-glow right" aria-hidden="true"></div>
+        </div>
+        <div class="book3d-wrap">
+          <div class="book3d" id="home-book">
+            <div class="book-shadow" aria-hidden="true"></div>
+            <div class="book-pages-under" aria-hidden="true"></div>
+            <div class="book-cover">
+              <div class="book-cover-front">
+                <img id="book-cover-img" alt="" decoding="sync" onerror="imgFailed(this)" />
+                <div class="book-cover-shade"></div>
+                <div class="book-title">
+                  <h1>回響大陸</h1>
+                </div>
+              </div>
+              <div class="book-cover-back" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+        <p class="home-blink" id="home-blink">點擊任意處開始</p>
+        <button class="home-new" id="btn-new-journey" type="button" hidden>新的旅程</button>
+        <div class="page-rush" aria-hidden="true"></div>
+        <div class="dive-vignette" aria-hidden="true"></div>
+        <div class="page-flash" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- ================= START（主神大廳 / 創角） ================= -->
+    <section id="view-start" hidden>
+      <div class="book-frame">
+        <div class="cover" id="start-stage">
+          <button class="btn-to-title" id="btn-to-title" type="button">← 合上書 · 回主頁</button>
+          <div class="cover-shade"></div>
+          <div class="cover-title">
+            <div class="cover-shards" aria-hidden="true">◆◆◆</div>
+            <h1>主神大廳</h1>
+            <p class="cover-sub">門後無路，路成於足下</p>
+          </div>
+        </div>
+        <div id="prev-note" class="prev-note" hidden></div>
+        <div class="hall-home" id="hall-home">
+          <div class="god-voice"><span class="gv-k">主 神 之 聲</span>「碎片者三，叩門者三。霧能記言，雖竊語亦不遺。落筆之前，先自問——汝將以何名，為此土所記？」</div>
+          <button type="button" class="trial-gate" id="btn-trial-gate" aria-label="試煉之門：開始冒險">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 44V22C10 12 16 5 24 5s14 7 14 17v22"/><path d="M17 44V23c0-6 3-10 7-10s7 4 7 10v21"/><path d="M6 44h36"/><circle cx="28.5" cy="29" r="1.8" fill="currentColor" stroke="none"/><path d="M24 5v8M14 12l4 5M34 12l-4 5"/></svg>
+            <span class="tg-name">試煉之門</span>
+            <span class="tg-sub">回響大陸 · 入霧而行</span>
+            <span class="tg-plain">開始冒險</span>
+          </button>
+          <div class="hall-rule" aria-hidden="true">◆</div>
+          <div class="hall-icons">
+            <button type="button" class="hall-icon" id="btn-codex-lobby" aria-label="殘響圖鑑：收集圖鑑">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 12c-4-3-9-4-14-3v28c5-1 10 0 14 3 4-3 9-4 14-3V9c-5-1-10 0-14 3z"/><path d="M24 12v28"/><path d="M15 17c2.5-.4 4.5 0 6 1M15 23c2.5-.4 4.5 0 6 1M27 18c1.5-1 3.5-1.4 6-1M27 24c1.5-1 3.5-1.4 6-1"/></svg><span class="hi-name">殘響圖鑑</span><span class="hi-sub" id="codex-progress">霧之所記</span><span class="hi-plain">收集圖鑑</span>
+            </button>
+            <button type="button" class="hall-icon" id="btn-help-lobby" aria-label="書中規矩：玩法說明">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 8h22v30a5 5 0 0 1-5 5H14z"/><path d="M14 8a5 5 0 0 0-5 5v25a5 5 0 0 0 5 5"/><path d="M20 17h10M20 23h10M20 29h7"/></svg><span class="hi-name">書中規矩</span><span class="hi-sub">行路之法</span><span class="hi-plain">玩法說明</span>
+            </button>
+            <button type="button" class="hall-icon" id="btn-quests" aria-label="他界之門：酒館委託短篇試煉">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 42V24c0-6 3-10 8-10s8 4 8 10v18"/><path d="M26 42V24c0-6 3-10 8-10s8 4 8 10v18"/><path d="M3 42h42"/><path d="M14 20v.01M34 20v.01" stroke-width="3"/></svg><span class="hi-name">他界之門</span><span class="hi-sub">酒館委託 · 短篇</span><span class="hi-plain">其他試煉 · 四選一委託</span>
+            </button>
+            <button type="button" class="hall-icon" id="btn-safebox" aria-label="封存之匣：跨局保存道具">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 20c0-6 7-10 16-10s16 4 16 10v4H8z"/><path d="M8 24h32v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><path d="M8 24h32"/><rect x="21" y="22" width="6" height="8"/><circle cx="24" cy="26" r="1.4" fill="currentColor" stroke="none"/></svg><span class="hi-name">封存之匣</span><span class="hi-sub" id="safebox-sub">跨局保存</span><span class="hi-plain">保存道具 · 開局取出</span>
+            </button>
+            <button type="button" class="hall-icon" id="btn-travelers" aria-label="眾魂之座：多名旅人檔案">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="24" cy="13" r="5"/><path d="M14 42v-8a10 10 0 0 1 20 0v8"/><path d="M8 42v-5a7 7 0 0 1 6-7M40 42v-5a7 7 0 0 0-6-7"/><path d="M4 42h40"/></svg><span class="hi-name">眾魂之座</span><span class="hi-sub" id="travelers-sub">多名旅人</span><span class="hi-plain">切換旅人檔案</span>
+            </button>
+            <button type="button" class="hall-icon" id="btn-authority" aria-label="權柄之座：領取主神賦予的技能">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 5l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/><path d="M10 42c2-8 8-12 14-12s12 4 14 12"/><path d="M6 42h36"/></svg><span class="hi-name">權柄之座</span><span class="hi-sub" id="authority-sub">主神賦予</span><span class="hi-plain">領取技能 · 自創技能</span>
+            </button>
+            <button type="button" class="hall-icon" id="btn-grace" aria-label="恩賜天平：以判語換取恩賜">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 6v30M14 42h20M24 36v6"/><path d="M8 12h32"/><path d="M8 12l-5 11h10zM40 12l-5 11h10z"/><path d="M3 23a5 3 0 0 0 10 0M35 23a5 3 0 0 0 10 0"/><circle cx="24" cy="9" r="2.4"/></svg><span class="hi-name">恩賜天平</span><span class="hi-sub" id="grace-sub">判語換恩賜</span><span class="hi-plain">以判語換取開局道具</span>
+            </button>
+          </div>
+        </div>
+        <div class="hall-create" id="hall-create" hidden>
+          <button type="button" class="btn-hall-back" id="btn-hall-back">← 回到大廳門前</button>
+          <div class="hc-head"><span class="hc-k">試 煉 之 門</span><div class="hc-t">門前落筆，留汝之名</div></div>
+          <div class="create-note" id="create-note" hidden></div>
+        <div class="char-form">
+          <label for="char-name">旅人的名字（主神會這樣稱呼你）</label>
+          <input id="char-name" type="text" maxlength="12" autocomplete="off" placeholder="例如：阿澈" />
+          <label for="char-bg">一句來歷（書會把你擅長與畏懼的，都寫進命運）</label>
+          <input id="char-bg" type="text" maxlength="60" autocomplete="off" placeholder="例如：退伍的爆破兵，怕水" />
+          <p class="hint">爆破、醫術、交涉、潛行……寫什麼就擅長什麼；怕的東西也會跟著你。寫「無敵」之類的誇口，書會把它改寫掉。</p>
+          <label id="avatar-label">選一張牌面（你的形象）</label>
+          <div class="avatar-row" id="avatar-picker"></div>
+          <label>命運給你的形狀（自由分配 · 天平只給這麼多）</label>
+          <div class="alloc" id="alloc-ui"></div>
+          <p class="hint">總點數固定，單項 7–15。背景解析出的特質與弱點會另外影響判定，不改你點的屬性。</p>
+        </div>
+        <div class="seed-row">
+          <label for="seed-input">命運刻印</label>
+          <input id="seed-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="留空＝由霧決定，或刻下代號重現同一趟路" />
+        </div>
+        <p class="hint">同一枚刻印＝同一片霧、同樣的路與異象；同行的人可走同一趟，比較抉擇。</p>
+        <button class="btn big" id="btn-summon">接受召喚 · 踏入霧中</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SUMMON REVEAL ================= -->
+    <section id="view-summon" hidden>
+      <div class="book-frame">
+        <h1 style="font-size:1.5rem">主神裁定 · 召喚結果</h1>
+        <p class="sub">主神讀完了你的名字。祂寫下的你，與霧中升起的異象，都在這裡</p>
+        <div class="summon-stage" id="summon-stage" aria-hidden="true"></div>
+        <div class="cards" id="summon-cards"></div>
+        <button class="btn big" id="btn-enter" disabled>踏入霧中 · 回響大陸</button>
+      </div>
+    </section>
+
+    <!-- ================= GAME ================= -->
+    <section id="view-game" hidden>
+      <div class="statusbar" id="statusbar"></div>
+      <div class="game-wrap">
+        <div class="stage" id="stage">
+          <div id="stage-scene"></div>
+          <div id="fx-layer"></div>
+          <div id="dice-layer" hidden>
+            <div class="d20" id="d20-face">?</div>
+            <div class="dice-cap" id="dice-cap">骰子在霧裡滾動……</div>
+          </div>
+        </div>
+        <div class="dialogue" id="dialogue" aria-live="polite"></div>
+        <div id="action-area">
+          <div class="choices" id="choices"></div>
+          <div class="inputrow big">
+            <input id="free-input" type="text" maxlength="240" autocomplete="off" enterkeyhint="send" aria-label="自由輸入：你想怎麼做？" placeholder="你想怎麼做？直接寫下來…" />
+            <button class="btn" id="free-send" type="button">行動</button>
+          </div>
+        </div>
+      </div>
+      <div id="drawer-backdrop" hidden></div>
+      <aside id="drawer" aria-label="旅人手冊與冒險日誌">
+        <div class="drawer-head">
+          <h2>旅人手冊</h2>
+          <div class="head-acts">
+            <button type="button" class="head-txt" id="btn-to-hall">回大廳</button>
+            <button type="button" class="head-txt warn" id="btn-abandon">放棄本輪</button>
+            <button type="button" id="drawer-close" aria-label="關閉手冊">✕</button>
+          </div>
+        </div>
+        <div class="drawer-tabs" role="tablist" aria-label="手冊分頁">
+          <button type="button" data-tab="pack" role="tab">狀態與背包</button>
+          <button type="button" data-tab="traveler" role="tab">旅人</button>
+          <button type="button" data-tab="codex" role="tab">圖鑑</button>
+          <button type="button" data-tab="log" role="tab">日誌</button>
+        </div>
+        <div class="manual" id="manual">
+          <div class="tab-page" id="tab-pack"><div class="panel" id="panel-pack"></div></div>
+          <div class="tab-page" id="tab-traveler" hidden>
+            <div class="sub-tabs" role="tablist" aria-label="旅人分頁">
+              <button type="button" data-sub="traveler" class="on" role="tab" aria-selected="true">旅人</button>
+              <button type="button" data-sub="npc" role="tab">霧中之人</button>
+              <button type="button" data-sub="echoes" role="tab">回響</button>
+              <button type="button" data-sub="route" role="tab">路線</button>
+            </div>
+            <div class="panel sub-page" id="panel-traveler"></div>
+            <div class="panel sub-page" id="panel-npc" hidden></div>
+            <div class="panel sub-page" id="panel-echoes" hidden></div>
+            <div class="panel sub-page" id="panel-route" hidden></div>
+          </div>
+          <div class="tab-page" id="tab-codex" hidden><div class="panel" id="panel-codex"></div></div>
+          <div class="tab-page" id="tab-log" hidden>
+          <div class="panel" id="panel-log">
+            <h3>冒險日誌</h3>
+            <div class="story" id="story"></div>
+          </div>
+          </div>
+          <div class="panel">
+            <button class="btn ghost" id="dev-btn" type="button" aria-pressed="false" hidden>開發者視圖</button>
+            <div id="dev-panel" hidden>
+              <div class="inner">
+                <h3>開發者視圖 — Agent 決策軌跡</h3>
+                <p class="sans" style="font-size:.85rem;margin:4px 0;">World State</p>
+                <div id="dev-controls"></div>
+        <pre id="dev-state"></pre>
+                <p class="sans" style="font-size:.85rem;margin:10px 0 4px;">決策軌跡（意圖解析〔規則引擎〕→ 程式裁定 → 敘事與狀態變化）</p>
+                <div class="loglist" id="dev-log"></div>
+                <div style="height:10px"></div>
+                <button class="btn" id="btn-copy">複製本輪冒險紀錄</button>
+                <span class="copy-status" id="copy-status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ================= END ================= -->
+    <section id="view-end" hidden>
+      <div class="book-frame">
+        <h1 id="end-title" style="font-size:1.6rem"></h1>
+        <div class="end-stage" id="end-stage" aria-hidden="true"></div>
+        <div class="end-story" id="end-story"></div>
+        <div id="end-score"></div>
+        <div class="summary" id="end-summary"></div>
+        <div id="end-safebox"></div>
+        <button class="btn big" id="btn-recap">▶ 故事回顧 · 翻開這一輪的書</button>
+        <button class="btn big ghost" id="btn-novel" type="button">✒ 請說書人把這一輪寫成小說</button>
+        <div class="end-actions">
+          <button class="btn big ghost" id="btn-home">回主神大廳</button>
+          <button class="btn big ghost" id="btn-newchar">換一位旅人重新召喚</button>
+          <button class="btn big ghost" id="btn-again">同一位旅人，再走一趟霧中之路</button>
+          <button class="btn big ghost" id="btn-sameseed">以同一枚命運刻印再走一次</button>
+          <button class="btn big ghost" id="btn-copy2">複製本輪冒險紀錄</button>
+          <button class="btn big ghost" id="btn-shelf-home">合上書 · 放進書櫃（回封面）</button>
+        </div>
+        <div class="copy-status" id="copy-status2"></div>
+      </div>
+    </section>
+
+    <!-- ================= STORY RECAP ================= -->
+    <section id="view-recap" hidden>
+      <div class="book-frame">
+        <h1 style="font-size:1.6rem">故事回顧</h1>
+        <p class="sub" id="recap-sub">這一輪，書是這樣寫的</p>
+        <div class="open-book" id="recap-book">
+          <div class="book-page page-left">
+            <div class="page-chapter" id="recap-chapter-l"></div>
+            <div class="recap-stage" id="recap-stage" aria-hidden="true"></div>
+            <div class="page-folio" id="recap-folio-l"></div>
+          </div>
+          <div class="book-page page-right">
+            <div class="page-chapter" id="recap-chapter-r"></div>
+            <div class="recap-caption" id="recap-caption" aria-live="polite"></div>
+            <div class="page-folio" id="recap-folio-r"></div>
+          </div>
+          <div class="book-spine" aria-hidden="true"></div>
+          <div class="book-leaf" aria-hidden="true"></div>
+        </div>
+        <div class="recap-progress"><i id="recap-bar" style="width:0%"></i></div>
+        <div class="recap-count" id="recap-count"></div>
+        <div class="recap-controls">
+          <button class="btn ghost" id="recap-prev" type="button">◀ 上一頁</button>
+          <button class="btn" id="recap-play" type="button">自動閱讀</button>
+          <button class="btn ghost" id="recap-next" type="button">下一頁 ▶</button>
+          <button class="btn ghost" id="recap-skip" type="button">跳到結局</button>
+          <button class="btn ghost" id="recap-close" type="button">合上書 · 回結局頁</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 主頁彈窗 / 書頁過場 ================= -->
+    <div class="home-modal" id="home-modal" hidden>
+      <div class="home-modal-backdrop" id="home-modal-backdrop"></div>
+      <div class="home-modal-card" role="dialog" aria-modal="true" aria-labelledby="home-modal-title">
+        <div class="home-modal-head">
+          <h2 id="home-modal-title"></h2>
+          <button class="home-modal-close" id="home-modal-close" type="button" aria-label="關閉">✕</button>
+        </div>
+        <div id="home-modal-body"></div>
+      </div>
+    </div>
+    <div class="page-transition" id="page-transition" hidden aria-hidden="true">
+      <div class="pt-panel pt-left"></div>
+      <div class="pt-panel pt-right"></div>
+    </div>
+
+    <div class="shelf-transition" id="shelf-transition" hidden aria-hidden="true">
+      <div class="shelf-case" id="shelf-case">
+        <div class="shelf-row" data-shelf-row="0"></div>
+        <div class="shelf-row" data-shelf-row="1"></div>
+        <div class="shelf-row" data-shelf-row="2"></div>
+        <div class="shelf-book" id="shelf-book">
+          <div class="sb-face sb-front">
+            <img id="shelf-book-img" alt="" decoding="sync" onerror="imgFailed(this)" />
+            <div class="sb-title">回響大陸</div>
+          </div>
+          <div class="sb-face sb-back"></div>
+          <div class="sb-face sb-pages"></div>
+          <div class="sb-face sb-spine"><span class="sb-spine-band"></span><span class="sb-spine-title">回響大陸</span><span class="sb-spine-band"></span></div>
+        </div>
+      </div>
+      <p class="shelf-caption">把書放進書櫃</p>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+{{JS}}
+</script>
+  </body>
+</html>

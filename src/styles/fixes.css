@@ -1,0 +1,81 @@
+/* 第一階段修正層：觸控目標、立繪裁切、捲動與斷行等介面修正，排在所有樣式之後。
+ * 本層只寫成因級保證，不再逐處疊權重，靠順序與 selector 權重勝出。 */
+
+/* 觸控目標 >= 44px（390/375/360 含創角 +/-） */
+html body button, html body [role="button"]:not(.desk-scene), html body select, html body summary {
+  min-height: 44px;
+}
+html body #view-game #statusbar button { min-height: 44px; min-width: 44px; padding: 6px 12px; }
+html body .alloc-cell .pm button { width: 44px; height: 44px; min-height: 44px; }
+html body .alloc-head button, html body .drawer-tabs button, html body .head-txt,
+html body .sys-btn, html body .hall-icon, html body .btn-to-title, html body .btn-hall-back {
+  min-height: 44px;
+}
+html body #view-game .inputrow.big input, html body #view-game .inputrow input,
+html body #view-game .inputrow.big button, html body #view-game .inputrow button {
+  min-height: 48px;
+}
+@media (max-width: 640px) {
+  html body #view-game .inputrow {
+    position: sticky; bottom: 0; z-index: 30;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px);
+    background: var(--paper);
+  }
+}
+
+/* 守護者立繪不裁切：隨舞台高度等比縮放、左右底線對齊、名牌貼牌框 */
+html body #view-game .stage .actor { bottom: 3%; }
+html body #view-game .stage .actor.foe.big {
+  width: min(37%, 336px, 35dvh);
+  max-height: 92%;
+}
+html body #view-game .stage .actor.foe { width: min(26%, 228px, 30dvh); }
+html body #view-game .stage .actor .fig img { max-height: 100%; object-fit: contain; }
+html body #view-game .stage .actor .nameplate,
+html body #view-game .stage .actor .actor-label { margin-top: 2px; }
+
+/* 舞台背景 cover 裁邊條；後段幕不過暗 */
+html body #view-game .stage .scene-img,
+html body #view-game .stage img.scene-bg {
+  object-fit: cover; object-position: center;
+  width: 100%; height: 100%;
+}
+html body #view-game .stage .stage-shade,
+html body #view-game .stage .scene-shade { opacity: .55; }
+
+/* 大廳返回列不壓插畫：獨立列在橫幅上方 */
+@media (max-width: 640px) {
+  html body #view-start .btn-to-title {
+    position: static; display: block; margin: 0 0 8px;
+  }
+}
+
+/* 彈窗單層捲動；toast 高於彈窗 */
+html body .home-modal-card { overflow: hidden; display: flex; flex-direction: column; }
+html body #home-modal-body { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+html body .toast { z-index: 200; }
+
+/* 防孤字斷行：〈…〉、加值 +N、狀態／背包 */
+html body .nw, html body .partytag, html body .drawer-tabs button { white-space: nowrap; }
+
+html body .pack-detail button, html body .drawer-head button {
+  min-height: 44px; min-width: 44px;
+}
+@media (max-height: 720px) {
+  html body #view-game .stage .actor.foe.big { width: min(37%, 336px, 26dvh); }
+  html body #view-game .stage .actor.player { width: min(23%, 198px, 24dvh); }
+}
+
+/* 減少動態：通用覆寫必須壓過各元件 animation/transition 與 inline animation-delay，
+ * 是全站少數保留重要宣告的規則之一（其餘保留見各檔註解）。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* 360px 抽屜頁籤：「狀態與背包」5 字不溢出重疊，維持 44px 觸控高 */
+@media (max-width: 420px) {
+  html body .drawer-tabs { grid-template-columns: 1.35fr 1fr 1fr 1fr; }
+  html body .drawer-tabs button {
+    font-size: 0.78rem; letter-spacing: 0; padding: 8px 2px; min-height: 44px;
+  }
+}

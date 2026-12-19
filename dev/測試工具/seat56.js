@@ -26,7 +26,7 @@ const chat = content => ({ status: 200, j: { choices: [{ message: { content } }]
 const intentOk = JSON.stringify({ kind: 'action', intent: 'search', attr: '感', echo: null, items: [], background: 'none', stance: 'neutral', risky: false, clarify: [], summary: '觀察' });
 (async () => {
   await sleep(900);
-  check('版號 v56', ev('window.GAME_VERSION') === 'v56', ev('window.GAME_VERSION'));
+  check('版號 v63', ev('window.GAME_VERSION') === 'v63', ev('window.GAME_VERSION'));
   // 開席：離席按鈕存在
   ev('window.openTellerSeat(); 1'); await sleep(400);
   check('離席按鈕存在', ev('!!document.getElementById("by-leave")'));

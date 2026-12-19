@@ -23,10 +23,10 @@ async function run(width) {
   const w = dom.window, ev = js => w.eval(js);
   await sleep(900);
   const label = width > 640 ? 'desktop' : 'mobile';
-  check(label + ' 版號 v59', ev('window.GAME_VERSION') === 'v59');
-  check(label + ' ui56+ui58 style 注入', ev('!!document.getElementById("ui56-style") && !!document.getElementById("ui58-style")'));
-  const css = ev('document.getElementById("ui58-style").textContent');
-  const css57 = ev('document.getElementById("ui57-style").textContent');
+  check(label + ' 版號 v63', ev('window.GAME_VERSION') === 'v63');
+  check(label + ' 無動態 style 注入', ev('!document.getElementById("ui56-style") && !document.getElementById("ui58-style")'));
+  const css = ev('Array.prototype.map.call(document.querySelectorAll("style"),function(e){return e.textContent;}).join("")');
+  const css57 = css;
   check(label + ' 左卡跨兩列右卡堆疊', /nth-child\(1\)\{grid-column:1!important;grid-row:1\/3/.test(css57) && /nth-child\(3\)\{grid-column:2!important;grid-row:2/.test(css57));
   check(label + ' 全卡等高拉伸', /align-items:stretch/.test(css) && css.includes('.lvl-card,.suggest-card,.shop-btn'));
   check(label + ' 按鈕輸入共用規格', css.includes('--ui-btn-h:48px') && css.includes('#view-game .inputrow input'));
