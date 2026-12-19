@@ -141,3 +141,12 @@ dev 冒煙（jsdom，`?dev=1`）：開局後 `renderDev()` 顯示流程跳轉／
 - Hook 清查：`registerHookStage` 呼叫共 188 處（另 1 處為 `src/core/hooks.js` 定義本身），分布 story/core 38、story/bridge 26、story/ledger 19、story/supplement 18、story/voice 17、assets/artExtra 15、story/understand 12、story/flow 11、story/conditions 10、quests/catActions 6、ui/stage 3、story/heal 3、state/traveler 3、ui/layout 2、ui/drawer 2、ui/hall 1、teller/novel 1、dev/devPanel 1。`src/engine/` 與 `src/data/` 內 `registerHookStage` 0 處，`document.`/`window.`/`localStorage`/`sessionStorage`/`$(` 引用 0 處。
 - Git/暫存清查：本地工作副本無 `.git`（zip 解壓副本），無法以 git status 查追蹤狀態；`.gitignore` 已涵蓋 `.env*`（保留 `.env.example`）、`node_modules/`、`*.zip`，`dev/測試工具/.gitignore` 涵蓋 `out/`。本地無 `.env` 檔；`dev/測試工具/node_modules/`（約 15MB）與 `dev/測試工具/out/`（約 912KB 測試輸出）存在於本地但屬忽略範圍，交付選檔明確排除。
 - 交付前重跑：`npm run build` 成功（index 5,186,959 chars／web 5,213,827 chars）；`npm test` 13/13；boundary59 31/31；ui59 32/32；llm55 15/15；seat56 17/17；css-snapshot 零差異（1100/390/375/360）；full59 結果見交付回報。
+
+## 八、Phase 1 收尾修補（2026-12-19，依驗收報告第五節）
+
+- 問題 1 `S.shards > 3` RangeError：`status.js` 顯示夾 0..3；`adjustStat("shards")` 上限 3；三處獲得碎片（resolver 守護者勝利、mutations 血契與交易）改 `Math.min(3, …)`。
+- 問題 2 devDirty 結算隔離：`clearFactor` dev 局只算倍率不寫 meta 通關次數；`syncTravelerFromRun` dev 局直接返回；`endTavernCore` dev 局不寫 m.quests、不刪 SAVE_KEY；`endRunCore` dev 局不寫 PREV_KEY、不刪 SAVE_KEY。
+- 問題 3 360px 抽屜頁籤：fixes.css 新增 `@media (max-width:420px)`，頁籤欄寬 1.35fr/1fr/1fr/1fr、字級 0.78rem、letter-spacing 0、padding 8px 2px、min-height 44px 維持。css-snapshot 差異僅 mobile 390/375/360 抽屜頁籤鈕 font-size/letter-spacing/padding 共 15 處（預期內），baseline 已更新後零差異。
+- 問題 4 server 白名單：`QuestIntentProtocol.normalize` 根物件／step／suggestedCheck 欄位白名單檢查，多帶 reward 等未知欄位回 null；cat-intent-proxy-check 通過。
+- MANIFEST：core/installHooks.js 移至 dev/devPanel.js 之後（最後一位）。
+- 新增單元測試：S.shards 上限、devDirty clearFactor 不寫正式通關次數（npm test 13→15）。

@@ -96,7 +96,7 @@ function activeTraveler(m){
 }
 
 function syncTravelerFromRun(){
-  if (!S || !S.travelerId) return;
+  if (!S || !S.travelerId || S.devDirty) return; /* dev 局不把修改寫回正式旅人 */
   var m = loadMeta();
   if (writeTravelerToMeta(m)) saveMeta(m);
 }
@@ -391,4 +391,4 @@ function onRunEnded(record){
   lastRunRecord = record || null;
   return lastRunRecord;
 }
-export { buildRunRecord, onRunEnded };
+export { buildRunRecord, onRunEnded, syncTravelerFromRun };

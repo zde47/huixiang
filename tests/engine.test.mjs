@@ -8,6 +8,7 @@ import { gateKeeperIds, leftIds, compNames } from '../src/engine/facts.js';
 import { authApplyTrades } from '../src/engine/authority.js';
 import { StorageAdapter, makeStorageAdapter } from '../src/state/storage.js';
 import { buildRunRecord, onRunEnded } from '../src/state/store.js';
+import { adjustStat, clearFactor } from '../src/state/mutations.js';
 import { COMPANIONS } from '../src/data/npcs.js';
 
 test('骰子基礎：attrMod 與可重現隨機', () => {
@@ -117,4 +118,28 @@ test('buildRunRecord／onRunEnded 插座', () => {
   assert.deepEqual(rec.party, ['bard']);
   assert.equal(rec.echoes[0].extra, undefined);
   assert.equal(onRunEnded(rec), rec);
+});
+
+test('S.shards 上限 3：adjustStat 不超過 3、不低於 0', () => {
+  globalThis.S = { shards: 3, gold: 0, sup: 0, bond: 0 };
+  assert.equal(adjustStat('shards', 1), 3);
+  assert.equal(adjustStat('shards', 10), 3);
+  assert.equal(adjustStat('shards', -5), 0);
+  assert.equal(adjustStat('gold', 5), 5);
+});
+
+test('devDirty 結算隔離：clearFactor 不寫正式通關次數', () => {
+  let saved = null;
+  const meta = { travelers: [{ id: 't1', clears: { main: 1 } }] };
+  globalThis.loadMeta = () => meta;
+  globalThis.saveMeta = (m) => { saved = m; };
+  globalThis.S = { travelerId: 't1', devDirty: true };
+  const info = clearFactor('main', true);
+  assert.equal(info.mult, 0.3); /* 倍率照算 */
+  assert.equal(saved, null); /* 不寫 meta */
+  assert.equal(meta.travelers[0].clears.main, 1); /* 通關次數不膨脹 */
+  globalThis.S = { travelerId: 't1', devDirty: false };
+  clearFactor('main', true);
+  assert.equal(meta.travelers[0].clears.main, 2); /* 正式局照常寫入 */
+  assert.ok(saved);
 });

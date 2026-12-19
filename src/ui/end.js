@@ -63,16 +63,18 @@ function endTavernCore(completed, why){
   var gracePts = completed ? Math.max(1, Math.round((8 + score.wins * 3 + (score.grade === "S" ? 6 : score.grade === "A" ? 4 : 0)) * clr.mult)) : Math.max(1, Math.round(4 * clr.mult));
   awardGrace(gracePts);
   syncTravelerFromRun();
-  var m = loadMeta();
-  var rec = m.quests[q.id] || { done:0, best:"" };
-  if (completed){
-    rec.done = (rec.done || 0) + 1;
-    var rank = { S:4, A:3, B:2, C:1 };
-    if (!rec.best || rank[score.grade] > rank[rec.best]) rec.best = score.grade;
+  if (!S.devDirty){ /* dev 局不寫正式委託紀錄、不刪正式存檔 */
+    var m = loadMeta();
+    var rec = m.quests[q.id] || { done:0, best:"" };
+    if (completed){
+      rec.done = (rec.done || 0) + 1;
+      var rank = { S:4, A:3, B:2, C:1 };
+      if (!rec.best || rank[score.grade] > rank[rec.best]) rec.best = score.grade;
+    }
+    m.quests[q.id] = rec;
+    saveMeta(m);
+    try { StorageAdapter.remove(SAVE_KEY); } catch(e){}
   }
-  m.quests[q.id] = rec;
-  saveMeta(m);
-  try { StorageAdapter.remove(SAVE_KEY); } catch(e){}
   onRunEnded(buildRunRecord(S));
   S.log.push({ turn:S.turnsUsed, type:"ending", ending:S.ending, quest:q.id,
     wins:score.wins, grade:score.grade, grace:gracePts });
@@ -145,8 +147,10 @@ if (score.total > (codex.bestScore || 0)){ codex.bestScore = score.total; codex.
 saveCodex(codex);
 var E = ENDINGS[type];
 var prev = { identity:S.charName, ending:E.title.replace("結局 · ","").replace("隱藏結局 · ",""), seed:S.seed, turns:S.turnsUsed};
-try { StorageAdapter.set(PREV_KEY, JSON.stringify(prev));} catch(e){}
-try { StorageAdapter.remove(SAVE_KEY);} catch(e){}
+if (!S.devDirty){ /* dev 局不覆寫上一局紀錄、不刪正式存檔 */
+  try { StorageAdapter.set(PREV_KEY, JSON.stringify(prev));} catch(e){}
+  try { StorageAdapter.remove(SAVE_KEY);} catch(e){}
+}
 onRunEnded(buildRunRecord(S));
 S.log.push({ turn:S.turnsUsed, type:"ending", ending:type, bond:S.bond, shards:S.shards, echoes:S.echoes, level:S.level});
 var endBg, endActors;

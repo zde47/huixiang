@@ -564,7 +564,7 @@ function afterResolution(special, outcome){
   var ok = outcome === "success" || outcome === "crit";
   if (special === "guardian" && ok){
     codexUnlock("guardians", regionNow().id);
-    S.shards++;
+    S.shards = Math.min(3, (S.shards || 0) + 1); /* 碎片上限 3 */
     S.guardianFails = 0;
     var last = S.log[S.log.length - 1];
     if (last && last.type === "check"){ last.shardGained = true; last.state.shards = S.shards; }

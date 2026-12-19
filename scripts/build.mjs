@@ -73,8 +73,8 @@ const MANIFEST = [
   'assets/artExtra.js',
   'engine/settlementGuard.js',
   'state/traveler.js',
-  'core/installHooks.js',
   'dev/devPanel.js',
+  'core/installHooks.js', /* 最後：全部 feature 模組（含 dev）載入後統一安裝 hook */
 ];
 
 /* CSS 順序刻意不等於檔名字母序：mobile 早期層必須排在 hall/stage 之前，

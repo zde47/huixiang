@@ -723,8 +723,15 @@ const QuestIntentProtocol = (function(){
   function ids(value, limit){
     return Array.isArray(value) && value.length <= limit && value.every(validId) && new Set(value).size === value.length;
   }
+  const rootKeys = ["protocol","kind","goal","reason","steps"];
+  const stepKeys = ["actionType","targetId","toolIds","evidenceIds","skillId","suggestedCheck"];
+  const checkKeys = ["attribute","dc"];
+  function onlyKeys(obj, allowed){
+    return Object.keys(obj).every(function(k){ return allowed.indexOf(k) >= 0; });
+  }
   function normalize(value){
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    if (!onlyKeys(value, rootKeys)) return null; /* 白名單：多帶 reward 等欄位一律拒絕 */
     const v = Object.assign({}, value);
     if (v.protocol !== protocol) return null;
     if (!schema.properties.kind.enum.includes(v.kind)) return null;
@@ -735,7 +742,9 @@ const QuestIntentProtocol = (function(){
     if (!v.goal.trim() || v.steps.length < 1 || v.steps.length > maxSteps) return null;
     const steps = [];
     for (const raw of v.steps){
-      if (!raw || typeof raw !== "object") return null;
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      if (!onlyKeys(raw, stepKeys)) return null;
+      if (raw.suggestedCheck && typeof raw.suggestedCheck === "object" && !onlyKeys(raw.suggestedCheck, checkKeys)) return null;
       const step = {
         actionType: raw.actionType, targetId: raw.targetId,
         toolIds: Array.isArray(raw.toolIds) ? raw.toolIds.slice(0, 4) : [],

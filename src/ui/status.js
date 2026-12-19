@@ -36,7 +36,8 @@ var turn = clamp(S.turnsUsed + ((S.phase === "event" && !S.awaiting && !(S.busy 
   !S._rerollPending && !S.levelUpOpen && !S.skillLearnOpen) ? 1 : 0), 1, turnMax);
 var hpPct = Math.round(S.hp / S.maxHp * 100);
 var xpPct = Math.round(S.xp / xpNeed(S.level) * 100);
-var shards = "◆".repeat(S.shards) + "◇".repeat(3 - S.shards);
+var sc = clamp(S.shards || 0, 0, 3); /* 顯示夾 0..3，異常值不拋 RangeError */
+var shards = "◆".repeat(sc) + "◇".repeat(3 - sc);
 $("statusbar").innerHTML =
 (QuestActions.active(S) ? "" : "<span>幕 <b>" + turn + "/" + turnMax + "</b></span>") +
 '<span class="xpwrap"><b>Lv.' + S.level + '</b><span class="xpbar"><i style="width:' + xpPct + '%"></i></span></span>' +

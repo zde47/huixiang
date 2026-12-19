@@ -71,3 +71,11 @@ html body .pack-detail button, html body .drawer-head button {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 360px 抽屜頁籤：「狀態與背包」5 字不溢出重疊，維持 44px 觸控高 */
+@media (max-width: 420px) {
+  html body .drawer-tabs { grid-template-columns: 1.35fr 1fr 1fr 1fr; }
+  html body .drawer-tabs button {
+    font-size: 0.78rem; letter-spacing: 0; padding: 8px 2px; min-height: 44px;
+  }
+}

@@ -20,7 +20,7 @@ function clearFactor(key, cleared){
   m.travelers.forEach(function(x){ if (x.id === S.travelerId) t = x; });
   var prevN = (t && t.clears) ? (t.clears[key] || 0) : 0;
   var info = { key:key, cleared:!!cleared, first:!!cleared && prevN === 0, n:prevN, mult:prevN > 0 ? 0.3 : 1 };
-  if (t && cleared){ t.clears = t.clears || {}; t.clears[key] = prevN + 1; saveMeta(m); }
+  if (t && cleared && !(S && S.devDirty)){ t.clears = t.clears || {}; t.clears[key] = prevN + 1; saveMeta(m); } /* dev 局只算倍率、不寫正式通關次數 */
   S._clearInfo = info;
   return info;
 }
@@ -105,7 +105,7 @@ function bloodPactGuardianCore(){
   S.maxHp -= BLOOD_PACT_HP;
   S.hp = Math.min(S.hp, S.maxHp);
   S.bloodPacts = (S.bloodPacts || 0) + 1;
-  S.shards++;
+  S.shards = Math.min(3, (S.shards || 0) + 1); /* 碎片上限 3 */
   S.guardianFails = 0;
   codexUnlock("guardians", R.id);
   pushStory("res", "你把手按上門檻。有什麼從你身體裡被抽走了，像一盞燈被調暗了一格，再也調不回來。" + R.guardian + "鬆開手，碎片落進你掌心，冰得發燙。",
@@ -484,7 +484,7 @@ function tradeGuardianCore(kind, compId){
     S.log.push({ turn:S.turnsUsed, type:"companion-leave", companion:p.id, name:C.name, why:"留下替你守門" });
   }
   S.feats.trades++;
-  S.shards++;
+  S.shards = Math.min(3, (S.shards || 0) + 1); /* 碎片上限 3 */
   S.guardianFails = 0;
   codexUnlock("guardians", R.id);
   deltas.push({ t:"歸還碎片 +1（" + S.shards + "/3）", up:true });
@@ -508,6 +508,7 @@ function adjustHp(delta){
 function adjustStat(key, delta){
   if (!S || ["gold","sup","shards","bond"].indexOf(key) < 0) return null;
   S[key] = Math.max(0, (S[key] || 0) + delta);
+  if (key === "shards") S[key] = Math.min(3, S[key]); /* 碎片上限 3 */
   return S[key];
 }
 function addCompanion(id){
@@ -532,4 +533,4 @@ function consumeSkill(skill){
   if (skill.uses != null) skill.uses -= 1;
   return true;
 }
-export { adjustHp, adjustStat, addCompanion, removeCompanion, consumeSkill };
+export { adjustHp, adjustStat, addCompanion, removeCompanion, consumeSkill, clearFactor };
