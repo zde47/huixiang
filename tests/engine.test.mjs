@@ -147,7 +147,8 @@ test('devDirty 結算隔離：clearFactor 不寫正式通關次數', () => {
 test('嚴格模式載入保護：src 無未宣告全域函式賦值（openAuthority 具頂層宣告）', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
-  const srcDir = new URL('../src/', import.meta.url).pathname;
+  const { fileURLToPath } = await import('node:url');
+  const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
   const files = [];
   (function walk(d){ for (const e of fs.readdirSync(d, { withFileTypes: true })){
     const p = path.join(d, e.name);
