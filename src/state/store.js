@@ -385,6 +385,10 @@ var CODEX_EXTRA_CATS = ["items", "foes", "sides"];
 
 function codexNorm(c){
   CODEX_EXTRA_CATS.forEach(function(k){ if (!c[k] || typeof c[k] !== "object") c[k] = {}; });
+  if (c.npcs && typeof c.npcs === "object"){
+    var nm = { nova:"jianglai", rim:"xiaoman", kain:"lin" };
+    Object.keys(nm).forEach(function(k){ if (c.npcs[k]){ c.npcs[nm[k]] = true; delete c.npcs[k]; } });
+  }
   return c;
 }
 

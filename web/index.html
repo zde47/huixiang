@@ -6444,7 +6444,7 @@ var INTENTS = [
   { id:"threaten", attr:"力", echo:"threat", words:["威脅","恐嚇","嚇唬","逼他","逼她","警告他","放狠話","亮出武器","拔劍","瞪著他","瞪著她","嚇跑牠","嚇跑他","嚇跑她","嚇走牠","嚇走他","嚇走她"] },
   { id:"help", attr:"魅", echo:"help", words:["幫助","交給","交還","還給","交到","遞過去","放他走","放她走","放了他","放了她","饒了他","饒了她","饒過","擁抱","救他","救她","扶起","攙扶","叫醒","搖醒","背起","抱起","遞給","餵","照顧","分享","分給","送給","給他","給她","安慰","陪他","陪她"] },
   { id:"heal", attr:"智", echo:"help", words:["治療","包紮","醫治","止血","上藥","敷藥","按摩","針灸","煮一鍋","煮湯"] },
-  { id:"attack", attr:"力", words:["攻擊","砍向","砍牠","砍他","砍她","劈向","劈牠","斬向","斬牠","刺牠","刺他","砍過去","揮砍","揍向","拳打","揮拳","戰鬥","衝上去","動手","打倒","迎擊","打牠","打他","打她","開打","揮劍","踢向","踹","刺向","丟石頭","扔石頭","投擲石頭","砸向","射箭","放箭","露一手","打眼睛","刺眼睛","撒向","潑向","丟向","扔向","砸過去","揮棒","出拳","一拳","揍他","揍牠","揍她","狠揍","揍一頓","踢他","踢牠","踢她","打過去","掃過去","橫掃","掄起","拉弓","開弓","張弓","射向","射牠","射他","射她","撞向","撲向","捅向","敲向","揮向","甩向","扭打"] },
+  { id:"attack", attr:"力", words:["攻擊","正面攻擊","擊退","逼退","打散","硬闖","撞開","頂開","硬撐","揮動","正面出手","出手","削弱","抄起","衝撲","衝撞","衝過去","硬打","砍向","砍牠","砍他","砍她","劈向","劈牠","斬向","斬牠","刺牠","刺他","砍過去","揮砍","揍向","拳打","揮拳","戰鬥","衝上去","動手","打倒","迎擊","打牠","打他","打她","開打","揮劍","踢向","踹","刺向","丟石頭","扔石頭","投擲石頭","砸向","射箭","放箭","露一手","打眼睛","刺眼睛","撒向","潑向","丟向","扔向","砸過去","揮棒","出拳","一拳","揍他","揍牠","揍她","狠揍","揍一頓","踢他","踢牠","踢她","打過去","掃過去","橫掃","掄起","拉弓","開弓","張弓","射向","射牠","射他","射她","撞向","撲向","捅向","敲向","揮向","甩向","扭打"] },
   { id:"sneak", attr:"敏", words:["潛行","躲到","躲在","藏到","偷偷","繞過","溜過去","藏起來","躲藏","摸過去","貼牆","匍匐","蹲下躲"] },
   { id:"flee", attr:"敏", words:["逃跑","讓開","快跑","跑開","跑掉","退後","退回","跑吧","逃走","撤退","跑走","躲開","閃避","逃離","離開這裡","轉身就跑","躲避","躲起來","繞路離開","退開","後退","繞開","避開","離開","走開","不關我的事","與我無關","不管了","轉身離開","掉頭走","不理他","不理她","袖手旁觀","坐視不管","先走一步","告辭","走人","不參與","置身事外"] },
   { id:"trade", attr:"魅", words:["討價還價","買東西","買點","買些","買補給","買乾糧","買藥","殺價","還價","議價","買下","購買","出價","出錢","付錢","付帳","交易","賣給"] },
@@ -6865,7 +6865,7 @@ function guardianTrialMatch(text, R){
 
 var GuardianPath = (function(){
   var EXPLICIT = /(我的回答|我回答|答案是|我的答案|謎底|你問的是|你要的答案)/;
-  var CHALLENGE = /(挑戰|決鬥|交手|比試|較量|迎戰|一戰|拔劍|拔刀|動手|打倒|擊敗|打贏)/;
+  var CHALLENGE = /(挑戰|決鬥|交手|比試|較量|迎戰|一戰|拔劍|拔刀|動手|打倒|擊敗|打贏|擊退|逼退|打散|硬闖|撞開|頂開|正面出手|削弱|硬打)/;
   var PROMISE = /(承諾|發誓|保證|答應|立誓|起誓)/;
   var REASON = /(因為|所以|因此|代表|說明|也就是說|既然|可見|這表示|意味著|原來|其實|才是|就是)/;
   var ASK = /([？?]|請問|哪裡|哪兒|什麼|怎麼|為什麼|嗎|呢$)/;
@@ -8112,7 +8112,7 @@ function buildSchedule(rng){
     if (ok) order = cand;
   }
   if (!order) order = pool;
-  var liarNpc = rng.pick(["rim","kain"]);
+  var liarNpc = rng.pick(["xiaoman","lin"]);
   return order.map(function(id){
     var sk = skelById(id);
     var affix = null;
@@ -9377,6 +9377,79 @@ function loadGame(){
   if (typeof GuardStages !== "undefined" && GuardStages) r = GuardStages.loadGamePost(r);
   return r;
 }
+function migrateLegacyNpcId(id){
+  var map = { nova:"jianglai", rim:"xiaoman", kain:"lin" };
+  return (id && map[id]) ? map[id] : id;
+}
+function migrateLegacyNpcKeyedObj(obj, mergeFn){
+  if (!obj || typeof obj !== "object") return obj;
+  var map = { nova:"jianglai", rim:"xiaoman", kain:"lin" };
+  Object.keys(map).forEach(function(oldId){
+    if (!Object.prototype.hasOwnProperty.call(obj, oldId)) return;
+    var newId = map[oldId];
+    obj[newId] = mergeFn(obj[newId], obj[oldId]);
+    delete obj[oldId];
+  });
+  return obj;
+}
+function migrateLegacySaveState(st){
+  if (!st || typeof st !== "object") return st;
+  var legacyAvatar = {
+    knight:"office", mage:"student", merchant:"clerk", swordswoman:"courier",
+    apothecary:"nurse", bard:"painter", rogue:"freelancer", priestess:"nurse",
+    smith:"courier", hunter:"courier", masked:"freelancer"
+  };
+  if (typeof IDENTITIES !== "undefined" && Array.isArray(IDENTITIES)){
+    var validId = IDENTITIES.some(function(x){ return x.id === st.identity; });
+    if (!validId) st.identity = legacyAvatar[st.identity] || "student";
+    if (!st.identitySkill && typeof identityById === "function"){
+      var idObj = identityById(st.identity);
+      if (idObj && idObj.skill) st.identitySkill = Object.assign({}, idObj.skill);
+    }
+  }
+  st.attitudes = migrateLegacyNpcKeyedObj(st.attitudes || {}, function(cur, old){ return cur != null ? cur : (old || 0); });
+  ["jianglai","xiaoman","lin"].forEach(function(k){ if (st.attitudes[k] == null) st.attitudes[k] = 0; });
+  st.metNpc = migrateLegacyNpcKeyedObj(st.metNpc || {}, function(cur, old){ return !!(cur || old); });
+  ["jianglai","xiaoman","lin"].forEach(function(k){ if (st.metNpc[k] == null) st.metNpc[k] = false; });
+  if (st.npcMem) migrateLegacyNpcKeyedObj(st.npcMem, function(cur, old){
+    if (Array.isArray(cur) && Array.isArray(old)) return cur.concat(old);
+    return cur || old;
+  });
+  if (st._npcLineCount) migrateLegacyNpcKeyedObj(st._npcLineCount, function(cur, old){ return (cur || 0) + (old || 0); });
+  if (st._npcAskCount) migrateLegacyNpcKeyedObj(st._npcAskCount, function(cur, old){ return (cur || 0) + (old || 0); });
+  if (Array.isArray(st.schedule)){
+    st.schedule.forEach(function(e){
+      if (e && e.npc) e.npc = migrateLegacyNpcId(e.npc);
+    });
+  }
+  if (st.current){
+    if (st.current.npcId) st.current.npcId = migrateLegacyNpcId(st.current.npcId);
+    if (st.current.npc) st.current.npc = migrateLegacyNpcId(st.current.npc);
+    if (typeof NPCS !== "undefined"){
+      if (st.current.npcId && !NPCS[st.current.npcId]) st.current.npcId = null;
+      if (st.current.npc && !NPCS[st.current.npc]) st.current.npc = null;
+    }
+    if (st.current.skel && st.current.skel.id && typeof skelById === "function"){
+      var freshSk = skelById(st.current.skel.id);
+      if (freshSk) st.current.skel = freshSk;
+    }
+    if (st.current.region && st.current.region.id && typeof REGIONS !== "undefined"){
+      var freshR = REGIONS.filter(function(r){ return r.id === st.current.region.id; })[0];
+      if (freshR) st.current.region = freshR;
+    }
+  }
+  if (Array.isArray(st.echoes)) st.echoes.forEach(function(e){ if (e && e.npc) e.npc = migrateLegacyNpcId(e.npc); });
+  if (Array.isArray(st.log)) st.log.forEach(function(e){
+    if (e && e.npc) e.npc = migrateLegacyNpcId(e.npc);
+    if (e && e.npcId) e.npcId = migrateLegacyNpcId(e.npcId);
+  });
+  if (st._pendingResolution && st._pendingResolution.npcId)
+    st._pendingResolution.npcId = migrateLegacyNpcId(st._pendingResolution.npcId);
+  if (st._lastScene && st._lastScene.npcId)
+    st._lastScene.npcId = migrateLegacyNpcId(st._lastScene.npcId);
+  return st;
+}
+
 function loadGameCore(){
   try {
     var raw = StorageAdapter.get(SAVE_KEY);
@@ -9394,6 +9467,7 @@ function loadGameCore(){
       S.version = 5;
     }
     S.version = 5;
+    migrateLegacySaveState(S);
     if (!S.runId) S.runId = newClientRunId(); /* Phase 2：舊存檔補通關紀錄去重鍵，下次存檔寫回 */
     S.mode = S.mode || "main";
     S.quest = S.quest || null;
@@ -9871,6 +9945,10 @@ var CODEX_EXTRA_CATS = ["items", "foes", "sides"];
 
 function codexNorm(c){
   CODEX_EXTRA_CATS.forEach(function(k){ if (!c[k] || typeof c[k] !== "object") c[k] = {}; });
+  if (c.npcs && typeof c.npcs === "object"){
+    var nm = { nova:"jianglai", rim:"xiaoman", kain:"lin" };
+    Object.keys(nm).forEach(function(k){ if (c.npcs[k]){ c.npcs[nm[k]] = true; delete c.npcs[k]; } });
+  }
   return c;
 }
 
@@ -10867,7 +10945,7 @@ function renderStage(force){
   var playerCls = "actor player enter" + (S.hp <= S.maxHp * 0.3 ? " lowhp" : "") + oc.player;
   var foeCls = "actor " + foe.cls + " enter" + oc.foe;
   var bubble = "";
-  if (bubbleLine){
+  if (bubbleLine && foe.npcId && NPCS[foe.npcId]){
     var npc = NPCS[foe.npcId];
     bubble = '<div class="bubble"><span class="who">' + esc(npc.name) + " · " + esc(npc.title) + "</span>" + esc(bubbleLine) + "</div>";
   }
@@ -11604,8 +11682,8 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
   }
   if (cfg.npcId && NPCS[cfg.npcId]){
     var npc = NPCS[cfg.npcId];
-    var bAtt = before.attitudes[cfg.npcId], aAtt = S.attitudes[cfg.npcId];
-    var inner = NPC_INNER[cfg.npcId][aAtt > bAtt ? "up" : (aAtt < bAtt ? "down" : "flat")];
+    var bAtt = (before.attitudes && before.attitudes[cfg.npcId]) || 0, aAtt = (S.attitudes && S.attitudes[cfg.npcId]) || 0;
+    var inner = (NPC_INNER[cfg.npcId] && NPC_INNER[cfg.npcId][aAtt > bAtt ? "up" : (aAtt < bAtt ? "down" : "flat")]) || "……";
     rows.push([npc.name + "態度", fmtSigned(bAtt) + " → " + fmtSigned(aAtt) +
       (aAtt !== bAtt ? "（" + fmtSigned(aAtt - bAtt) + "）" : "（不變）") +
       " · 內心：「" + inner + "」"]);
@@ -11898,7 +11976,7 @@ var cls = lastRoll.outcome === "crit" ? "crit" : (lastRoll.outcome === "fumble" 
 html += '<div class="roll-chip"><span>d20 <b>' + lastRoll.d20 + "</b>" + (partsStr ? "（" + partsStr + "）" : "") +
 " ＝ <b>" + lastRoll.total + "</b>，難度 <b>" + lastRoll.dc + '</b></span><span class="verdict ' + cls + '">' + outcomeText(lastRoll.outcome) + "</span></div>";
 }
-if (bodyEntry === lastRes && lastRes.deltas && lastRes.deltas.length){
+if (lastRes && bodyEntry === lastRes && lastRes.deltas && lastRes.deltas.length){
 html += '<div class="delta-chips">' + lastRes.deltas.map(function(x){
 return '<span class="' + (x.up ? "up" : "down") + '">' + esc(x.t) + "</span>";
 }).join("") + "</div>";
@@ -11913,7 +11991,7 @@ esc(ATTR_NAME[cp.attr]) + "判定 · 難度 <b>DC " + cp.dc + "</b>（" + dcLabe
 " ＝ 合計 <b>" + fmtSigned(cp.bonus) + "</b> · 擲出 <b>" + need + "</b> 以上成功" +
 "（自然 20 大成功 · 自然 1 大失敗）</div>";
 }
-if (bodyEntry === lastRes && lastRes.changeLog) html += changeLogHtml(lastRes.changeLog);
+if (lastRes && bodyEntry === lastRes && lastRes.changeLog) html += changeLogHtml(lastRes.changeLog);
 $("dialogue").innerHTML = html;
 updateInputState();
 }
@@ -11951,7 +12029,7 @@ function fillSuggestion(text){
   var R = regionNow();
   var npcId = S.current ? S.current.npcId : null;
   return String(text)
-    .replace(/\{npc\}/g, npcId ? NPCS[npcId].name : "對方")
+    .replace(/\{npc\}/g, (npcId && NPCS[npcId]) ? NPCS[npcId].name : "對方")
     .replace(/\{creature\}/g, R.creature)
     .replace(/\{thing\}/g, R.thing)
     .replace(/\{place\}/g, R.place)
@@ -12783,7 +12861,7 @@ buildSchedule = function(rng, regions){
     if (ok) order = out;
   }
   if (!order) order = pool.concat(excl.filter(Boolean));
-  var liarNpc = rng.pick(["rim","kain"]);
+  var liarNpc = rng.pick(["xiaoman","lin"]);
   return order.map(function(id){
     var sk = skelById(id);
     var affix = null;
@@ -13988,7 +14066,7 @@ S.current = ev; S.phase = "event"; S.awaiting = false;
 pushStory("h", (S.mode === "tavern" ? "委託第 " + (S.turnsUsed + 1) + " 幕 · " : "第 " + (S.turnsUsed + 1) + " 幕 · ") + sk.name);
 S._bubbleLine = null;
 pushStory("n", eventOpening(ev));
-if (ev.npcId){
+if (ev.npcId && NPCS[ev.npcId]){
 S.metNpc[ev.npcId] = true;
 codexUnlock("npcs", ev.npcId);
 var npc = NPCS[ev.npcId];
@@ -14220,7 +14298,7 @@ function handleFreeInnerCore(textOverride, parseOverride){
     var mw = parse.modern.word, thing = parse.modern.thing;
     if (S.phase === "guardian"){
       pushStory("n", "白霧沒有回應「" + mw + "」——這裡沒有劍與魔法，也沒有" + thing + "。你只能靠現代人的判斷、隨身物件與記憶穿過" + regionNow().guardian + "。");
-    } else if (S.current && S.current.npcId){
+    } else if (S.current && S.current.npcId && NPCS[S.current.npcId]){
       var mnpc = NPCS[S.current.npcId];
       pushStory("npc", "「" + mw + "？」" + mnpc.name + "愣了一下，「我們這兒可沒有什麼" + thing + "，別把故事書裡的招數當真了。」",
         { who: mnpc.name + " · " + mnpc.title });
@@ -14232,9 +14310,9 @@ function handleFreeInnerCore(textOverride, parseOverride){
   }
   /* 提問：純提問由 NPC/守護者回答不花時間；
      「碎片在哪裡？我要攻擊你」先回答、再執行行動，不誤殺行動句。 */
-  if (parse.question && S.phase === "event" && S.current && (S.current.npcId || tavernSpeaker())){
-    var tk = S.current.npcId || "client";
-    var tWho = S.current.npcId ? NPCS[tk].name + " · " + NPCS[tk].title : tavernSpeaker() + " · 委託人";
+  if (parse.question && S.phase === "event" && S.current && ((S.current.npcId && NPCS[S.current.npcId]) || tavernSpeaker())){
+    var tk = (S.current.npcId && NPCS[S.current.npcId]) ? S.current.npcId : "client";
+    var tWho = (S.current.npcId && NPCS[tk]) ? NPCS[tk].name + " · " + NPCS[tk].title : tavernSpeaker() + " · 委託人";
     S._bubbleSuppress = true;
     var tFallback = S.current.npcId
       ? function(){ return npcAnswer(text, tk); }
@@ -14251,7 +14329,7 @@ function handleFreeInnerCore(textOverride, parseOverride){
     S.log.push({ turn:S.turnsUsed, type:"npc-question", input:text, answer:tAns, npcId:tk, region:regionNow().id });
     renderAll(); saveGame(); return;
   }
-  if ((parse.question || parse.askedAlso) && S.phase === "event" && S.current && S.current.npcId){
+  if ((parse.question || parse.askedAlso) && S.phase === "event" && S.current && S.current.npcId && NPCS[S.current.npcId]){
     var qnpc = NPCS[S.current.npcId];
     var qAns = npcAnswer(text, S.current.npcId);
     S._bubbleSuppress = true;
@@ -14409,6 +14487,22 @@ function handleFreeInnerCore(textOverride, parseOverride){
         evName:S.current.skel.name, npcId:S.current.npcId, affix:S.current.affix, skelId:S.current.skel.id,
         sEff:sceneObj.s, fEff:sceneObj.f });
       return;
+    }
+  }
+  /* 地區之魘階段補底：若語句已命中本區三條應對路線或守護者路徑，即使通用意圖未命中也不應被霧吞句 */
+  if (!intent && S.phase === "guardian" && !parse.question){
+    var gR = regionNow();
+    var gIdx = typeof guardianTrialMatch === "function" ? guardianTrialMatch(text, gR) : -1;
+    if (gIdx >= 0){
+      var gIds = ["attack", "search", "talk"];
+      var gTr = gR && gR.trial && gR.trial[gIdx];
+      intent = { id:gIds[gIdx] || "attack", attr:(gTr && gTr.attr) || "力" };
+    } else if (typeof GuardianPath !== "undefined" && GuardianPath.classify){
+      var gCl = GuardianPath.classify(text, null, parse);
+      if (gCl.path === "challenge") intent = { id:"attack", attr:"力" };
+      else if (gCl.path === "answer") intent = { id:"think", attr:"智" };
+      else if (gCl.path === "promise") intent = { id:"promise", attr:"魅" };
+      else if (gCl.path === "companion") intent = { id:"talk", attr:"魅" };
     }
   }
   /* 無法解析 / 提問：GM 以角色口吻追問，不花時間 */
@@ -18410,7 +18504,7 @@ var Tags = (function(){
   function payoffLine(st){
     if (st.stage !== "收束" || !World.fresh("payoff")) return "";
     var names = [];
-    st.met.forEach(function(k){ names.push(NPCS[k].name); });
+    st.met.forEach(function(k){ if (NPCS[k]) names.push(NPCS[k].name); });
     st.gone.forEach(function(g){ names.push(g.name); });
     st.refused.forEach(function(r){ if (r.who !== "guardian" && names.indexOf(r.name) < 0) names.push(r.name); });
     names = names.filter(function(n, i){ return n && names.indexOf(n) === i; }).slice(0, 3);
@@ -21028,7 +21122,7 @@ var COMP_REACT46 = {
           line = next.apply(this, arguments);
           tries++;
         }
-        if (line && BubbleCool.seen(line)){
+        if (line && BubbleCool.seen(line) && NPCS[id]){
           var n = NPCS[id], ok = BubbleCool.lastOk();
           var pool = ok
             ? [n.name + "看著你，點了點頭：「剛才那一下，不錯。」", n.name + "把話收了回去，只留下一句：「走吧，趁霧還沒合上。」"]
@@ -26698,7 +26792,7 @@ if (kind === "modern"){
 var mo = modernOf(t) || { word:"那樣東西", thing:"這種東西"};
 if (S.phase === "guardian")
 return zeroTurn(t, regionNow().guardian + "緩緩眨眼，像聽見一個不屬於這裡的詞。霧把「" + mo.word + "」揉碎了——在這裡，沒有" + mo.thing + "能替你證明自己。");
-if (S.current && S.current.npcId)
+if (S.current && S.current.npcId && NPCS[S.current.npcId])
 return zeroTurn(t, "「" + mo.word + "？」" + name + "歪著頭，「那是你們那邊的" + mo.thing + "嗎？在回響大陸，它叫不來任何人——你的聲音和腳步才管用。」",
 name + " · " + NPCS[S.current.npcId].title);
 return zeroTurn(t, "你說的那個詞落在霧裡，沒有回音。這裡沒有" + mo.thing + "——只有你的聲音、腳步，和伸出去的手。");
@@ -26722,7 +26816,7 @@ return zeroTurn(t, "你只是看看，沒有買，也沒有答應什麼。眼前
 }
 if (kind === "confession"){
 var ct = name + "愣了一下，還是搖搖頭：「現在不是說這個的時候，眼前的事還沒處理完。」";
-return zeroTurn(t, ct, S.current && S.current.npcId? name + " · " + NPCS[S.current.npcId].title: null);
+return zeroTurn(t, ct, S.current && S.current.npcId && NPCS[S.current.npcId] ? name + " · " + NPCS[S.current.npcId].title : null);
 }
 if (kind === "performance"){
 var pt = "你自顧自唱跳起來，" + name + "愣愣地看著你。場面安靜了一瞬，又回到原樣——眼前的事還在等你真正開口。";
@@ -29118,9 +29212,12 @@ function renderDevControls(){
   });
 }
 
-/* ?dev=1 才掛 UI；DOMContentLoaded 晚於 main.js 的 init（MANIFEST 順序）。 */
-if (typeof document !== "undefined" && document.addEventListener)
-  document.addEventListener("DOMContentLoaded", function(){ if (devEnabled()) devMountUi(); });
+/* ?dev=1 才掛 UI；DOMContentLoaded 晚於 main.js 的 init（MANIFEST 順序），若已載入完成則立即掛載。 */
+if (typeof document !== "undefined"){
+  if (document.readyState === "loading" && document.addEventListener)
+    document.addEventListener("DOMContentLoaded", function(){ if (devEnabled()) devMountUi(); });
+  else if (devEnabled()) devMountUi();
+}
 
 
 /* ===== src/core/installHooks.js ===== */

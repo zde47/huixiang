@@ -291,7 +291,7 @@ var Tags = (function(){
   function payoffLine(st){
     if (st.stage !== "收束" || !World.fresh("payoff")) return "";
     var names = [];
-    st.met.forEach(function(k){ names.push(NPCS[k].name); });
+    st.met.forEach(function(k){ if (NPCS[k]) names.push(NPCS[k].name); });
     st.gone.forEach(function(g){ names.push(g.name); });
     st.refused.forEach(function(r){ if (r.who !== "guardian" && names.indexOf(r.name) < 0) names.push(r.name); });
     names = names.filter(function(n, i){ return n && names.indexOf(n) === i; }).slice(0, 3);

@@ -357,7 +357,7 @@ if (kind === "modern"){
 var mo = modernOf(t) || { word:"那樣東西", thing:"這種東西"};
 if (S.phase === "guardian")
 return zeroTurn(t, regionNow().guardian + "緩緩眨眼，像聽見一個不屬於這裡的詞。霧把「" + mo.word + "」揉碎了——在這裡，沒有" + mo.thing + "能替你證明自己。");
-if (S.current && S.current.npcId)
+if (S.current && S.current.npcId && NPCS[S.current.npcId])
 return zeroTurn(t, "「" + mo.word + "？」" + name + "歪著頭，「那是你們那邊的" + mo.thing + "嗎？在回響大陸，它叫不來任何人——你的聲音和腳步才管用。」",
 name + " · " + NPCS[S.current.npcId].title);
 return zeroTurn(t, "你說的那個詞落在霧裡，沒有回音。這裡沒有" + mo.thing + "——只有你的聲音、腳步，和伸出去的手。");
@@ -381,7 +381,7 @@ return zeroTurn(t, "你只是看看，沒有買，也沒有答應什麼。眼前
 }
 if (kind === "confession"){
 var ct = name + "愣了一下，還是搖搖頭：「現在不是說這個的時候，眼前的事還沒處理完。」";
-return zeroTurn(t, ct, S.current && S.current.npcId? name + " · " + NPCS[S.current.npcId].title: null);
+return zeroTurn(t, ct, S.current && S.current.npcId && NPCS[S.current.npcId] ? name + " · " + NPCS[S.current.npcId].title : null);
 }
 if (kind === "performance"){
 var pt = "你自顧自唱跳起來，" + name + "愣愣地看著你。場面安靜了一瞬，又回到原樣——眼前的事還在等你真正開口。";

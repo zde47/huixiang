@@ -146,7 +146,7 @@ S.current = ev; S.phase = "event"; S.awaiting = false;
 pushStory("h", (S.mode === "tavern" ? "委託第 " + (S.turnsUsed + 1) + " 幕 · " : "第 " + (S.turnsUsed + 1) + " 幕 · ") + sk.name);
 S._bubbleLine = null;
 pushStory("n", eventOpening(ev));
-if (ev.npcId){
+if (ev.npcId && NPCS[ev.npcId]){
 S.metNpc[ev.npcId] = true;
 codexUnlock("npcs", ev.npcId);
 var npc = NPCS[ev.npcId];
@@ -378,7 +378,7 @@ function handleFreeInnerCore(textOverride, parseOverride){
     var mw = parse.modern.word, thing = parse.modern.thing;
     if (S.phase === "guardian"){
       pushStory("n", "白霧沒有回應「" + mw + "」——這裡沒有劍與魔法，也沒有" + thing + "。你只能靠現代人的判斷、隨身物件與記憶穿過" + regionNow().guardian + "。");
-    } else if (S.current && S.current.npcId){
+    } else if (S.current && S.current.npcId && NPCS[S.current.npcId]){
       var mnpc = NPCS[S.current.npcId];
       pushStory("npc", "「" + mw + "？」" + mnpc.name + "愣了一下，「我們這兒可沒有什麼" + thing + "，別把故事書裡的招數當真了。」",
         { who: mnpc.name + " · " + mnpc.title });
@@ -390,9 +390,9 @@ function handleFreeInnerCore(textOverride, parseOverride){
   }
   /* 提問：純提問由 NPC/守護者回答不花時間；
      「碎片在哪裡？我要攻擊你」先回答、再執行行動，不誤殺行動句。 */
-  if (parse.question && S.phase === "event" && S.current && (S.current.npcId || tavernSpeaker())){
-    var tk = S.current.npcId || "client";
-    var tWho = S.current.npcId ? NPCS[tk].name + " · " + NPCS[tk].title : tavernSpeaker() + " · 委託人";
+  if (parse.question && S.phase === "event" && S.current && ((S.current.npcId && NPCS[S.current.npcId]) || tavernSpeaker())){
+    var tk = (S.current.npcId && NPCS[S.current.npcId]) ? S.current.npcId : "client";
+    var tWho = (S.current.npcId && NPCS[tk]) ? NPCS[tk].name + " · " + NPCS[tk].title : tavernSpeaker() + " · 委託人";
     S._bubbleSuppress = true;
     var tFallback = S.current.npcId
       ? function(){ return npcAnswer(text, tk); }
@@ -409,7 +409,7 @@ function handleFreeInnerCore(textOverride, parseOverride){
     S.log.push({ turn:S.turnsUsed, type:"npc-question", input:text, answer:tAns, npcId:tk, region:regionNow().id });
     renderAll(); saveGame(); return;
   }
-  if ((parse.question || parse.askedAlso) && S.phase === "event" && S.current && S.current.npcId){
+  if ((parse.question || parse.askedAlso) && S.phase === "event" && S.current && S.current.npcId && NPCS[S.current.npcId]){
     var qnpc = NPCS[S.current.npcId];
     var qAns = npcAnswer(text, S.current.npcId);
     S._bubbleSuppress = true;
@@ -567,6 +567,22 @@ function handleFreeInnerCore(textOverride, parseOverride){
         evName:S.current.skel.name, npcId:S.current.npcId, affix:S.current.affix, skelId:S.current.skel.id,
         sEff:sceneObj.s, fEff:sceneObj.f });
       return;
+    }
+  }
+  /* 地區之魘階段補底：若語句已命中本區三條應對路線或守護者路徑，即使通用意圖未命中也不應被霧吞句 */
+  if (!intent && S.phase === "guardian" && !parse.question){
+    var gR = regionNow();
+    var gIdx = typeof guardianTrialMatch === "function" ? guardianTrialMatch(text, gR) : -1;
+    if (gIdx >= 0){
+      var gIds = ["attack", "search", "talk"];
+      var gTr = gR && gR.trial && gR.trial[gIdx];
+      intent = { id:gIds[gIdx] || "attack", attr:(gTr && gTr.attr) || "力" };
+    } else if (typeof GuardianPath !== "undefined" && GuardianPath.classify){
+      var gCl = GuardianPath.classify(text, null, parse);
+      if (gCl.path === "challenge") intent = { id:"attack", attr:"力" };
+      else if (gCl.path === "answer") intent = { id:"think", attr:"智" };
+      else if (gCl.path === "promise") intent = { id:"promise", attr:"魅" };
+      else if (gCl.path === "companion") intent = { id:"talk", attr:"魅" };
     }
   }
   /* 無法解析 / 提問：GM 以角色口吻追問，不花時間 */

@@ -417,7 +417,7 @@ buildSchedule = function(rng, regions){
     if (ok) order = out;
   }
   if (!order) order = pool.concat(excl.filter(Boolean));
-  var liarNpc = rng.pick(["rim","kain"]);
+  var liarNpc = rng.pick(["xiaoman","lin"]);
   return order.map(function(id){
     var sk = skelById(id);
     var affix = null;

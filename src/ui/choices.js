@@ -5,7 +5,7 @@ function fillSuggestion(text){
   var R = regionNow();
   var npcId = S.current ? S.current.npcId : null;
   return String(text)
-    .replace(/\{npc\}/g, npcId ? NPCS[npcId].name : "對方")
+    .replace(/\{npc\}/g, (npcId && NPCS[npcId]) ? NPCS[npcId].name : "對方")
     .replace(/\{creature\}/g, R.creature)
     .replace(/\{thing\}/g, R.thing)
     .replace(/\{place\}/g, R.place)

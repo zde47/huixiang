@@ -81,7 +81,7 @@ function renderStage(force){
   var playerCls = "actor player enter" + (S.hp <= S.maxHp * 0.3 ? " lowhp" : "") + oc.player;
   var foeCls = "actor " + foe.cls + " enter" + oc.foe;
   var bubble = "";
-  if (bubbleLine){
+  if (bubbleLine && foe.npcId && NPCS[foe.npcId]){
     var npc = NPCS[foe.npcId];
     bubble = '<div class="bubble"><span class="who">' + esc(npc.name) + " · " + esc(npc.title) + "</span>" + esc(bubbleLine) + "</div>";
   }

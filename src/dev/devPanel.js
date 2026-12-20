@@ -343,8 +343,11 @@ function renderDevControls(){
   });
 }
 
-/* ?dev=1 才掛 UI；DOMContentLoaded 晚於 main.js 的 init（MANIFEST 順序）。 */
-if (typeof document !== "undefined" && document.addEventListener)
-  document.addEventListener("DOMContentLoaded", function(){ if (devEnabled()) devMountUi(); });
+/* ?dev=1 才掛 UI；DOMContentLoaded 晚於 main.js 的 init（MANIFEST 順序），若已載入完成則立即掛載。 */
+if (typeof document !== "undefined"){
+  if (document.readyState === "loading" && document.addEventListener)
+    document.addEventListener("DOMContentLoaded", function(){ if (devEnabled()) devMountUi(); });
+  else if (devEnabled()) devMountUi();
+}
 
 export { devJumpEvent, devJumpRegion, devJumpGuardian, devJumpGate, devForceD20, devAdjust, devDiagnose, devQuickStart, devMountUi, devOpenPanel, devClosePanel, DEV_QUICK_CHAR };

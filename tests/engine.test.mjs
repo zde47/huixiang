@@ -328,3 +328,109 @@ test('hotspotsForScene 規則：酒館與分岔不顯示、地區遺物取得後
   const gotNextTurn = { mode: 'main', turnsUsed: 2, regionClues: ['forest'], hotspotsDone: { '1:interlude::relic_forest': 'ok' } };
   assert.deepEqual(hotspotsForScene('event', 'runes', 'forest', gotNextTurn).map((h) => h.id), ['runes_wall', 'runes_corner']);
 });
+
+test('卡關二回歸：6 區全部 18 張守護者建議卡（含 6 區「打・硬闖」）皆可正確判讀不吞句', () => {
+  for (const R of REGIONS) {
+    for (let i = 0; i < R.trial.length; i++) {
+      const text = R.trial[i].t;
+      const p = IntentParser.parse(text, { inventory: [], phase: 'guardian' });
+      assert.ok(p.intent, `${R.id} 守護者第 ${i} 條應對（${text}）意圖不得為 null`);
+      if (i === 0) assert.equal(p.intent, 'attack', `${R.id}「打・硬闖」應判讀為 attack，實際 ${p.intent}`);
+    }
+  }
+});
+
+test('卡關一回歸：v63 含舊 NPC（nova／rim／kain）與舊身分的存檔於 loadGameCore 正常遷移不卡死', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const vm = await import('node:vm');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const m = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/);
+  assert.ok(m, '找不到 index.html 主腳本');
+  const byId = new Map();
+  const makeEl = (id = '', parent = null) => ({
+    id, parentNode: parent, className: '', innerHTML: '', textContent: '', value: '', disabled: false, hidden: false,
+    style: { setProperty() {}, removeProperty() {} }, dataset: {}, attributes: {}, children: [],
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    appendChild(c) { if (c) c.parentNode = this; this.children.push(c); return c; },
+    insertBefore(c) { if (c) c.parentNode = this; this.children.push(c); return c; },
+    removeChild() {}, remove() {}, addEventListener() {}, removeEventListener() {},
+    setAttribute() {}, getAttribute() { return null; }, hasAttribute() { return false; }, removeAttribute() {},
+    insertAdjacentHTML(p, h) { this.innerHTML += String(h || ''); },
+    querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; },
+    focus() {}, scrollIntoView() {}, getBoundingClientRect() { return { top: 0, left: 0, width: 100, height: 40 }; }
+  });
+  const docEl = makeEl('html');
+  const bodyEl = makeEl('body', docEl);
+  const headEl = makeEl('head', docEl);
+  const getEl = (id) => { if (!byId.has(id)) byId.set(id, makeEl(id, bodyEl)); return byId.get(id); };
+  const store = new Map();
+  const v63Save = {
+    version: 4, seed: 'V63-MIG', rngState: 777, mode: 'main', quest: null, questWins: 0,
+    travelerId: 't-old', identity: 'knight', charName: '阿澈', charBg: '退伍的爆破兵，怕水',
+    traits: [{ name: '爆破', attr: '力', desc: '擅長爆破' }], weakness: { name: '怕水', attr: '敏', desc: '遇水慌亂' },
+    talent: 'tough', anomaly: 'fog', stats: { 力: 14, 敏: 10, 智: 10, 魅: 12, 感: 10 },
+    regions: ['forest', 'ruins', 'market'],
+    schedule: [
+      { skel: 'merchant', affix: null, npc: 'rim' },
+      { skel: 'faction', affix: null, npc: 'kain' },
+      { skel: 'echo', affix: null, npc: 'nova' },
+    ],
+    regionIdx: 0, eventInRegion: 1, schedIdx: 1, regionCounts: [6, 5, 5],
+    phase: 'event', turnsUsed: 1, hp: 90, maxHp: 100, gold: 30, sup: 1, shards: 0, bond: 1,
+    level: 1, xp: 10, pendingLevels: 0, skills: [], inventory: ['藥水', '火把'],
+    attitudes: { nova: 2, rim: 3, kain: -1 },
+    metNpc: { nova: false, rim: true, kain: true },
+    npcMem: { rim: [{ s: '舊對話' }] },
+    clues: {}, regionClues: [], echoes: [{ type: 'promise', text: '我會回來', npc: 'rim', region: '低語森林', turn: 1 }],
+    bonusNext: { all: 0, byAttr: {} },
+    current: { skel: { id: 'merchant', name: '林間小攤', desc: '舊攤販', options: [] }, affix: null, npcId: 'rim', region: { id: 'forest', name: '低語森林' }, guardian: false },
+    pendingNext: null, busy: false, awaiting: false, story: [], log: [], keyChoices: [],
+  };
+  store.set('huixiang_save_v2', JSON.stringify(v63Save));
+  const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const ctx = vm.createContext({
+    console, Math, Date, JSON, Object, Array, String, Number, Boolean, RegExp, Error, TypeError,
+    Map, Set, Promise, Symbol, parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent,
+    crypto: globalThis.crypto, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
+    requestAnimationFrame: () => 1, addEventListener() {}, removeEventListener() {}, scrollTo() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }), innerWidth: 1200, innerHeight: 800,
+    localStorage, sessionStorage: localStorage,
+    location: { href: 'http://localhost/', search: '', hash: '', pathname: '/', origin: 'http://localhost', protocol: 'http:', hostname: 'localhost' },
+    history: { replaceState() {}, pushState() {} }, navigator: { userAgent: 'test', clipboard: { writeText: async () => {} } },
+    Image: function () {}, Audio: function () { return { play: () => Promise.resolve() }; },
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({}), text: async () => '' }),
+    URL, URLSearchParams, Blob: globalThis.Blob,
+    document: {
+      getElementById: getEl, createElement: () => makeEl('', bodyEl), querySelector: () => null, querySelectorAll: () => [],
+      addEventListener() {}, body: bodyEl, head: headEl, activeElement: null,
+      documentElement: docEl, readyState: 'complete', title: '回響大陸',
+    },
+  });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  vm.runInContext(m[1], ctx);
+  const res = JSON.parse(vm.runInContext(`
+    var ok = loadGame();
+    JSON.stringify({
+      ok: ok,
+      npcId: S && S.current && S.current.npcId,
+      schedNpcs: S && S.schedule.map(function(e){ return e.npc; }),
+      attitudes: S && S.attitudes,
+      metNpc: S && S.metNpc,
+      identity: S && S.identity,
+      hasNovaKey: S && ('nova' in S.attitudes || 'rim' in S.attitudes || 'kain' in S.attitudes)
+    });
+  `, ctx));
+  assert.equal(res.ok, true, 'v63 舊存檔應能順利載入繼續，不得卡住');
+  assert.equal(res.npcId, 'xiaoman', '舊 rim 應遷移為 xiaoman');
+  assert.deepEqual(res.schedNpcs, ['xiaoman', 'lin', 'jianglai']);
+  assert.equal(res.attitudes.jianglai, 2);
+  assert.equal(res.attitudes.xiaoman, 3);
+  assert.equal(res.attitudes.lin, -1);
+  assert.equal(res.metNpc.xiaoman, true);
+  assert.equal(res.metNpc.lin, true);
+  assert.equal(res.hasNovaKey, false);
+  assert.equal(res.identity, 'office');
+});

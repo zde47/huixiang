@@ -54,6 +54,10 @@
 - `npm test`（`tests/engine.test.mjs`＋`tests/phase2.test.mjs`）：**54 / 54 全數通過**（含 7 種身分、靈魂三問與空白卡、心神值、現代詞規則、禁詞「主神」掃描、6 區＋44 事件＝50 畫布／77 物件完整度與防重疊檢查、酒館隔離、`src/data` 分層純淨檢查）。
 - 雙包煙霧測試（`smoke_check.mjs`）：驗證 `index.html` 與 `web/index.html` 開局、創角、NPC 對話、霧的盡頭真結局選項、酒館 4 委託隔離、50 張搜證畫布載入與 `d20 + 感知` 搜證流程全數通過。
 - 33 張暗房構圖畫布經 3 頁校對拼圖逐格目測校準；17 張 AI 實繪畫布逐張目測校準。
+- v64 審查回饋修正（卡關一＋卡關二＋`?dev=1` 開發者工具）：
+  - `src/state/storage.js` 新增 `migrateLegacySaveState`，於載入 v63 舊存檔時自動將 `nova`/`rim`/`kain` 遷移為 `jianglai`/`xiaoman`/`lin`（含 `current`、`schedule`、`attitudes`、`metNpc`、`npcMem`、`echoes`、`log`）並遷移舊身分、重掛新版事件與地區定義；清除 `drawer.js`／`resolver.js` 殘留 `rng.pick(["rim","kain"])` 並補齊全部 `NPCS[...]` 存取防呆。
+  - `src/engine/intent.js` 補齊現代戰鬥／守護者動作詞彙（擊退、逼退、打散、硬闖、撞開、頂開、硬撐、揮動、出手、削弱等），`src/ui/present.js` 在守護者階段補上 `guardianTrialMatch`／`GuardianPath` 補底，6 區全部 18 張守護者建議卡不再回「霧把你的話吞了半句」。
+  - `src/dev/devPanel.js` 補上 `document.readyState` 備援並同步至本機工作區，確保 `?dev=1` 開發者快捷列、浮動「Dev 工具」鈕與寬版面板正常顯示。
 
 ## 未驗
 - 真瀏覽器／真手機實機觸控與響應式捲動目視未在本輪實測。

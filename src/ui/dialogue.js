@@ -41,8 +41,8 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
   }
   if (cfg.npcId && NPCS[cfg.npcId]){
     var npc = NPCS[cfg.npcId];
-    var bAtt = before.attitudes[cfg.npcId], aAtt = S.attitudes[cfg.npcId];
-    var inner = NPC_INNER[cfg.npcId][aAtt > bAtt ? "up" : (aAtt < bAtt ? "down" : "flat")];
+    var bAtt = (before.attitudes && before.attitudes[cfg.npcId]) || 0, aAtt = (S.attitudes && S.attitudes[cfg.npcId]) || 0;
+    var inner = (NPC_INNER[cfg.npcId] && NPC_INNER[cfg.npcId][aAtt > bAtt ? "up" : (aAtt < bAtt ? "down" : "flat")]) || "……";
     rows.push([npc.name + "態度", fmtSigned(bAtt) + " → " + fmtSigned(aAtt) +
       (aAtt !== bAtt ? "（" + fmtSigned(aAtt - bAtt) + "）" : "（不變）") +
       " · 內心：「" + inner + "」"]);
@@ -335,7 +335,7 @@ var cls = lastRoll.outcome === "crit" ? "crit" : (lastRoll.outcome === "fumble" 
 html += '<div class="roll-chip"><span>d20 <b>' + lastRoll.d20 + "</b>" + (partsStr ? "（" + partsStr + "）" : "") +
 " ＝ <b>" + lastRoll.total + "</b>，難度 <b>" + lastRoll.dc + '</b></span><span class="verdict ' + cls + '">' + outcomeText(lastRoll.outcome) + "</span></div>";
 }
-if (bodyEntry === lastRes && lastRes.deltas && lastRes.deltas.length){
+if (lastRes && bodyEntry === lastRes && lastRes.deltas && lastRes.deltas.length){
 html += '<div class="delta-chips">' + lastRes.deltas.map(function(x){
 return '<span class="' + (x.up ? "up" : "down") + '">' + esc(x.t) + "</span>";
 }).join("") + "</div>";
@@ -350,7 +350,7 @@ esc(ATTR_NAME[cp.attr]) + "判定 · 難度 <b>DC " + cp.dc + "</b>（" + dcLabe
 " ＝ 合計 <b>" + fmtSigned(cp.bonus) + "</b> · 擲出 <b>" + need + "</b> 以上成功" +
 "（自然 20 大成功 · 自然 1 大失敗）</div>";
 }
-if (bodyEntry === lastRes && lastRes.changeLog) html += changeLogHtml(lastRes.changeLog);
+if (lastRes && bodyEntry === lastRes && lastRes.changeLog) html += changeLogHtml(lastRes.changeLog);
 $("dialogue").innerHTML = html;
 updateInputState();
 }

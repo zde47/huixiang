@@ -505,7 +505,7 @@ var COMP_REACT46 = {
           line = next.apply(this, arguments);
           tries++;
         }
-        if (line && BubbleCool.seen(line)){
+        if (line && BubbleCool.seen(line) && NPCS[id]){
           var n = NPCS[id], ok = BubbleCool.lastOk();
           var pool = ok
             ? [n.name + "看著你，點了點頭：「剛才那一下，不錯。」", n.name + "把話收了回去，只留下一句：「走吧，趁霧還沒合上。」"]

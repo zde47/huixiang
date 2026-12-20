@@ -121,7 +121,7 @@ function buildSchedule(rng){
     if (ok) order = cand;
   }
   if (!order) order = pool;
-  var liarNpc = rng.pick(["rim","kain"]);
+  var liarNpc = rng.pick(["xiaoman","lin"]);
   return order.map(function(id){
     var sk = skelById(id);
     var affix = null;
