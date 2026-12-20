@@ -44,36 +44,28 @@
   TellerPipeline.verifyGate = function(teller){
     return isVerified() && !teller._disabled55;
   };
-  /* ctx 帶三表帳本：已揭曉與代價，模型不得重複揭曉或丟掉代價句 */
+  /* ctx 帶資訊帳本與夢魘記憶白名單 */
   TellerPipeline.ctxStory = function(teller, c){
     try {
       var st = (typeof Story53 === "object" && Story53.st) ? Story53.st() : null;
-      c.story = { revealed: st ? Object.keys(st.revealed || {}) : [],
-        price: !!(st && st.price), priceWarned: !!(st && st.priceWarned) };
-    } catch(e){ c.story = { revealed:[], price:false }; }
+      c.story = { revealed: st ? Object.keys(st.revealed || {}) : [] };
+    } catch(e){ c.story = { revealed:[] }; }
   };
-  var PRICE_TAIL = "碎片落進掌心時，你腦子裡有什麼輕輕斷了——媽媽在廚房喊你名字的聲音，水壺叫得尖，她喊的那個調子，你想不起來了。記得她會喊，記不得怎麼喊。";
   TellerPipeline.postPrepare = function(teller, kind, body){
     try {
       if (kind === "narrate"){
         var st = (typeof Story53 === "object" && Story53.st) ? Story53.st() : null;
         body.must_keep = body.must_keep || [];
-        if (st && st.price && body.must_keep.indexOf(PRICE_TAIL) < 0) body.must_keep.push(PRICE_TAIL);
-        if (body.template && body.template.indexOf("喊你名字") >= 0 && body.must_keep.indexOf(PRICE_TAIL) < 0)
-          body.must_keep.push(PRICE_TAIL);
         if (!body.ctx) body.ctx = teller.ctx();
-        if (body.ctx && !body.ctx.story) body.ctx.story = { revealed: st ? Object.keys(st.revealed || {}) : [], price: !!(st && st.price) };
+        if (body.ctx && !body.ctx.story) body.ctx.story = { revealed: st ? Object.keys(st.revealed || {}) : [] };
       }
     } catch(e){}
   };
   TellerPipeline.postSettleOk = function(teller, kind, body, j){
     if (j && j.ok){
       teller.missesByKind[kind] = 0;
-      if (kind === "narrate" && typeof j.text === "string" && body.must_keep){
-        body.must_keep.forEach(function(t){
-          if (t && j.text.indexOf("喊你名字") < 0) j.text += t; /* protectedTail */
-        });
-      }
+      if (typeof j.text === "string") j.text = j.text.replace(/主神/g, "白霧");
+      if (typeof j.opening === "string") j.opening = j.opening.replace(/主神/g, "白霧");
       return j;
     }
     var code = (j && (j.error || j.reason)) || "bad";

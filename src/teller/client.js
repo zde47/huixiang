@@ -46,10 +46,15 @@ var Teller = {
     var c = {
       phase:S.phase, mode:S.mode || "main", turn:S.turnsUsed + 1,
       region:{ name:R.name, place:R.place, guardian:R.guardian },
-      traveler:{ name:S.charName, bg:S.charBg,
+      traveler:{ name:S.charName, bg:S.charBg, identity:S.identity, gender:S.gender || "m",
+        identity_skill:S.identitySkill ? S.identitySkill.name : null,
+        echo_card:S.echoCard || null,
         traits:(S.traits || []).map(function(t){ return t.name; }),
         weakness:S.weakness ? S.weakness.name : null },
-      hp:S.hp, max_hp:S.maxHp, gold:S.gold, supplies:S.sup, shards:S.shards,
+      hp:S.hp, max_hp:S.maxHp, mind:S.mind, max_mind:S.maxMind, gold:S.gold, supplies:S.sup, shards:S.shards,
+      reactions:S.reactions || null,
+      nightmare_memory:S.nightmareMemory || null,
+      ferry_visits:S.ferryVisits || 0,
       inventory:inv, all_items:Object.keys(ITEMS),
       equipped:(typeof equippedList === "function") ? equippedList() : [],
       other_guardians:REGIONS.filter(function(r){ return r.id !== R.id; }).map(function(r){ return r.guardian; })
@@ -64,9 +69,9 @@ var Teller = {
         hint:EVENT_HINTS[cur.skel.id] || "" };
       if (cur.npcId && NPCS[cur.npcId]) c.npc = { name:NPCS[cur.npcId].name, title:NPCS[cur.npcId].title };
     } else if (S.phase === "guardian"){
-      c.scene = { name:"守護者試煉 · " + R.guardian, hint:"守護者在等旅人證明自己" };
+      c.scene = { name:"地區之魘 · " + R.guardian, hint:"面對地區之魘可選擇打、用線索看穿、開口安撫或轉身逃走" };
     } else if (S.phase === "interlude"){
-      c.scene = { name:"路途之間", hint:"旅人站在路口，可以休息、整理背包或繼續前進" };
+      c.scene = { name:"段間分岔", hint:"旅人站在白霧岔路前，可選擇下一座地區、休整或繼續前進" };
     }
     return c;
   },
@@ -140,7 +145,7 @@ var Teller = {
     Object.keys(b).forEach(function(n){ if ((b[n] || 0) > (a[n] || 0)) gained.push(n); });
     Object.keys(a).forEach(function(n){ if ((a[n] || 0) > (b[n] || 0)) lost.push(n); });
     var ctx = this.ctx();
-    ctx.mentioned_npcs = ["諾瓦","莉姆","凱恩"].filter(function(n){ return core.indexOf(n) >= 0; });
+    ctx.mentioned_npcs = ["江萊","小滿","林姐"].filter(function(n){ return core.indexOf(n) >= 0; });
     var named = Object.keys(ITEMS).filter(function(n){ return core.indexOf(n) >= 0; });
     var payload = { ctx:ctx, input:cfg.input, template:core,
       outcome:{ crit:"大成功", success:"成功", fail:"失敗", fumble:"大失敗" }[outcome] || outcome,

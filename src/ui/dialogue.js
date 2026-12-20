@@ -18,12 +18,14 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
     rows.push(["判定", "無需判定 → " + outcomeText(outcome)]);
   }
   if (before.bond !== S.bond)
-    rows.push(["與這片土地的牽絆", before.bond + " → " + S.bond + "（" + fmtSigned(S.bond - before.bond) + "）"]);
-  if (cfg.skillUsed) rows.push(["權柄技能", "〈" + cfg.skillUsed + "〉已消耗一次並進入冷卻"]);
-  if (cfg.skillKept) rows.push(["權柄技能", "〈" + cfg.skillKept + "〉屬性與本次判定不符，未消耗、仍保持啟用，下一次符合屬性時生效"]);
-  if (cfg.noCheck && (cfg._bonusKept || cfg.skillKept)) rows.push(["加成保留", "日常免判定不消耗道具加成與權柄技能"]);
+    rows.push(["與這片霧的牽絆", before.bond + " → " + S.bond + "（" + fmtSigned(S.bond - before.bond) + "）"]);
+  if (before.mind != null && S.mind != null && before.mind !== S.mind)
+    rows.push(["心神變化", before.mind + " → " + S.mind + "（" + fmtSigned(S.mind - before.mind) + "）"]);
+  if (cfg.skillUsed) rows.push(["記憶烙印", "〈" + cfg.skillUsed + "〉已消耗一次並進入冷卻"]);
+  if (cfg.skillKept) rows.push(["記憶烙印", "〈" + cfg.skillKept + "〉屬性與本次判定不符，未消耗、仍保持啟用"]);
+  if (cfg.noCheck && (cfg._bonusKept || cfg.skillKept)) rows.push(["加成保留", "日常免判定不消耗道具加成與記憶烙印"]);
   if (cfg._paid && (cfg._paid.costGold > 0 || cfg._paid.costSup > 0))
-    rows.push(["實付", "金幣 " + cfg._paid.gold + (cfg._paid.costGold > cfg._paid.gold ? "（應付 " + cfg._paid.costGold + "，不足部分效果縮水）" : "") +
+    rows.push(["實付", (S.mode === "tavern" ? "金幣 " : "零錢 ") + cfg._paid.gold + (cfg._paid.costGold > cfg._paid.gold ? "（應付 " + cfg._paid.costGold + "，不足部分效果縮水）" : "") +
       (cfg._paid.costSup > 0 ? " · 補給 " + cfg._paid.sup + (cfg._paid.costSup > cfg._paid.sup ? "（應付 " + cfg._paid.costSup + "）" : "") : "")]);
   if (cfg._hpNotes && cfg._hpNotes.length) rows.push(["傷害來源", cfg._hpNotes.join(" · ")]);
   if (cfg._critNote) rows.push(["大成功", cfg._critNote]);
@@ -45,8 +47,8 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
       (aAtt !== bAtt ? "（" + fmtSigned(aAtt - bAtt) + "）" : "（不變）") +
       " · 內心：「" + inner + "」"]);
   } else if (cfg.special === "guardian"){
-    rows.push(["守護者", ok ? "內心：「證明夠了。碎片，拿去吧。」"
-      : "內心：「還不夠。但你看懂的每一角，都算數。」"]);
+    rows.push(["地區之魘", ok ? "執念鬆動，通往下一段的出口敞開了。"
+      : "壓迫仍未消散，但你看清了一角破綻。"]);
   } else {
     rows.push(["霧中之人的態度", "這一幕沒有態度變化"]);
   }
@@ -54,11 +56,11 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
     ? echoesAdded.map(function(e){ return "〈" + ECHO_LABEL[e.type] + "〉「" + e.text + "」"; }).join(" · ")
     : "無"]);
   if (cfg.special === "guardian" && ok){
-    rows.push(["碎片", "歸還碎片 +1（" + S.shards + "/3）"]);
+    rows.push(["進度", "已穿過本座地區之魘（" + S.shards + "/3）"]);
   } else if (cfg.special === "guardian"){
     rows.push(["推進", S.guardianFails >= GUARDIAN_TRIES
-      ? "第三次失敗，守護者不再開門：以血換碎片，或空手離開"
-      : "不花時間；洞察 +" + insightBonus() + "、威壓 -" + guardianPressure() + "、判語 -40；還能試 " + guardianTriesLeft() + " 次"]);
+      ? "第三次失手：可硬扛傷勢強行穿過，或轉身繞開"
+      : "不花時間；洞察 +" + insightBonus() + "、壓迫 -" + guardianPressure() + "；還能試 " + guardianTriesLeft() + " 次"]);
   } else if (!ok){
     rows.push(["推進", "失手也不會停在原地：這一幕落幕，路繼續往前"]);
   }
@@ -90,121 +92,99 @@ function consequenceTail(cfg, outcome){
   return "";
 }
 
-/* NPC 在場提問由 NPC 回答（不花時間），答案扣住問題關鍵字與 NPC 個性。 */
+/* NPC 在場提問由 NPC 回答（不花時間），遵守渡口不劇透規則。 */
 function npcAnswerBase(text, npcId){
-  var npc = NPCS[npcId];
-  var att = S.attitudes[npcId];
+  var npc = NPCS[npcId] || { name:"對方", title:"路人", note:"" };
+  var att = S.attitudes[npcId] || 0;
   var warm = att >= 2, cold = att <= -2;
   function line(s){ return "「" + s + "」"; }
   var turnN = (S._npcAskCount && S._npcAskCount[npcId]) || 0;
   function pick(list){ return list[turnN % list.length]; }
+  if (/我會回來/.test(text) && (npcId === "xiaoman" || npcId === "jianglai")){
+    return line("『我會回來』這句不寫。寫了也送不到——換別句吧。");
+  }
+  if (/(帳本|木箱|這筆|不用還了|等過了)/.test(text) && (npcId === "jianglai" || npcId === "xiaoman")){
+    return npcId === "jianglai"
+      ? line("木箱裡都是些早年的舊帳和廢紙，沒什麼好看的。先喝杯熱茶吧。")
+      : line("那是阿兄收著的舊本子，我沒怎麼翻過。外頭雨還沒停，再坐會兒吧。");
+  }
   if (/(你|妳)(自己|是怎麼|為什麼|為何|的過去|從哪|怎麼會|以前是|在這裡多久|在這多久)/.test(text)){
-    if (cold) return line("我的事輪不到你問。先管好你自己的路。");
-    if (npcId === "nova") return line(pick([
-      "我？上一輪被喚來的人，跟你一樣。集齊了碎片，卻在門前回了頭——之後就留在霧裡，變成你現在看到的樣子。",
-      "我走得比你早一輪。路上答應過一個人會回來，結果我沒回去。這件灰袍，是那趟路剩下的。",
-      "我記得的東西比我想記得的多。所以我說話慢——每一句，都怕說錯第二次。"]));
-    if (npcId === "rim") return line(pick([
-      "我啊，在霧裡擺攤擺得比守護者站崗還久。來來去去的旅人，帳都記在這本裡。",
-      "為什麼做生意？霧裡什麼都會散，只有帳不會。記下來的，就算過一輪也還在。",
-      "我以前也是旅人，後來發現賣東西給旅人比自己走路划算。別問我拿到幾枚碎片——商業機密。"]));
-    if (npcId === "kain") return line(pick([
-      "我守著這片霧，守了很久。上一個我想保護的人，在我拔劍之前就走進了霧裡。",
-      "騎士的誓言只剩一半還算數。另一半，留在我沒來得及出鞘的那一天。",
-      "我不多話。劍出鞘一次，就要有一次的理由——這是我給自己的規矩。"]));
+    if (cold) return line("我的事輪不到你問。先顧好你自己吧。");
+    if (npcId === "jianglai") return line(pick([
+      "我？只是在這渡口陪妹妹擺個代筆攤，替來往的人寫幾封信，賺點茶錢。",
+      "這個夏天雨下得久了點，不過能跟小滿安安穩穩擺攤，也沒什麼不好。",
+      "我沒什麼遺憾啊，就是等這場雨停了，再帶小滿去吃碗熱湯麵。"]));
+    if (npcId === "xiaoman") return line(pick([
+      "我跟著阿兄一起在渡口寫信，三文一封，字跡工整。",
+      "阿兄平常話不多，但泡的茶很暖。你要是不急著趕路，可以坐下歇會兒。",
+      "這渡口每天都有人排隊寄信，我也不知道信最後寄去哪了，但大家寫完好像都輕鬆了些。"]));
+    if (npcId === "lin") return line(pick([
+      "我啊，進霧裡早了點，發現跟路過的旅人以物易物比自己硬闖划算多了。",
+      "每個人帶進來的日常物件都派得上用場——行動電源、止痛藥、折疊傘，這些在霧裡比什麼都實在。",
+      "我以前也是普通上班族，後來在霧裡待久了，學會先算清楚手邊能用的籌碼。"]));
     return line("我是" + npc.name + "，" + npc.title + "。" + npc.note);
   }
   if (/(這裡|眼前|現在|這是|這個|發生了什麼|怎麼回事)/.test(text) && S.phase === "event" && S.current && S.current.skel &&
-      !/碎片|歸還之門|守護者|試煉|上一輪|殘影|價格|多少錢|路|方向|出口/.test(text)){
+      !/渡口|出口|魘|價格|多少錢|路|方向/.test(text)){
     var h = EVENT_HINTS[S.current.skel.id];
     if (h){
-      if (npcId === "nova") return line("你看得到的，我也看得到。要怎麼做，是你的事。") + "你順著他的目光再看一遍：" + h;
-      if (npcId === "rim") return line("這句免費，下一句就要收錢了：自己看。") + "你把眼前的局面再看一遍：" + h;
-      if (npcId === "kain") return line("動手之前，先想清楚你要的是什麼。") + "你把眼前的局面再看一遍：" + h;
+      if (npcId === "lin") return line("這句免費，下一句可要收零錢了：自己看仔細點。") + "你把眼前的局面再看一遍：" + h;
+      if (npcId === "jianglai") return line("別急，先喝口熱茶慢慢看。") + "你把眼前的局面再看一遍：" + h;
       return "你把眼前的局面再看一遍：" + h;
     }
   }
-  if (/碎片|歸還之門|門/.test(text)){
-    if (npcId === "kain") return line("碎片在守護者身後。我不會替你去拿，但如果你拿得堂堂正正，我會讓路。");
-    if (npcId === "nova") return line("碎片在守護者身後。集齊三枚，門就會開——開了之後回不回頭，是你的事。上一輪，我在門前猶豫了。");
-    if (npcId === "rim") return line("碎片？守護者那兒。想買情報可以，價格另談。門開了記得回來光顧。");
-    return line("碎片由守護者守著。證明自己，它自然會讓路。門後的事，我不替你決定。");
+  if (/出口|回家|離開|醒/.test(text)){
+    if (npcId === "jianglai") return line("想走的人沿著霧淡的地方一直往前走，自然會找到出口。別急，雨裡路滑。");
+    if (npcId === "xiaoman") return line("聽說走到霧的盡頭就能回去原本的那一秒。阿兄說，還不急。");
+    if (npcId === "lin") return line("出口在三座地區之後。別硬跟每一隻魘拚命，先找線索看穿它們卡在哪件事裡。");
+    return line("順著霧薄的方向往前走，走到盡頭就會看到屬於你自己的出口。");
   }
-  if (/守護者|試煉/.test(text)){
-    var R = regionNow();
-    if (npcId === "nova") return line(R.guardian + "不會追你。被它震退，就退回門檻外看清楚再站回去。別像我一樣，急著證明。");
-    if (npcId === "rim") return line(R.guardian + "啊……那傢伙不收賄賂，收誠意。被震退了就喘口氣，再站回去，它等得起。");
-    if (npcId === "kain") return line("我跟" + R.guardian + "交過手。它看的不是你的劍，是你出劍的理由。");
-    return line("訴說、挑戰、承諾都可以。被震退不丟人，看懂它的規律再上。");
+  if (/魘|怪|危險|小心|注意/.test(text)){
+    if (cold) return line("霧裡哪裡都危險，自己睜大眼睛。");
+    if (npcId === "jianglai") return line("渡口這邊很安靜，那些吵鬧的東西從來不往屋簷下靠。");
+    if (npcId === "xiaoman") return line("我沒見過外頭的魘，阿兄也不讓我走太遠。你自己要小心。");
+    if (npcId === "lin") return line("碰到魘別光顧著硬砸，留意每座地區的線索——看穿執念省力得多。");
+    return line("小心體力也小心心神，別讓白霧把你原本的記憶磨淡了。");
   }
-  if (/上一輪|殘影|諾瓦|以前|過去/.test(text)){
-    if (npcId === "nova") return line("上一輪的我，集齊了碎片，卻在門前回了頭。理由……你走到門前就懂了。");
-    if (npcId === "rim") return line("諾瓦？那個灰袍的。欠我一筆帳還沒還——上一輪的帳，這一輪還在。");
-    if (npcId === "kain") return line("上一輪的旅人，我見過。那人走得很快，快到忘了回頭說再見。");
-    return line("殘影是上一輪旅人的痕跡。聽他的話，但別走他的路。");
-  }
-  if (/危險|小心|注意/.test(text)){
-    if (cold) return line("危險到處都是。至於哪裡最危險，自己看。");
-    if (npcId === "nova") return line("小心霧裡的回聲，還有你自己說過的話。這裡，話比劍利。");
-    if (npcId === "rim") return line("小心太便宜的好運，還有說謊的人——包括我，偶爾。");
-    if (npcId === "kain") return line("霧安靜下來的地方最危險。聽見自己心跳的時候，就是該停下的時候。");
-    return line("小心那些帶著詛咒氣味的東西，還有狂暴的亂流。失手，會比平常更痛。");
-  }
-  if (/價格|多少錢|買|賣|補給|藥水/.test(text)){
-    if (npcId === "rim") return line("補給 18、繃帶 15、藥水 25、星塵粉 30。明碼標價，童叟無欺——至少聽起來是。");
-    if (npcId === "nova") return line("金幣在這裡能買補給和道具，買不到碎片。商人莉姆的攤子，價格還算公道。");
-    return line("要買東西找莉姆。她的價格……看她心情，也看你態度。");
-  }
-  if (/路|方向|哪裡|怎麼走|出口/.test(text)){
-    var R2 = regionNow();
-    if (npcId === "nova") return line("往" + R2.name + "深處走，守護者在那裡等著。路會自己出現，只要你一直往前。");
-    if (npcId === "rim") return line("方向？往前走就是了。這裡的路，繞來繞去都通向守護者。");
-    if (npcId === "kain") return line("跟著我劍尖指的方向。那邊的霧最厚，守護者就在後面。");
-    return line("沿著霧最薄的地方走。" + R2.guardian + "的氣息，就是路標。");
+  if (/價格|多少錢|買|賣|補給|藥/.test(text)){
+    if (npcId === "lin") return line("補給 18、醫療繃帶 15、熱薑茶 22、止痛藥 25、備用行動電源 28、幸運硬幣 32。童叟無欺。");
+    if (npcId === "jianglai" || npcId === "xiaoman") return line("我們這裡只收三文代寫書信，茶水免費，不賣別的東西。");
+    return line("要補物資找林姐的舊物攤，日常用品挺齊全。");
   }
   if (/你是誰|你的名字|介紹/.test(text))
     return line("我是" + npc.name + "，" + npc.title + "。" + npc.note);
-  if (/我該|怎麼辦|建議|怎麼做/.test(text)){
-    if (warm) return line("照你的方式來。你說過的話，這裡都記得——那就是你的力量。");
-    if (npcId === "nova") return line("先觀察，再決定。用你自己的說法——這裡聽得懂真心話，也聽得懂謊。");
-    if (npcId === "rim") return line("先看價格，再看人心。喔，還有——金幣留著買補給，別亂花。");
-    return line("看清局面再出手。失敗了路還在，但傷會留著，別硬撐。");
+  if (/雨|天氣|夏天/.test(text) && (npcId === "jianglai" || npcId === "xiaoman")){
+    return npcId === "jianglai"
+      ? line("夏天的午後雷陣雨嘛，下久一點也正常。屋簷下淋不到，坐著就好。")
+      : line("我也覺得這場雨下了好久，不過聽著雨聲寫字挺靜心的。");
   }
-  if (/羈絆|留下|留下來/.test(text)){
-    if (npcId === "nova") return line("留下來的人，要替離開的人守門。那需要很深的羈絆，和聽懂殘影的話。");
-    return line("留不留，是門前的事。先把路走完，再想這個問題。");
-  }
-  if (cold) return line(pick(["……你問得太多了。先證明自己，再來問我。", "我沒義務回答你。", "問完了？那就讓開。"]));
-  if (npcId === "nova") return line(pick([
-    "這個問題，上一輪的我也問過。答案是我自己走出來的，不是別人給的。",
-    "我知道一些，但說出口就不準了。你親眼看見的，比我說的可靠。",
-    warm ? "你問得很好。答案不在我這裡，在你接下來怎麼走——我會看著。" : "霧會回答你，只是不一定用你聽得懂的方式。"]));
-  if (npcId === "rim") return line(pick([
-    "這種問題不在我的貨單上。要不要看看別的？今天藥水有貨。",
-    "答案嘛，我有。價格嘛，你付不起。開玩笑的——我真的不知道。",
-    warm ? "老顧客問，我就老實說：我不知道。但我知道誰都別全信，包括我。" : "嗯……這個嘛，下次再告訴你。"]));
-  if (npcId === "kain") return line(pick([
-    "我不擅長回答問題。我只知道，猶豫比選錯更傷人。",
-    "這種事，問劍比問我有用。",
-    warm ? "你想知道的，我也想知道。我們一起往前看吧。" : "……自己去找答案。"]));
-  if (warm) return line("好問題。答案不在我這裡，在你接下來怎麼走——我會看著。");
-  return line("好問題。這裡的規矩是：你說、你做，世界記得。想知道更多，就往前走。");
+  if (cold) return line(pick(["……你問得太多了。先顧好眼前的路吧。", "我沒義務回答這個。", "問完了？那就請便。"]));
+  if (npcId === "jianglai") return line(pick([
+    "這個我倒沒多想過。外頭霧重，先喝口熱茶暖暖身子吧。",
+    "有什麼沒說完的話，花三文請小滿幫你寫下來，心裡會輕一點。",
+    warm ? "你看起來走了不少路。不急的話，雨停之前都可以在屋簷下坐著。" : "路上小心，別讓白霧把方向繞昏了。"]));
+  if (npcId === "xiaoman") return line(pick([
+    "我只管替人寫信，別的事問阿兄比較清楚——雖然他多半也不太說。",
+    "這封信的墨快乾了，你想寫的話我可以幫你留一張紙。",
+    warm ? "你跟別的過路客不一樣，問的話特別仔細。" : "外頭雨大，別站太靠近屋簷邊喔。"]));
+  if (npcId === "lin") return line(pick([
+    "這問題不在我的價目表上。要不要順便帶罐熱薑茶？",
+    "霧裡什麼消息都有真有假，別全信，也別全不信。",
+    warm ? "熟客問我就老實說：留點心神到最後一段，別把精神全耗在半路上。" : "嗯……先買點補給再聊吧。"]));
+  return line("答案不在我這裡，在你接下來怎麼面對這片霧。");
 }
 
 function npcMemoryLine(npcId){
   var cands = [];
   if (S.echoes && S.echoes.length){
     var e = S.echoes[S.echoes.length - 1];
-    cands.push("你在" + e.region + "留下的那道" + (ECHO_LABEL[e.type] || "回響") + "，我還記得——這裡的人，都記得。");
+    cands.push("你在" + e.region + "說過的話，霧裡還留著一點迴音。");
   }
   if (S.lastAct && S.lastAct.ev)
-    cands.push("剛才在" + S.lastAct.ev + "，" + (S.lastAct.free ? "你那句" + S.lastAct.words : "你" + S.lastAct.words) + "，霧都看見了。");
-  if (S.shards > 0) cands.push("你已經拿到 " + S.shards + " 枚碎片了，腳步比剛來時穩得多。");
-  if (S.hp <= S.maxHp * 0.35) cands.push("你的傷不輕。先顧好自己，路還長。");
-  if (S.clues && S.clues.echo && npcId !== "nova")
-    cands.push("諾瓦那句沒說完的話，你聽懂了——那不容易。");
+    cands.push("剛才在" + S.lastAct.ev + "的動靜，我隱約聽見了。");
+  if (S.hp <= S.maxHp * 0.35) cands.push("你氣色不太好，先包紮或喝點熱的吧。");
+  if (S.maxMind && S.mind <= S.maxMind * 0.35) cands.push("你眼神有點恍神，別一直盯著濃霧看太久。");
   if (!S._npcAskCount) S._npcAskCount = {};
-  /* 同一句記憶已經有人說過，就不讓第二個人原封不動再說一次 */
   cands = cands.filter(function(c){ return (S._memSaid || []).indexOf(c) < 0; });
   if (!cands.length) return null;
   var n = S._npcAskCount[npcId] || 0;
@@ -216,25 +196,21 @@ function npcAnswer(text, npcId){
   if (!S._npcAskCount) S._npcAskCount = {};
   var mem = npcMemoryLine(npcId);
   S._npcAskCount[npcId] = (S._npcAskCount[npcId] || 0) + 1;
-  if (mem && (S._npcAskCount[npcId] % 2 === 1 || /好問題/.test(base))){
+  if (mem && (S._npcAskCount[npcId] % 2 === 1)){
     (S._memSaid = S._memSaid || []).push(mem);
-    return base + NPCS[npcId].name + "又看了你一眼：「" + mem + "」";
+    return base + (NPCS[npcId] ? NPCS[npcId].name : "對方") + "又看了你一眼：「" + mem + "」";
   }
   return base;
 }
 
 function guardianAnswer(text){
   var R = regionNow();
-  if (/碎片|門/.test(text))
-    return "「碎片在我身後。證明自己，它就是你的。門的事，集齊之後再說。」";
-  if (/試煉|怎麼|如何|方法/.test(text))
-    return "「訴說、挑戰、承諾、祈禱……用你自己的方式。被震退，就看懂了再站回來。」";
-  if (/上一輪|諾瓦|殘影/.test(text))
-    return "「上一輪的旅人，也站在你現在的位置。他的選擇，你不必重蹈。」";
+  if (/出口|離開|怎麼過/.test(text))
+    return "「" + R.guardian + "只是白霧凝出的執念。硬打、用線索看穿、開口安撫，或轉身逃開，由你自己選。」";
   S._gAsk = (S._gAsk || 0) + 1;
-  return ["「" + R.guardian + "緩緩睜眼，像是聽見了你的問題，卻只回以沉默——」",
-    "「你問我，不如問你在" + R.name + "一路上看見了什麼。我守著的，就藏在那裡。」",
-    "「答案你已經碰過了。說出你看見的，再說出你相信的——我就讓路。」"][(S._gAsk - 1) % 3];
+  return [R.guardian + "沒有真正回答你，只反覆重播著同一段模糊的低語。",
+    "你聽見這座地區的線索在白霧裡迴盪——點破它卡在哪件事裡，就能讓它鬆開出口。",
+    "「" + (GUARDIAN_RIDDLE[R.id] || "說出你看見的線索。") + "」"][(S._gAsk - 1) % 3];
 }
 
 function recoverFromError(err){
@@ -283,7 +259,7 @@ function presentClarify(llmCards, said){
     cards = llmCards.map(function(t){ return { tag:"也許你想", text:t }; });
   } else if (S.phase === "guardian"){
     var R = regionNow();
-    cards = (R.trial || []).map(function(tr){ return { tag:"專屬試煉", text:tr.t }; });
+    cards = (R.trial || []).map(function(tr){ return { tag:"看穿方式", text:tr.t }; });
     if (!cards.length) cards = SUGGESTION_SETS.guardian;
   } else {
     cards = SUGGESTION_SETS[S.current.skel.id] || SUGGESTION_SETS.guardian;
@@ -335,7 +311,7 @@ if (direct){
 } else if (lastRes && (!lastN || idx(lastRes) > idx(lastN))){
   bodyEntry = lastRes; body = Teller.isPending(lastRes) ? "霧裡的回聲正在成形……" : lastRes.t;
   if (!S.awaiting && S.phase === "event" && S.current) sub = fillText(S.current.descText || S.current.skel.desc, S.current);
-  else if (S.phase === "guardian" && (!S.awaiting || S.pendingNext === "guardian")) sub = "守護者還在等你 · 還能試 " + guardianTriesLeft() + " 次（洞察 +" + insightBonus() + "，威壓 -" + guardianPressure() + "）";
+  else if (S.phase === "guardian" && (!S.awaiting || S.pendingNext === "guardian")) sub = "地區之魘仍在前方 · 還能試 " + guardianTriesLeft() + " 次（洞察 +" + insightBonus() + "，壓迫 -" + guardianPressure() + "）";
   if (lastMe && idx(lastMe) < idx(lastRes)) sub = "你：" + lastMe.t + (sub ? " · " + sub : "");
 } else if (lastN){
   bodyEntry = lastN; body = lastN.t;

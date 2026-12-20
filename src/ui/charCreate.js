@@ -13,58 +13,35 @@ function cleanBgText(bg){
   return out || "一個普通人，醒來就在這裡";
 }
 
-function parseCharacter(name, bg, avatar, alloc){
-var bgRaw = stripTags(bg);
-bg = cleanBgText(bg);
-var bgCut = !!bgRaw && bg.replace(/[，。；;\s]/g, "") !== bgRaw.replace(/[，。；;\s]/g, "");
-name = stripTags(name) || "無名旅人";
-var cheat = BG_CHEAT_WORDS.some(function(w){
-  var at = bg.indexOf(w);
-  return at >= 0 && !IntentParser._negated(bg, at);
-});
-var traits = [];
-TRAIT_RULES.forEach(function(r){
-if (traits.length >= 3) return;
-if (r.kw.some(function(w){ return bg.indexOf(w) >= 0;})) traits.push({ name:r.name, attr:r.attr, desc:r.desc});
-});
-if (cheat) traits.unshift({ name:"愛吹牛的人", attr:"魅", desc:"書把你的誇口改寫成這樣：嘴巴很厲害，僅此而已。"});
-traits = traits.slice(0, 3);
-var weakness = null;
-WEAKNESS_RULES.forEach(function(r){
-if (!weakness && r.kw.some(function(w){ return bg.indexOf(w) >= 0;}))
-weakness = { name:r.name, attr:r.attr, desc:r.desc};
-});
-var stats = { "力":10, "敏":10, "智":10, "魅":10, "感":10};
-var points = [3, 2, 1];
-if (!traits.length){
-var order = RNG.shuffle(ATTRS.slice());
-traits.push({ name:"無名旅人", attr:order[0], desc:"書讀不懂你的過去，只好先這樣寫。"});
-stats[order[0]] += 3; stats[order[1]] += 2; stats[order[2]] += 1;
-} else {
-traits.forEach(function(t, i){ stats[t.attr] += points[i] || 0;});
-var used = traits.length === 1? 3: (traits.length === 2? 5: 6);
-var rest = 6 - used;
-if (rest > 0){
-var others = RNG.shuffle(ATTRS.filter(function(a){ return a!== traits[0].attr;}));
-for (var i = 0; i < rest; i++) stats[others[i % others.length]] += 1;
-}
-}
-if (!weakness){
-var pool = GENERIC_WEAKNESSES.filter(function(w){ return!traits.length || w.attr!== traits[0].attr;});
-weakness = RNG.pick(pool.length? pool: GENERIC_WEAKNESSES);
-weakness = { name:weakness.name, attr:weakness.attr, desc:weakness.desc};
-}
-if (alloc){
-  ATTRS.forEach(function(a){ stats[a] = clamp(Math.round(alloc[a] || 10), 7, 15); });
-  var sum = ATTRS.reduce(function(x,a){ return x + stats[a]; }, 0);
-  while (sum > 56){ var hi = ATTRS.slice().sort(function(x,y){ return stats[y] - stats[x]; })[0]; stats[hi]--; sum--; }
-  while (sum < 56){ var lo = ATTRS.slice().sort(function(x,y){ return stats[x] - stats[y]; })[0]; stats[lo]++; sum++; }
-} else {
-  stats[weakness.attr] = Math.max(7, stats[weakness.attr] - 2);
-  ATTRS.forEach(function(a){ stats[a] = clamp(stats[a], 7, 15);});
-}
-return { name:name, bg:bg, avatar:avatar, traits:traits, weakness:weakness, stats:stats, cheat:cheat, bgCut:bgCut,
-gold: bg.indexOf("商人") >= 0 || bg.indexOf("生意") >= 0? 55: 30};
+function parseCharacter(name, bg, avatar, alloc, gender){
+  var idDef = typeof identityById === "function" ? identityById(avatar) : (IDENTITIES[0] || { id:"student", name:"學生", stats:{ "力":10,"敏":12,"智":13,"魅":12,"感":13 }, skill:{ name:"學得快", attr:"智", desc:"失敗後，下一次同類判定 +2" }, item:"筆記本", defaultNames:{ m:"林默", f:"林澄" } });
+  var g = (gender === "f") ? "f" : "m";
+  var defName = (idDef.defaultNames && idDef.defaultNames[g]) || "無名旅人";
+  name = stripTags(name) || defName;
+  var bgRaw = stripTags(bg);
+  var autoBg = idDef.name + "（" + (g === "f" ? "女" : "男") + "） · " + (idDef.skill ? idDef.skill.name : "");
+  bg = bgRaw ? cleanBgText(bgRaw) : autoBg;
+  var bgCut = !!bgRaw && bg.replace(/[，。；;\s]/g, "") !== bgRaw.replace(/[，。；;\s]/g, "");
+  var stats = Object.assign({}, idDef.stats || { "力":12, "敏":12, "智":12, "魅":12, "感":12 });
+  if (alloc){
+    ATTRS.forEach(function(a){ if (alloc[a] != null) stats[a] = clamp(Math.round(alloc[a]), 7, 18); });
+  }
+  var traits = [];
+  if (idDef.skill){
+    traits.push({ name:idDef.skill.name, attr:idDef.skill.attr || "智", desc:idDef.skill.desc });
+  }
+  var weakness = null;
+  WEAKNESS_RULES.forEach(function(r){
+    if (!weakness && r.kw.some(function(w){ return bg.indexOf(w) >= 0; }))
+      weakness = { name:r.name, attr:r.attr, desc:r.desc };
+  });
+  if (!weakness){
+    var pool = GENERIC_WEAKNESSES.filter(function(w){ return !traits.length || w.attr !== traits[0].attr; });
+    var pick = RNG.pick(pool.length ? pool : GENERIC_WEAKNESSES);
+    weakness = { name:pick.name, attr:pick.attr, desc:pick.desc };
+  }
+  return { name:name, bg:bg, avatar:idDef.id, gender:g, traits:traits, skill:idDef.skill || null,
+    weakness:weakness, stats:stats, cheat:false, bgCut:bgCut, gold:30 };
 }
 
 /* 公開管線（唯一定義）：showSummonRevealCore → SpecStages
@@ -75,113 +52,149 @@ function showSummonReveal(){
   return r;
 }
 function showSummonRevealCore(){
-var ta = talentObj(), an = anomalyObj(), R = regionNow();
-preloadArt();
-$("summon-stage").innerHTML = sceneImg(R.id) + regionParticles(R.id) + anomalyOverlay(S.anomaly) +
-'<div class="hero"><div class="fig">' + playerArt(S.identity) + "</div></div>";
-var traitText = S.traits.map(function(t){ return "〈" + t.name + "〉";}).join(" ");
-var statText = ATTRS.map(function(a){ return a + S.stats[a];}).join(" ");
-var cards = [
-{ kind:"旅 人", name:S.charName, fig:playerArt(S.identity),
-desc:"「" + S.charBg + "」" + (S.bgCut ? "（書頁劃掉了幾句不屬於來歷的話）" : "") + traitText + " 弱點〈" + S.weakness.name + "〉 " + statText +
-  (ident => ident ? " 起始道具〈" + ident + "〉" : "")((IDENTITIES.filter(function(x){ return x.id === S.identity; })[0] || {}).item)},
-{ kind:"天 賦", name:ta.name, desc:ta.desc, fig:""},
-{ kind:"世界異象", name:an.name, desc:an.desc, fig:""}
-];
-$("summon-cards").innerHTML = cards.map(function(c){
-return '<div class="card"><div class="face back">◆<small>' + c.kind + '</small></div>' +
-'<div class="face front"><span class="kind">' + c.kind + '</span>' +
-(c.fig? '<div class="fig">' + c.fig + "</div>": "") +
-'<span class="name">' + esc(c.name) + '</span><span class="desc">' + esc(c.desc) + "</span></div></div>";
-}).join("");
-showView("summon");
-saveGame(); /* 召喚頁也存檔，中途離開可續 */
-window.scrollTo(0, 0);
-var btn = $("btn-enter");
-btn.disabled = true;
-var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-var els = $("summon-cards").querySelectorAll(".card");
-els.forEach(function(el, i){ setTimeout(function(){ el.classList.add("flip");}, reduced? 30: 350 + i * 450);});
-setTimeout(function(){ btn.disabled = false;}, reduced? 80: 350 + els.length * 450);
+  var R = regionNow();
+  var idDef = typeof identityById === "function" ? identityById(S.identity) : {};
+  var card = typeof echoCardById === "function" ? echoCardById(S.echoCard) : null;
+  var cross = typeof crossingById === "function" ? crossingById(S.crossing) : null;
+  var an = anomalyObj();
+  preloadArt();
+  $("summon-stage").innerHTML = sceneImg(R.id) + regionParticles(R.id) + anomalyOverlay(S.anomaly) +
+    '<div class="hero"><div class="fig">' + playerArt(S.identity) + "</div></div>";
+  var statText = ATTRS.map(function(a){ return a + S.stats[a]; }).join(" ");
+  var cards = [
+    { kind:"旅 人 身 分", name:S.charName + " · " + (idDef.name || "旅人"), fig:playerArt(S.identity),
+      desc:(idDef.skill ? "身分技能〈" + idDef.skill.name + "〉：" + idDef.skill.desc + "。" : "") +
+        " 起始物件〈" + (idDef.item || "隨身物") + "〉 · 弱點〈" + S.weakness.name + "〉 · " + statText },
+    { kind:card && card.hidden ? "隱 藏 回 響 卡" : "回 響 卡", name:card ? card.name : "未接來電",
+      desc:card ? ((card.desc || "") + (card.quote ? "「" + card.quote + "」" : "")) : "", fig:"" },
+    { kind:"穿 越 開 端", name:cross ? (cross.name || cross.title) : an.name,
+      desc:cross ? (cross.opening + "隨身帶著〈" + cross.item + "〉。") : an.desc, fig:"" }
+  ];
+  $("summon-cards").innerHTML = cards.map(function(c){
+    return '<div class="card"><div class="face back">◆<small>' + c.kind + '</small></div>' +
+      '<div class="face front"><span class="kind">' + c.kind + '</span>' +
+      (c.fig ? '<div class="fig">' + c.fig + "</div>" : "") +
+      '<span class="name">' + esc(c.name) + '</span><span class="desc">' + esc(c.desc) + "</span></div></div>";
+  }).join("");
+  showView("summon");
+  saveGame();
+  window.scrollTo(0, 0);
+  var btn = $("btn-enter");
+  btn.disabled = true;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var els = $("summon-cards").querySelectorAll(".card");
+  els.forEach(function(el, i){ setTimeout(function(){ el.classList.add("flip"); }, reduced ? 30 : 350 + i * 450); });
+  setTimeout(function(){ btn.disabled = false; }, reduced ? 80 : 350 + els.length * 450);
 }
 
 
-/* ---------- 創角自點屬性 ---------- */
-var ALLOC = { "力":11, "敏":11, "智":12, "魅":11, "感":11 };
+/* ---------- 創角（點選式：現代身分 + 性別 + 靈魂三問，免配點） ---------- */
+var ALLOC = { "力":10, "敏":12, "智":14, "魅":12, "感":12 };
+var ALLOC_TOTAL = 60, ALLOC_MIN = 7, ALLOC_MAX = 18, ALLOC_TOUCHED = false;
 
-var ALLOC_TOTAL = 56, ALLOC_MIN = 7, ALLOC_MAX = 15, ALLOC_TOUCHED = false;
-
-function allocSum(){ return ATTRS.reduce(function(a,x){ return a + ALLOC[x]; }, 0); }
-
-function renderAlloc(){
-  var el = $("alloc-ui"); if (!el) return;
-  var left = ALLOC_TOTAL - allocSum();
-  el.innerHTML = '<div class="alloc-head"><span>剩餘點數 <b>' + left + "</b> / 總點數 " + ALLOC_TOTAL +
-    '（單項 ' + ALLOC_MIN + "–" + ALLOC_MAX + '）</span><span class="spacer"></span>' +
-    '<button type="button" id="alloc-avg">一鍵平均</button><button type="button" id="alloc-rand">隨機分配</button></div>' +
-    '<div class="alloc-rows">' + ATTRS.map(function(a){
-      return '<div class="alloc-cell"><span class="an">' + ATTR_NAME[a] + '</span><span class="av">' + ALLOC[a] + "</span>" +
-        '<span class="am">修正 ' + fmtSigned(attrMod(ALLOC[a])) + '</span><span class="pm">' +
-        '<button type="button" data-alloc="' + a + ':-1" aria-label="' + ATTR_NAME[a] + '減一"' + (ALLOC[a] <= ALLOC_MIN ? " disabled" : "") + ">−</button>" +
-        '<button type="button" data-alloc="' + a + ':1" aria-label="' + ATTR_NAME[a] + '加一"' + (ALLOC[a] >= ALLOC_MAX || left <= 0 ? " disabled" : "") + ">＋</button></span></div>";
-    }).join("") + "</div>";
-  Array.prototype.forEach.call(el.querySelectorAll("[data-alloc]"), function(btn){
-    btn.addEventListener("click", function(){
-      var parts = btn.getAttribute("data-alloc").split(":");
-      var a = parts[0], d = Number(parts[1]);
-      var next = ALLOC[a] + d;
-      if (next < ALLOC_MIN || next > ALLOC_MAX) return;
-      if (d > 0 && allocSum() >= ALLOC_TOTAL) return;
-      ALLOC[a] = next; ALLOC_TOUCHED = true; renderAlloc();
-    });
-  });
-  $("alloc-avg").addEventListener("click", function(){
-    ALLOC = { "力":11, "敏":11, "智":12, "魅":11, "感":11 }; ALLOC_TOUCHED = true; renderAlloc();
-  });
-  $("alloc-rand").addEventListener("click", function(){
-    ATTRS.forEach(function(a){ ALLOC[a] = ALLOC_MIN; });
-    var left2 = ALLOC_TOTAL - ALLOC_MIN * ATTRS.length;
-    while (left2 > 0){
-      var cand = ATTRS.filter(function(a){ return ALLOC[a] < ALLOC_MAX; });
-      ALLOC[cand[Math.floor(Math.random() * cand.length)]]++; left2--;
-    }
-    ALLOC_TOUCHED = true; renderAlloc();
-  });
-}
-
+function allocSum(){ return ATTRS.reduce(function(a,x){ return a + (ALLOC[x] || 10); }, 0); }
+function renderAlloc(){}
 function setAllocFromStats(stats){
   if (!stats) return;
   ATTRS.forEach(function(a){ ALLOC[a] = clamp(stats[a] || 10, ALLOC_MIN, ALLOC_MAX); });
-  while (allocSum() > ALLOC_TOTAL){
-    var hi = ATTRS.slice().sort(function(x,y){ return ALLOC[y] - ALLOC[x]; })[0];
-    if (ALLOC[hi] <= ALLOC_MIN) break; ALLOC[hi]--;
-  }
-  while (allocSum() < ALLOC_TOTAL){
-    var lo = ATTRS.slice().sort(function(x,y){ return ALLOC[x] - ALLOC[y]; })[0];
-    if (ALLOC[lo] >= ALLOC_MAX) break; ALLOC[lo]++;
-  }
-  renderAlloc();
 }
 
-
 var selectedAvatar = "student";
+var selectedGender = "m";
+var soulAnswers = { q1:"a", q2:"a", q3:"a" };
+
+function renderIdentityPreview(){
+  var el = $("id-preview"); if (!el) return;
+  var idDef = typeof identityById === "function" ? identityById(selectedAvatar) : IDENTITIES[0];
+  if (!idDef) return;
+  var defNm = (idDef.defaultNames && idDef.defaultNames[selectedGender]) || "旅人";
+  var statsHtml = ATTRS.map(function(a){
+    return "<span><b>" + ATTR_NAME[a] + "</b> " + idDef.stats[a] + "（" + fmtSigned(attrMod(idDef.stats[a])) + "）</span>";
+  }).join("");
+  el.innerHTML = "<div><b>" + esc(idDef.name) + "</b>（預設名：" + esc(defNm) + "） · 固定技能 <b>〈" + esc(idDef.skill.name) + "〉</b>：" + esc(idDef.skill.desc) + "</div>" +
+    "<div>隨身物件：<b>〈" + esc(idDef.item) + "〉</b> · 屬性總和 60（自動配置，免手動配點）</div>" +
+    '<div class="idp-stats">' + statsHtml + "</div>";
+  var nameInp = $("char-name");
+  if (nameInp) nameInp.placeholder = "留空自動使用預設名「" + defNm + "」";
+}
+
+function renderGenderPicker(){
+  var el = $("gender-picker"); if (!el) return;
+  var opts = [["m", "男"], ["f", "女"]];
+  el.innerHTML = opts.map(function(o){
+    var on = selectedGender === o[0];
+    return '<button type="button" class="gender-opt' + (on ? " selected" : "") + '" data-gender="' + o[0] + '" aria-pressed="' + on + '">' + o[1] + "</button>";
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("[data-gender]"), function(btn){
+    btn.addEventListener("click", function(){ selectGender(btn.getAttribute("data-gender")); });
+  });
+}
+
+function renderAvatarPicker(){
+  var picker = $("avatar-picker"); if (!picker) return;
+  picker.innerHTML = IDENTITIES.map(function(it){
+    return '<button type="button" class="avatar-opt' + (it.id === selectedAvatar ? " selected" : "") +
+      '" data-avatar="' + it.id + '" aria-pressed="' + (it.id === selectedAvatar) + '">' +
+      '<span class="fig" style="display:block">' + playerArt(it.id, selectedGender) + "</span>" + esc(it.name) +
+      "<small>技能〈" + esc(it.skill ? it.skill.name : "") + '〉<span class="ao-k"> · 隨身</span><span class="ao-it">〈' + esc(it.item) + "〉</span></small></button>";
+  }).join("");
+  Array.prototype.forEach.call(picker.querySelectorAll("[data-avatar]"), function(btn){
+    btn.addEventListener("click", function(){
+      selectAvatar(btn.getAttribute("data-avatar"));
+    });
+  });
+}
+
+function selectGender(g){
+  selectedGender = (g === "f") ? "f" : "m";
+  renderGenderPicker();
+  renderAvatarPicker();
+  renderIdentityPreview();
+}
+
+function renderSoulQuestions(){
+  var el = $("soul-questions"); if (!el || typeof SOUL_QUESTIONS === "undefined") return;
+  el.innerHTML = SOUL_QUESTIONS.map(function(q){
+    var cur = soulAnswers[q.id] || q.options[0].id;
+    soulAnswers[q.id] = cur;
+    return '<div class="soul-q"><div class="sq-title">' + esc(q.title) + '</div><div class="soul-opts">' +
+      q.options.map(function(o){
+        var on = cur === o.id;
+        return '<button type="button" class="soul-opt' + (on ? " selected" : "") + '" data-sq="' + q.id + '" data-sk="' + o.id + '" aria-pressed="' + on + '">' + esc(o.label) + "</button>";
+      }).join("") + "</div></div>";
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("[data-sq]"), function(btn){
+    btn.addEventListener("click", function(){
+      var qid = btn.getAttribute("data-sq"), key = btn.getAttribute("data-sk");
+      soulAnswers[qid] = key;
+      renderSoulQuestions();
+    });
+  });
+}
 
 function currentCharInput(){
-  var name = stripTags($("char-name").value || "");
-  var bg = stripTags($("char-bg").value || "");
-  var alloc = Object.assign({}, ALLOC);
-  if (name || bg) return { name:name || "無名旅人", bg:bg || "一個普通人，醒來就在這裡", avatar:selectedAvatar, alloc:alloc };
-  if (S && S.charName) return { name:S.charName, bg:S.charBg, avatar:S.identity, alloc:Object.assign({}, S.stats) };
-  return { name:"無名旅人", bg:"一個普通人，醒來就在這裡", avatar:selectedAvatar, alloc:alloc };
+  var name = stripTags(($("char-name") || {}).value || "");
+  var idDef = typeof identityById === "function" ? identityById(selectedAvatar) : IDENTITIES[0];
+  var defName = (idDef && idDef.defaultNames && idDef.defaultNames[selectedGender]) || "無名旅人";
+  return {
+    name: name || defName,
+    bg: "",
+    avatar: selectedAvatar,
+    gender: selectedGender,
+    answers: Object.assign({}, soulAnswers)
+  };
 }
 
 function selectAvatar(id){
-  selectedAvatar = id;
+  var ok = IDENTITIES.some(function(x){ return x.id === id; });
+  selectedAvatar = ok ? id : IDENTITIES[0].id;
   var picker = $("avatar-picker");
-  if (!picker) return;
-  Array.prototype.forEach.call(picker.querySelectorAll("[data-avatar]"), function(b){
-    var on = b.getAttribute("data-avatar") === id;
-    b.classList.toggle("selected", on);
-    b.setAttribute("aria-pressed", on ? "true" : "false");
-  });
+  if (picker){
+    Array.prototype.forEach.call(picker.querySelectorAll("[data-avatar]"), function(b){
+      var on = b.getAttribute("data-avatar") === selectedAvatar;
+      b.classList.toggle("selected", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  renderIdentityPreview();
 }

@@ -2,7 +2,7 @@
  * 單層捲動彈窗（沿用 #home-modal-body）：篩選全部／主試煉／酒館委託，
  * 點開單筆看細節並可複製文字或 JSON。資料來源只有 RunHistory。 */
 
-var HIST_FILTERS = [["all", "全部"], ["main", "主試煉"], ["tavern", "酒館委託"]];
+var HIST_FILTERS = [["all", "全部"], ["main", "霧中主線"], ["tavern", "酒館委託"]];
 var histFilter = "all";
 
 function histDate(iso){
@@ -25,7 +25,7 @@ function histEndingName(r){
     return qn + (r.ending === "tavern-done" ? " · 委託完成" : " · 委託未完成");
   }
   var E = (typeof ENDINGS !== "undefined" && r.ending) ? ENDINGS[r.ending] : null;
-  return E ? E.title.replace("隱藏結局 · ", "").replace("結局 · ", "") : (r.ending || "未完成");
+  return E ? E.title.replace(/^(真|提早|隱藏)?結局 · /, "") : (r.ending || "未完成");
 }
 
 function histName(list, id){
@@ -47,7 +47,7 @@ function histRows(r){
     ["路線", (r.route || []).map(histRegion).join(" → ") || "—"],
     ["結局", histEndingName(r)],
     ["判語", r.score ? (r.score.grade || "—") + " · " + r.score.total + " 分" : "—"],
-    ["碎片與羈絆", "碎片 " + (r.shards || 0) + " · 羈絆 " + (r.bond || 0) + " · 走過 " + (r.turnsUsed || 0) + " 幕"],
+    ["歷程與羈絆", "進度 " + (r.shards || 0) + "/3 · 羈絆 " + (r.bond || 0) + " · 走過 " + (r.turnsUsed || 0) + " 幕"],
     ["同行者", (r.party || []).map(function(id){
       return (typeof COMPANIONS !== "undefined" && COMPANIONS[id]) ? COMPANIONS[id].name : id; }).join("、") || "—"],
     ["命運刻印", r.seed || "—"],
@@ -107,7 +107,7 @@ function histListHtml(){
     return "<button type='button' class='btn ghost sys-btn hist-filter" + (histFilter === f[0] ? " on" : "") +
       "' data-hist-filter='" + f[0] + "' aria-pressed='" + (histFilter === f[0]) + "'>" + f[1] + "</button>";
   }).join("") + "</div>";
-  h += sysNote("每走完一趟路（主試煉、酒館委託都算），霧會替你記下一頁。這台裝置保存最近 " + RunHistory.max + " 局" +
+  h += sysNote("每走完一趟路（霧中主線、酒館委託都算），霧會替你記下一頁。這台裝置保存最近 " + RunHistory.max + " 局" +
     (cs && cs.signedIn ? "，登入的旅人帳號會同步到雲端。" : "。到「旅人帳號」登入，可以在其他裝置看到同一本史冊。"));
   if (!list.length){
     h += "<p class='sys-note hist-empty'>" + (all.length ? "這個分類還沒有紀錄。" : "史冊還是空白的。走完一趟路，第一頁就會出現在這裡。") + "</p>";
@@ -118,9 +118,9 @@ function histListHtml(){
       return "<li><button type='button' class='hist-row' data-hist-open='" + esc(r.clientRunId) + "'>" +
         "<span class='hist-no'>第 " + num + " 局</span>" +
         "<span class='hist-main'><b>" + esc(ch.name || "無名旅人") + "</b>" +
-        "<span class='sys-tag'>" + (r.mode === "tavern" ? "酒館委託" : "主試煉") + "</span>" +
+        "<span class='sys-tag'>" + (r.mode === "tavern" ? "酒館委託" : "霧中主線") + "</span>" +
         (r.score ? "<span class='sys-tag gold'>" + esc(r.score.grade || "—") + " · " + esc(r.score.total) + " 分</span>" : "") + "</span>" +
-        "<span class='hist-sub'>" + esc(histEndingName(r)) + " · 碎片 " + esc(r.shards || 0) + " · " + esc(histDate(r.endedAt)) + "</span>" +
+        "<span class='hist-sub'>" + esc(histEndingName(r)) + " · " + esc(r.turnsUsed || 0) + " 幕 · " + esc(histDate(r.endedAt)) + "</span>" +
         "</button></li>";
     }).join("") + "</ol>";
   }

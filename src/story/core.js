@@ -38,15 +38,17 @@ STORY_SKELS.forEach(function(e){
 })();
 
 
-/* ---------- 行程：每區一處補給、一頁手記，其餘從六種型態完全隨機抽 ---------- */
+/* ---------- 行程：16 幕分三段（5+5+6），第 5/10/15 幕為個人夢魘三階段，每段一處補給、低機率出現渡口 ---------- */
 buildSchedule = function(rng, regions){
   regions = regions || [];
-  var sizes = [6,5,5], used = {}, out = [], liarNpc = rng.pick(["rim","kain"]);
-  /* 諾瓦（上一輪的殘影）每輪一定會在第二或第三區出現一次：留下、門前那句話都靠它接上 */
+  var sizes = [5,5,6], used = {}, out = [], liarNpc = "lin";
+  /* 渡口代筆攤屬於低機率填充事件，不必每輪必遇；若出現，不會緊鄰重複 */
+  var ferryReg1 = rng.next() < 0.45 ? rng.int(2) : -1;
+  var ferryReg2 = rng.next() < 0.30 ? 2 : -1;
   var echoRegion = 1 + rng.int(2);
   function eligible(kind, rid, prev){
     return SKELETONS.filter(function(sk){
-      if (kindOf(sk.id) !== kind || sk.chain || sk.act || sk.quest || SUPPLY_SKELS[sk.id] || sk.id === "echo") return false;
+      if (kindOf(sk.id) !== kind || sk.chain || sk.act || sk.quest || SUPPLY_SKELS[sk.id] || sk.id === "echo" || sk.id === "ferry") return false;
       if (sk.region && sk.region !== rid) return false;
       if (COMP_EVENT[sk.id] && used[sk.id]) return false; /* 同一位夥伴只出現一次 */
       return sk.id !== prev;
@@ -54,7 +56,10 @@ buildSchedule = function(rng, regions){
   }
   for (var r = 0; r < 3; r++){
     var rid = regions[r], slots = [], prev = out.length ? out[out.length - 1].skel : null;
-    var nRandom = sizes[r] - 1 - (ACTS_ON ? 1 : 0) - (r === echoRegion ? 1 : 0);
+    var wantFerry = (r === ferryReg1 || r === ferryReg2) && skelById("ferry");
+    var wantEcho = (r === echoRegion) && skelById("echo");
+    var nRandom = sizes[r] - 1 - (ACTS_ON ? 1 : 0) - (wantEcho ? 1 : 0) - (wantFerry ? 1 : 0);
+    if (nRandom < 1) nRandom = 1;
     for (var k = 0; k < nRandom; k++){
       var kind, cands, fresh;
       for (var tries = 0; tries < 6; tries++){
@@ -73,16 +78,25 @@ buildSchedule = function(rng, regions){
     var sup = rng.pick(supCands.length ? supCands : ["campfire","merchant","hermit"]);
     used[sup] = (used[sup] || 0) + 1;
     slots.splice(Math.floor(rng.next() * (slots.length + 1)), 0, { skel:sup, slot:"sup", kind:kindOf(sup) });
-    if (r === echoRegion) slots.splice(Math.floor(rng.next() * (slots.length + 1)), 0, { skel:"echo", slot:"echo", kind:"puzzle" });
+    if (wantEcho) slots.splice(Math.floor(rng.next() * (slots.length + 1)), 0, { skel:"echo", slot:"echo", kind:"puzzle" });
+    if (wantFerry) slots.splice(Math.floor(rng.next() * (slots.length + 1)), 0, { skel:"ferry", slot:"ferry", kind:"explore" });
+    /* 補齊或裁切到固定段長（留 1 格給本段收束點 act） */
+    var targetBeforeAct = sizes[r] - (ACTS_ON ? 1 : 0);
+    while (slots.length > targetBeforeAct) slots.pop();
+    while (slots.length < targetBeforeAct){
+      var fillCands = eligible("explore", rid, prev);
+      var fsk = rng.pick(fillCands.length ? fillCands : [skelById("lostpack")]);
+      slots.push({ skel:fsk.id, slot:"r", kind:kindOf(fsk.id) });
+    }
+    /* 個人夢魘三階段：第 5 幕（index 4）= act1、第 10 幕（index 9）= act2、第 15 幕（index 14）= act3 */
     if (ACTS_ON){
       var actEntry = { skel:"act" + (r + 1), slot:"act", kind:"act" };
-      if (r === 2) slots.push(actEntry);
-      else if (r === 0) slots.splice(Math.floor(rng.next() * Math.min(4, slots.length + 1)), 0, actEntry);
-      else slots.splice(Math.floor(rng.next() * (slots.length + 1)), 0, actEntry);
+      if (r === 2) slots.splice(Math.min(4, slots.length), 0, actEntry);
+      else slots.push(actEntry);
     }
     /* 同一件事不要緊貼著出現兩次 */
     for (var i = 1; i < slots.length; i++){
-      if (slots[i].skel === slots[i - 1].skel && i + 1 < slots.length){
+      if (slots[i].skel === slots[i - 1].skel && i + 1 < slots.length && !skelById(slots[i].skel).act && !skelById(slots[i + 1].skel).act){
         var t = slots[i]; slots[i] = slots[i + 1]; slots[i + 1] = t;
       }
     }
@@ -96,6 +110,35 @@ buildSchedule = function(rng, regions){
     return { skel:e.skel, affix:affix, npc:npc, slot:e.slot, kind:e.kind };
   });
 };
+
+/* 段末分岔選了新的地區後，把該段原本抽到別區限定的骨架換成符合新地區的事件 */
+function adaptScheduleForRegion(segIdx, newRegionId){
+  if (!S || !S.schedule || S.mode === "tavern") return;
+  var counts = S.regionCounts || [5,5,6];
+  var start = 0;
+  for (var i = 0; i < segIdx; i++) start += counts[i] || 5;
+  var end = start + (counts[segIdx] || 5);
+  var used = {};
+  S.schedule.forEach(function(e){ if (e && e.skel) used[e.skel] = 1; });
+  for (var idx = start; idx < end && idx < S.schedule.length; idx++){
+    var entry = S.schedule[idx];
+    if (!entry) continue;
+    var sk = skelById(entry.skel);
+    if (sk && sk.region && sk.region !== newRegionId){
+      var pool = SKELETONS.filter(function(cand){
+        if (cand.chain || cand.act || cand.quest || SUPPLY_SKELS[cand.id] || cand.id === "ferry" || cand.id === "echo") return false;
+        if (cand.region && cand.region !== newRegionId) return false;
+        return !used[cand.id];
+      });
+      var regSpecific = pool.filter(function(cand){ return cand.region === newRegionId; });
+      var pick = regSpecific[0] || pool[0] || skelById("lostpack");
+      if (pick){
+        used[pick.id] = 1;
+        S.schedule[idx] = { skel:pick.id, affix:null, npc:pick.npc && pick.npc !== "any" ? pick.npc : null, slot:entry.slot, kind:kindOf(pick.id) };
+      }
+    }
+  }
+}
 
 
 /* ---------- 事件開場：連鎖事件替換隨機格；標出型態 ---------- */
@@ -133,8 +176,47 @@ buildSchedule = function(rng, regions){
     /* 名聲只有人聽得懂；每片土地最多提一次 */
     if (kind === "fight" && S.notoriety >= 3 && HUMAN_FOE[sid] && S._notorietyRegion !== S.regionIdx){
       S._notorietyRegion = S.regionIdx;
-      pushStory("n", sid === "chain_revenge" ? "他們盯著你腰間的錢袋，你的名字在他們嘴裡已經不是第一次出現。"
-                                             : "領頭的那個先打量了你一眼。你的名字在霧裡傳得比你走得快——有人怕你，也有人想試試你。");
+      pushStory("n", sid === "chain_revenge" ? "他們盯著你口袋裡的物資，你的名字在旅人之間已經不是第一次出現。"
+                                             : "領頭的那個先打量了你一眼。你的名聲在霧裡傳得比你走得快——有人怕你，也有人想試試你。");
+    }
+    /* 回響卡〈未接來電〉：每座地區第一次遇見魘前提前預警並給予 +2 洞察 */
+    if (S.echoCard === "missed_call" && (kind === "fight" || sid === "ambush" || sid === "wolves" || sid === "revenant")){
+      S.echoCardUsed = S.echoCardUsed || {};
+      S.echoCardUsed.warnedRegions = S.echoCardUsed.warnedRegions || {};
+      if (!S.echoCardUsed.warnedRegions[S.regionIdx]){
+        S.echoCardUsed.warnedRegions[S.regionIdx] = true;
+        S.flags = S.flags || {}; S.flags.insight = true;
+        pushStory("n", "口袋裡沒訊號的手機忽然震動了一下，螢幕閃過一則未接來電——你搶先察覺到白霧裡的異動（本次行動判定 +2）。");
+      }
+    }
+    /* 渡口代筆攤：每次造訪最多丟 2 個細微異狀，不劇透江萊身分 */
+    if (sid === "ferry"){
+      S.ferryVisits = (S.ferryVisits || 0) + 1;
+      S.ferryAnomaliesShown = S.ferryAnomaliesShown || [];
+      S.metNpc = S.metNpc || {};
+      S.metNpc.jianglai = true; S.metNpc.xiaoman = true;
+      try { codexUnlock("npcs", "jianglai"); codexUnlock("npcs", "xiaoman"); } catch (err){}
+      var ANOMALY_POOL = [
+        ["only_ferry_rains", "你回頭看了一眼來路——十步之外的地面全是乾的，整片白霧裡似乎只有渡口這塊在下著細雨。"],
+        ["same_people_line", "攤前排隊等寫信的幾個人看著有點眼熟，像是來來回回永遠只有這幾張面孔。"],
+        ["no_write_return", "前面有人想請小滿在信尾補一句「我會回來」，小滿停筆搖了搖頭：「這句不寫。寫了也送不到。」"],
+        ["no_nightmares_here", "屋簷外安靜得異乎尋常，一路纏著你的壓迫感和魘的動靜，到了渡口邊竟全不敢靠近。"]
+      ];
+      var unseen = ANOMALY_POOL.filter(function(a){ return S.ferryAnomaliesShown.indexOf(a[0]) < 0; });
+      var picked = (unseen.length ? unseen : ANOMALY_POOL).slice(0, 2);
+      var addLines = picked.map(function(a){
+        if (S.ferryAnomaliesShown.indexOf(a[0]) < 0) S.ferryAnomaliesShown.push(a[0]);
+        return a[1];
+      }).join("");
+      if (addLines){
+        for (var fn = S.story.length - 1; fn >= 0; fn--){
+          if (S.story[fn].k === "h") break;
+          if (S.story[fn].k === "n"){
+            if (S.story[fn].t.indexOf(picked[0][1].slice(0, 10)) < 0) S.story[fn].t += addLines;
+            break;
+          }
+        }
+      }
     }
     renderAll(); saveGame();
   };
@@ -244,7 +326,7 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
           out.rest = true; out.unknown = false; out.question = false;
         }
       }
-      if (out && out.question && /^(告訴|跟(他|她|牠|它|你|妳|諾瓦)說|對(他|她|牠|它|你|妳|諾瓦)說|回答(他|她|你|妳)|答覆)/.test(t) && !/[？?嗎呢]\s*$/.test(t)){
+      if (out && out.question && /^(告訴|跟(他|她|牠|它|你|妳|江萊|小滿|林姐)說|對(他|她|牠|它|你|妳|江萊|小滿|林姐)說|回答(他|她|你|妳)|答覆)/.test(t) && !/[？?嗎呢]\s*$/.test(t)){
         out.question = false;
       }
     } catch (e){}
@@ -342,20 +424,56 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
 /* 說謊者、陣營開場多給一個看得見的破綻：說得出來就能用推理免擲骰 */
 (function(){
   var L = skelById("liar"), F = skelById("faction");
-  if (L) L.desc += "對方說自己剛從那條近路走過來，可靴子是乾的——這一帶的近路，都得涉過一條溪。";
-  if (F) F.desc += "東邊的人說糧車昨夜被劫，西邊的人卻說昨夜根本沒出營；地上的車轍是新的，往第三個方向去了。";
-  if (EVENT_DESC2.liar) EVENT_DESC2.liar += "這次對方說近路上有座橋，可剛才的霧裡，你只聽見水聲從另一頭傳來。";
-  LOGIC_KEYS.liar.strong = LOGIC_KEYS.liar.strong.concat(["靴子是乾的","靴子乾的","沒涉水","沒走過","沒有走過","水聲從另一頭","沒有橋"]);
-  LOGIC_KEYS.faction.strong = LOGIC_KEYS.faction.strong.concat(["第三個方向","車轍","第三方","另有其人"]);
+  if (L && L.desc.indexOf("鞋底") < 0) L.desc += "對方說自己剛涉過雨巷抄近路過來，可帆布鞋鞋底乾乾淨淨，連一點水漬都沒有。";
+  if (F && F.desc.indexOf("第三個方向") < 0) F.desc += "一邊說物資箱昨夜被人撬開搬走，另一邊卻說昨夜根本沒人靠近；地上的推車輪印是新的，往第三個方向去了。";
+  if (EVENT_DESC2.liar && EVENT_DESC2.liar.indexOf("積水") < 0) EVENT_DESC2.liar += "這次對方說巷口那邊積水很深得繞遠路，可風裡一點潮濕水氣都沒有。";
+  LOGIC_KEYS.liar.strong = LOGIC_KEYS.liar.strong.concat(["鞋底是乾的","鞋底乾的","靴子是乾的","靴子乾的","沒涉水","沒有水漬","沒走過","沒有走過","沒有積水"]);
+  LOGIC_KEYS.faction.strong = LOGIC_KEYS.faction.strong.concat(["第三個方向","推車輪印","車轍","第三方","另有其人"]);
   EVENT_HINTS.liar = "對方的眼神比話先飄開。看出話裡哪裡說不通，就直接說出來——想通了，就不必碰運氣。";
-  EVENT_HINTS.faction = "兩邊的手都按在腰間。雙方說詞哪裡對不上，說出來就能找到挑撥的人——想通了，就不必碰運氣。";
+  EVENT_HINTS.faction = "兩批人都繃緊了神經。雙方說詞哪裡對不上，說出來就能找到挑撥的人——想通了，就不必碰運氣。";
 })();
 
 (function(){
   
   registerHookStage("afterResolution", "story/core:afterResolution#18", 31.017, function(next){
     return function(special, outcome){
-    try { storyAfterCheck(special, outcome); } catch (err){ if (window.console) console.error(err); }
+    try {
+      /* 個人夢魘（act1/act2/act3）與渡口代筆記憶收集：只認玩家親口說出的細節，亂打視為霧聽不清楚 */
+      if (S && S.mode !== "tavern" && !special){
+        var lastE = S.log && S.log[S.log.length - 1];
+        if (lastE && lastE.type === "check" && !lastE._memCaptured &&
+            (lastE.skel === "act1" || lastE.skel === "act2" || lastE.skel === "act3" || lastE.skel === "ferry")){
+          lastE._memCaptured = true;
+          S.nightmareMemory = S.nightmareMemory || { who:"", place:"", object:"", details:[], answered:0, foggy:0 };
+          var rawIn = String(lastE.input || "").replace(/^自由行動：/, "").trim();
+          var isCard = typeof isSuggestionText === "function" && isSuggestionText(rawIn);
+          if (/想不起來|不知道|忘了|不記得|不清楚/.test(rawIn) || (lastE.skel === "act1" && optionIndexOf(skelById("act1"), lastE) === 2) ||
+              (lastE.skel === "act2" && optionIndexOf(skelById("act2"), lastE) === 2)){
+            S.nightmareMemory.foggy = (S.nightmareMemory.foggy || 0) + 1;
+          } else if (rawIn && !isCard){
+            var clean = rawIn.replace(/[\s，。！？、：；「」『』（）…~～!?,.:;]+/g, "");
+            var gibberish = clean.length < 2 || /^(.)\1+$/.test(clean) || /^[a-zA-Z0-9]+$/.test(clean);
+            if (gibberish){
+              for (var mi = S.story.length - 1; mi >= 0 && mi >= S.story.length - 6; mi--){
+                if (S.story[mi].k === "res"){
+                  if (S.story[mi].t.indexOf("霧聽不清楚") < 0)
+                    S.story[mi].t += "霧聽不清楚你的話，只好照原本模糊的樣子繼續演下去。";
+                  break;
+                }
+              }
+            } else {
+              var clipped = rawIn.slice(0, 36);
+              if (S.nightmareMemory.details.indexOf(clipped) < 0){
+                S.nightmareMemory.details.push(clipped);
+                if (S.nightmareMemory.details.length > 6) S.nightmareMemory.details = S.nightmareMemory.details.slice(-6);
+              }
+              S.nightmareMemory.answered = (S.nightmareMemory.answered || 0) + 1;
+            }
+          }
+        }
+      }
+      storyAfterCheck(special, outcome);
+    } catch (err){ if (window.console) console.error(err); }
     return next.apply(this, arguments);
   };
   });
@@ -367,8 +485,8 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
       S.awaiting = true;
       var sp = S._spoils;
       renderChoices([
-        { label:"饒過" + sp.foe, note:HUMAN_FOE[sp.skel] ? "放走的人，也許哪天會回來。" : ((SPOIL_TEXT[sp.skel] || {}).note || "讓牠帶著傷離開。"), fn:function(){ if (!S.busy) takeSpoils(true); } },
-        { label:"搜刮戰利品", note:"金幣 +12。名聲會更響——怕你的人會更多，記恨你的人也是。", fn:function(){ if (!S.busy) takeSpoils(false); } }
+        { label:"放過" + sp.foe, note:HUMAN_FOE[sp.skel] ? "放走的人，也許哪天會回來。" : ((SPOIL_TEXT[sp.skel] || {}).note || "讓對方退回霧裡。"), fn:function(){ if (!S.busy) takeSpoils(true); } },
+        { label:"翻找殘留物資", note:"零錢 +12。名聲會更響——怕你的人會更多，記恨你的人也是。", fn:function(){ if (!S.busy) takeSpoils(false); } }
       ]);
       return;
     }
@@ -408,18 +526,15 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
     var first = !S.guardianIntro;
     next.apply(this, arguments);
     if (first && S.mode !== "tavern"){
+      var R = regionNow();
+      if (S.echoCard === "left_first" && R && R.bossClue){
+        pushStory("n", "〈先走的人〉的直覺讓你一眼看清這隻魘的弱點所在：" + R.bossClue + "。");
+      }
       var line = actGuardianLine();
       if (line){
-        /* 第三幕答應過的事，守護者只說一次：拿掉同一刻冒出的「你答應過的事」 */
-        var a3 = S.acts[S.regionIdx + 1];
-        if (S.regionIdx === 2 && a3 && a3.idx === 0){
-          for (var k = S.story.length - 1; k >= 0 && k >= S.story.length - 4; k--){
-            var it = S.story[k];
-            if (it && it.k === "npc" && /^「你答應過的事/.test(it.t)){ S.story.splice(k, 1); break; }
-          }
-        }
-        pushStory("npc", line, { who:regionNow().guardian }); renderAll(); saveGame();
+        pushStory("npc", line, { who:R.guardian });
       }
+      renderAll(); saveGame();
     }
   };
   });
@@ -447,21 +562,21 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
       b.className = "choice-btn"; b.type = "button"; b.style.gridColumn = "1/-1";
       b.innerHTML = html; if (dis) b.disabled = true;
       b.addEventListener("click", function(){ if (!S.busy && !dis) fn(); });
-      /* 放在「繞道撤退」之前：專屬試煉卡在上，換碎片的路在下 */
+      /* 放在「逃：轉身撤退」之前 */
       var anchor = null;
-      Array.prototype.forEach.call(area.querySelectorAll(".choice-btn"), function(x){ if (!anchor && /繞道撤退/.test(x.textContent)) anchor = x; });
+      Array.prototype.forEach.call(area.querySelectorAll(".choice-btn"), function(x){ if (!anchor && /撤退|逃/.test(x.textContent)) anchor = x; });
       area.insertBefore(b, anchor);
       return b;
     }
-    var ans = addBtn("<span>回答試煉之問（不擲骰）</span><span class=\"note\">用這片土地的殘響" + Facts.clueNote(S.regionIdx) + "當證據，說出你的結論。</span>", false, function(){
-      var inp = $("free-input"); if (inp){ inp.value = "我的回答是："; inp.focus({ preventScroll:true }); }
+    var ans = addBtn("<span>看穿 · 直接點破這隻魘的執念（不擲骰）</span><span class=\"note\">用這座地區的線索" + Facts.clueNote(S.regionIdx) + "說出它卡在哪一件事裡。</span>", false, function(){
+      var inp = $("free-input"); if (inp){ inp.value = "我看穿了，這隻魘卡在："; inp.focus({ preventScroll:true }); }
     });
     var goldOk = S.gold >= GUARDIAN_TRADE_GOLD;
-    addBtn("<span>以物換門：交出 " + GUARDIAN_TRADE_GOLD + " 枚金幣換這枚碎片（不擲骰）</span><span class=\"note\">" +
-      (goldOk ? "守護者收下的東西，判語會記上一筆。" : "錢袋不夠（現有 " + S.gold + " 枚）。") + "</span>", !goldOk, function(){ tradeGuardian("gold"); });
+    addBtn("<span>以物換路：交出 " + GUARDIAN_TRADE_GOLD + " 塊零錢繞過這隻魘（不擲骰）</span><span class=\"note\">" +
+      (goldOk ? "交出帶在身上的東西，能安穩穿過，但會留下代價。" : "零錢不夠（現有 " + S.gold + " 塊）。") + "</span>", !goldOk, function(){ tradeGuardian("gold"); });
     S.party.forEach(function(p){
       var C = COMPANIONS[p.id];
-      addBtn("<span>讓" + C.name + "留下來替你守門，換這枚碎片</span><span class=\"note\">" + C.name + "會離開你的隊伍，留在" + R.name + "。</span>", false, function(){ tradeGuardian("companion", p.id); });
+      addBtn("<span>讓" + C.name + "留下替你牽制這隻魘，讓你先過去</span><span class=\"note\">" + C.name + "會離開你的隊伍，留在" + R.name + "。</span>", false, function(){ tradeGuardian("companion", p.id); });
     });
   };
   });
@@ -492,72 +607,72 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
     if (!S || S.mode === "tavern") return next.apply(this, arguments);
     storyState();
     var idn = computeIdentity(type);
-    var homeward = type.indexOf("return") === 0;
+    var isDedicated = /^(face|letgo|evade|immerse|rewrite|mend|true-wake|true-dream|early-settle|early-accident|lost-mind)$/.test(type);
+    var homeward = /^(return|face|letgo|mend|true-wake)/.test(type);
     S.identityEnd = idn;
     next.apply(this, arguments);
     S.log.push({ turn:S.turnsUsed, type:"identity", identity:idn.id, title:idn.title, facts:idn.facts });
     var storyEl = $("end-story"), tail = "";
-    if (!homeward){
+    if (!isDedicated && !homeward){
       var E = ENDINGS[type] || { title:"", text:"" };
       var base = E.text.replace("{route}", S.regions.map(regionName).join("、"));
       tail = storyEl.textContent.indexOf(base) === 0 ? storyEl.textContent.slice(base.length) : "";
       var body;
       if (type === "lost-hp"){
-        /* 倒下的人成了殘影；這一趟的作為變成殘影身上的樣子 */
         $("end-title").textContent = idn.id === "shade" ? E.title : "結局 · 迷失 · " + idn.title + "的殘影";
         body = base + (idn.ghost ? "\n" + idn.ghost : "");
       } else if (type === "stay" && idn.id === "keeper"){
         $("end-title").textContent = "隱藏結局 · " + idn.title;
         body = base;
       } else {
-        $("end-title").textContent = (type === "stay" ? "隱藏結局 · " : "結局 · ") + idn.title;
+        $("end-title").textContent = (type === "stay" ? "結局 · " : "結局 · ") + idn.title;
         body = (IDENTITY_OPEN[type] || "") + "\n" + idn.text;
       }
       body += keeperEndLine(type);
       storyEl.textContent = body + tail;
-      var codex = loadCodex();
-      codex.identities = codex.identities || {};
-      codex.identities[idn.id] = true;
-      saveCodex(codex);
-      try {
-        var prev = JSON.parse(StorageAdapter.get(PREV_KEY) || "null");
-        if (prev && !S.devDirty){ /* dev 局不改寫上一位正式旅人的結局 */ prev.ending = $("end-title").textContent.replace(/^(隱藏)?結局 · /, ""); StorageAdapter.set(PREV_KEY, JSON.stringify(prev)); }
-      } catch (e){}
-      if (Teller.on && typeof Teller._post === "function"){
-        var ctx = Teller.ctx();
-        ctx.phase = "ended";
-        ctx.other_guardians = REGIONS.filter(function(r){ return S.regions.indexOf(r.id) < 0; }).map(function(r){ return r.guardian; });
-        ctx.mentioned_npcs = Object.keys(NPCS).filter(function(id){ return S.metNpc[id]; }).map(function(id){ return NPCS[id].name; });
-        var payload = { ctx:ctx, input:"", mode:"ending", identity:idn.title, ending:type, facts:idn.facts,
-          template:body, outcome:"結局", gained:[], lost:[], changes:[] };
-        Teller._post("narrate", payload, 20000).then(function(j){
-          if (!j || !j.text || S.phase !== "ended" || S.identityEnd !== idn) return;
-          storyEl.textContent = j.text + tail;
-          S.log.push({ turn:S.turnsUsed, type:"teller-ending", text:j.text });
-        }).catch(function(){});
-      }
-    } else if (S.acts[3]){
-      var homeLine = ["\n你回家後寫下的第一個名字，是" + Facts.writer() + "的名字。",
-                      "\n你一直記得那個名字，連同它被霧收走之前的寫法。",
-                      "\n那一頁的灰，有時會在你的夢裡飄一下。"][S.acts[3].idx];
-      if (!S.acts[3].ok) homeLine = ["\n你回家後一直想著那個名字，不確定當時那句承諾，霧那頭的人聽見了沒有。",
-                      "\n那個名字你只拼出了一半，另一半留在了霧裡。",
-                      "\n指尖那道燙傷好了很久，那一頁上的話卻一直沒忘。"][S.acts[3].idx];
-      if (homeLine) storyEl.textContent += homeLine;
+    } else if (storyEl){
+      storyEl.textContent += keeperEndLine(type);
     }
-    if (homeward) storyEl.textContent += keeperEndLine(type);
+    var codex = loadCodex();
+    codex.identities = codex.identities || {};
+    codex.identities[idn.id] = true;
+    saveCodex(codex);
+    try {
+      var prev = JSON.parse(StorageAdapter.get(PREV_KEY) || "null");
+      if (prev && !S.devDirty){ /* dev 局不改寫上一位正式旅人的結局 */ prev.ending = $("end-title").textContent.replace(/^(真|提早|隱藏)?結局 · /, ""); StorageAdapter.set(PREV_KEY, JSON.stringify(prev)); }
+    } catch (e){}
+    if (Teller.on && typeof Teller._post === "function" && !homeward){
+      var ctx = Teller.ctx();
+      ctx.phase = "ended";
+      ctx.other_guardians = REGIONS.filter(function(r){ return S.regions.indexOf(r.id) < 0; }).map(function(r){ return r.guardian; });
+      ctx.mentioned_npcs = Object.keys(NPCS).filter(function(id){ return S.metNpc[id]; }).map(function(id){ return NPCS[id].name; });
+      var payload = { ctx:ctx, input:"", mode:"ending", identity:idn.title, ending:type, facts:idn.facts,
+        template:storyEl ? storyEl.textContent : "", outcome:"結局", gained:[], lost:[], changes:[] };
+      Teller._post("narrate", payload, 20000).then(function(j){
+        if (!j || !j.text || S.phase !== "ended" || S.identityEnd !== idn) return;
+        if (storyEl) storyEl.textContent = j.text;
+        S.log.push({ turn:S.turnsUsed, type:"teller-ending", text:j.text });
+      }).catch(function(){});
+    }
     var sum = $("end-summary");
     if (sum){
-      var rows = (homeward && idn.id === "shade") ? [] : [[homeward ? "霧裡的人記得你是" : "這一輪的你", idn.title]];
+      var rows = [];
+      var card = typeof echoCardById === "function" ? echoCardById(S.echoCard) : null;
+      if (card) rows.push(["回響卡", card.name]);
+      var dom = typeof dominantReaction === "function" ? dominantReaction() : null;
+      var domDef = dom && typeof REACTIONS !== "undefined" ? REACTIONS[dom] : null;
+      if (domDef) rows.push(["主要反應", domDef.name]);
+      if (S.maxMind) rows.push(["最終心神", S.mind + " / " + S.maxMind]);
+      if (!(homeward && idn.id === "shade")) rows.push([homeward ? "霧裡記得你是" : "這一輪的你", idn.title]);
       if (S.party.length || S.partyLeft.length){
         var gk = gateKeeperIds(), lf = leftIds(), parts = [];
         if (S.party.length) parts.push(partyNames().join("、") + "走到了最後");
-        if (gk.length) parts.push("留下守門：" + compNames(gk));
+        if (gk.length) parts.push("留下牽制：" + compNames(gk));
         if (lf.length) parts.push("中途離開：" + compNames(lf));
         rows.push(["同行", parts.join(" · ")]);
       }
       if (S.feats.force || S.feats.plunder || S.feats.spare)
-        rows.push(["遭遇戰", "打贏 " + S.feats.force + " · 饒過 " + S.feats.spare + " · 搜刮 " + S.feats.plunder + " · 名聲 " + S.notoriety]);
+        rows.push(["遭遇衝突", "擊退 " + S.feats.force + " · 放過 " + S.feats.spare + " · 翻找 " + S.feats.plunder + " · 名聲 " + S.notoriety]);
       endPrependRows(sum, rows);
     }
   };
@@ -605,13 +720,13 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
 })();
 
 
-/* ---------- 書中規矩：補上這次改版的白話說明 ---------- */
+/* ---------- 書中規矩：補上新世界觀白話說明 ---------- */
 HELP_HTML = HELP_HTML.replace("<h3>成長</h3>",
-  "<h3>路上會遇到什麼</h3><p>每個區域有一處補給（營火、商人或隱士）和一頁無名者的手記，其餘幕從六種事件裡完全隨機抽：遭遇戰、同行、交易、謎題、抉擇、探索。運氣不好可能接連遇到好幾場戰鬥。同一個命運刻印會走出同一條路。手記一共三頁，分散在三個區域，讀到的內容會讓守護者對你說不同的話，也能當成回答試煉之問的證據。</p>" +
-  "<h3>遭遇戰與名聲</h3><p>遭遇戰可以正面打、交涉或閃開。正面打贏後可以選擇饒過對手或搜刮戰利品：放走的人可能回來報答，被搜刮的人可能找上門。打贏和搜刮會讓名聲變響；名聲夠響時，交涉類的判定會容易一點，也可能有人想來投靠你。</p>" +
-  "<h3>同行的夥伴</h3><p>有些事件能讓人加入隊伍，最多同時兩位。夥伴會讓對應屬性的判定 +2，有些人在遭遇戰另有加值。每位夥伴有自己喜歡和看不慣的做法，他們會記得你在哪裡做了什麼；看不慣的事做多了，他們會離開，離開前會說出是哪件事。</p>" +
-  "<h3>取得碎片的方法</h3><p>除了擲骰挑戰和回答試煉之問，也可以交出 40 枚金幣換碎片，或讓一位夥伴留下替你守門。用東西換的碎片，判語會扣分；第三次失手後還可以以血換門。</p>" +
-  "<h3>沒有回家的結局</h3><p>沒有走進歸還之門時，你這一趟的作為會決定你在這片大陸成為什麼樣的人：常動刀、常搜刮、常說謊、常幫人、帶著夥伴，或留下守門，結局都不一樣。成為過的人會記進圖鑑。</p>" +
+  "<h3>霧與旅人</h3><p>霧是由遺憾長出來的「憶」。沒有劍與魔法，你只是帶著原本的現代身分、隨身物件與記憶被拉進來的普通人。三段旅程共 16 幕，每段末可在兩座未去過的地區之間二選一，第 5、10、15 幕會收束進屬於你自己的夢魘三階段：看見、認清、選擇。</p>" +
+  "<h3>體力與心神</h3><p>這片霧傷身也傷神：體力歸零會倒在路上，心神歸零會忘記自己原本是誰。面對魘時可勾選「引用記憶細節」換取判定 +3，代價是消耗 10 點心神（畫家「描摹」免消耗）。</p>" +
+  "<h3>面對「魘」的四種打法</h3><p>每一隻魘都有四條路：<b>打</b>（力/敏，帶現代物件加值）、<b>看穿</b>（智/感，配合地區線索甚至可免骰直接點破）、<b>說</b>（魅，安撫或對談）、<b>逃</b>（敏，脫身同時累積「逃避」）。致命檢定擲出大失敗（1）時會先詢問是否動用保命重骰道具。</p>" +
+  "<h3>六種反應與結局</h3><p>一路上的選擇會累積六種面對遺憾的反應：面對、放手、逃避、沉溺、改寫、彌補。最後階段累積最多的反應最容易走通；第二段亦可選擇留在此處提早結束。偶爾在霧裡遇見的下雨渡口代筆攤，還藏著另一條真結局線索。</p>" +
+  "<h3>同行的夥伴</h3><p>路上能結識最多兩位現代旅人同行。夥伴會給予對應屬性判定 +2，也會記得你在這片霧裡做過的事。</p>" +
   "<h3>成長</h3>");
 
 
@@ -652,7 +767,10 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
     return function(kind, text){
     if (ERA_ACTIVE && typeof text === "string"){
       var a = Array.prototype.slice.call(arguments); a[1] = eraSub(text);
-      if (a[1].indexOf("主神的聲音剛從耳邊退去") >= 0 && S && S.mode !== "tavern") a[1] = ERA_DEFS[ERA_ACTIVE].intro + "\n" + a[1];
+      if (S && S.mode !== "tavern" && kind === "n" && S.turnsUsed === 0 && !S._eraIntroShown && a[1].indexOf(ERA_DEFS[ERA_ACTIVE].intro) < 0){
+        S._eraIntroShown = true;
+        a[1] = ERA_DEFS[ERA_ACTIVE].intro + "\n" + a[1];
+      }
       return next.apply(this, a);
     }
     return next.apply(this, arguments);
@@ -700,7 +818,7 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
     if (era){
       var c = loadCodex();
       c.eras = c.eras || {};
-      if (/^(return|stay)/.test(type)) c.eras["era_" + era] = true;
+      if (/^(return|stay|face|letgo|evade|immerse|rewrite|mend|true-)/.test(type)) c.eras["era_" + era] = true;
       Object.keys(NPCS).forEach(function(id){ if (S.metNpc && S.metNpc[id]) c.eras[era + "_" + id] = true; });
       saveCodex(c);
     }
@@ -776,7 +894,7 @@ AFFIX_POOLS.pilgrims = ["hungryP","hurtP","night"];
           h += "<div class='sys-card'><div class='sys-card-head'><b>" + esc(D.name) + "</b>" +
             (open ? (n ? "<span class='sys-tag'>已通過 " + n + " 次 · 再走只算三成</span>" : (t ? "<span class='sys-tag gold'>首次通過 · 恩賜全額</span>" : ""))
                   : "<span class='sys-tag'>霧還沒散開</span>") + "</div>" +
-            "<p>" + esc(open ? D.desc : "先走完一次碎片之路，霧才會讓你看見這段路。") + "</p>" +
+            "<p>" + esc(open ? D.desc : "先走完一次霧中旅程，霧才會讓你看見這段路。") + "</p>" +
             (open ? "<button type='button' class='btn sys-btn' data-sys='era-trial' data-arg='" + era + "'>走進" + esc(D.short) + "</button>" : "") + "</div>";
         });
         host.insertAdjacentHTML("beforeend", h);

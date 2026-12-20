@@ -4,16 +4,12 @@ import { COMPANIONS } from '../data/npcs.js';
 import { GUARDIAN_RIDDLE_KEYS, GUARDIAN_TRIAL_KEYS } from '../data/regions.js';
 import { regionNow } from './dice.js';
 
-/* 出戲詞：現代事物在回響大陸不存在，由 GM 以角色內方式化解，不花時間、不給獎勵。 */
+/* 出戲詞：新版世界觀沒有劍與魔法，旅人都是現代人；施法、禁咒、御劍等超自然能力不存在，
+ * 由規則層化解，不花時間、不給獎勵。手機、雨傘等現代事物不再當作出戲詞。 */
 var MODERN_RULES = [
-  { words:["智慧型手機","手機","iphone","android","打電話","電話"], thing:"會發光的小磚頭" },
-  { words:["外送","ubereats","foodpanda","叫餐"], thing:"騎著鐵馬送飯的人" },
-  { words:["網路","上網","wifi","wi-fi","google","搜尋引擎","直播","抖音","youtube","instagram","臉書","facebook","微信"], thing:"看不見的蛛網" },
-  { words:["電腦","筆電","平板","程式碼","寫程式","chatgpt","人工智慧"], thing:"會自己算數的箱子" },
-  { words:["汽車","機車","飛機","捷運","高鐵","電梯","開車","坐車"], thing:"不用馬拉的鐵車" },
-  { words:["信用卡","悠遊卡","提款機","行動支付","掃碼付款","atm"], thing:"能換錢的小卡片" },
-  { words:["手槍","步槍","槍械","開槍","狙擊槍","重狙","巴雷特","霰彈槍","衝鋒槍","機關槍"], thing:"噴火的鐵管" },
-  { words:["冷氣","冰箱","電視","微波爐"], thing:"自己變冷變熱的箱子" }
+  { words:["火球術","冰箭術","禁咒","魔法陣","詠唱魔法","施展魔法","放魔法","召喚神龍","召喚惡魔"], thing:"不存在的魔法" },
+  { words:["御劍飛行","御劍","修仙","渡劫","金丹","元嬰","法寶","劍氣斬"], thing:"小說裡的招式" },
+  { words:["傳送陣","空間傳送","瞬移術","時間暫停","復活術","念動力","超能力"], thing:"超出常人所能的力量" }
 ];
 
 
@@ -106,10 +102,10 @@ function parseItemsMissing(parse){
 }
 
 var CHEAT_LINES = [
-  "霧裡傳來主神的聲音，冷得像石頭：「碎片只給走完路的人。」",
-  "你腳下的霧忽然變濃，把那句話吞了回去。什麼也沒有發生——路還在前面，等你自己走。",
-  "主神的聲音從高處落下：「上一位旅人也這樣喊過。他現在站在霧裡，等下一個人問路。」",
-  "風把你的話吹散了。這片土地只認腳印、傷口，和你親口說出的承諾。"
+  "四周的白霧忽然厚了一層，把那句話吞了回去。霧只認腳印、記憶，和你親口做的選擇。",
+  "你腳下的霧安靜地合攏了一寸。什麼也沒有發生——路還在前面，得靠自己走。",
+  "霧裡傳來極輕的回音，像某個早就試過捷徑的旅人留下的嘆氣。這片世界沒有後門。",
+  "冷風把你的話吹散了。這裡沒有系統與外掛，只有你身上帶著的東西和記憶。"
 ];
 
 var INTENTS = [
@@ -156,20 +152,20 @@ var INTENT_FX = {
    對不上 options 的做法走該事件的自訂結果。結果跟著做法變，
    不再套事件通用模板：營火攻擊不會回血，魔物面前祈禱不會掉金幣。 */
 var TEXT_ROUTES = {
-  trap:[[/銘文|解讀|分析/,1],[/拆解|銅線|剪斷/,0],[/推開|巨石|硬開/,2]],
-  merchant:[[/鑑定|成色|真貨/,1],[/挑|眼力|布包|隱藏好貨/,2],[/討價|殺價|價格|買/,0]],
-  traveler:[[/包紮|治療|傷口/,0],[/背|扶著走|背著/,1],[/安撫|指路|方向/,2]],
-  runes:[[/唸|大聲/,2],[/感應|直覺|閉眼/,1],[/解讀|逐字|拼出/,0]],
-  disaster:[[/衝過|衝過去|全速/,1],[/硬撐|頂著|一步步/,2],[/躲|掩護|岩縫/,0]],
-  campfire:[[/煮|熱食|熱湯/,2],[/守夜|警戒/,1],[/休息|睡|補眠/,0]],
-  liar:[[/識破|破綻|盯著.*眼睛/,0],[/套話|假裝|編造|將計就計/,1],[/質問|揪|威脅/,2]],
-  faction:[[/調停|停下來|各退一步/,0],[/站到|弱勢|較弱/,1],[/分析|真相|挑撥/,2]],
-  rift:[[/伸手|撈/,1],[/記錄|波形|研究/,2],[/觀察|光流|穩住/,0]],
-  echo:[[/足跡|路線/,2],[/觸碰|伸手|碰觸/,1],[/交談|詢問|對話|承諾/,0]],
-  altar:[[/金幣|獻上.*金|供奉/,2],[/符文|研究|讀懂/,1],[/祈禱|願望|誠心/,0]],
-  crossroad:[[/問路|旅人/,2],[/回想|地圖|標記/,1],[/觀察|苔蘚|水流|地貌/,0]],
-  lostpack:[[/呼喊|失主|喊/,2],[/四周|先觀察|等主人/,1],[/檢查|打開|翻/,0]],
-  ambush:[[/弱點|觀察/,2],[/閃避|側身|反擊/,1],[/攻擊|迎擊|衝上去/,0]]
+  trap:[[/受力|記號|觀察/,1],[/拆解|拆|結構|門鎖/,0],[/推開|硬推|硬開|雜物/,2]],
+  merchant:[[/挑|藥品|止痛藥|狀況/,1],[/角落|眼力|護身|小物/,2],[/討價|殺價|價格|買/,0]],
+  traveler:[[/包紮|急救|傷口/,0],[/攙扶|扶|背|分享/,1],[/安撫|指路|方向|聲音/,2]],
+  runes:[[/念|唸|大聲/,2],[/感受|重複|直覺/,1],[/解讀|逐字|逐行|塗鴉/,0]],
+  disaster:[[/衝過|衝過去|全速/,1],[/硬撐|撐過去|重心/,2],[/躲|掩護/,0]],
+  campfire:[[/熱飲|熱水|泡/,2],[/守夜|警戒/,1],[/休息|休整|睡|補眠/,0]],
+  liar:[[/看穿|識破|破綻|盯著.*眼睛|鞋底/,0],[/套話|假裝|順著/,1],[/質問|攔住|拆穿/,2]],
+  faction:[[/調停|冷靜|各退一步/,0],[/護住|人少|弱勢/,1],[/查證|比對|真相|挑撥/,2]],
+  rift:[[/伸手|抓|撈/,1],[/規律|記錄|觀察/,2],[/凝視|穩住心神|方向/,0]],
+  echo:[[/躲開|離開|快步|逃/,2],[/追問|辨認|細節|真假/,1],[/面對|停下來|聽完/,0]],
+  altar:[[/留幣|零錢|10/,2],[/讀字|椅背|提醒/,1],[/靜坐|閉眼|平復/,0]],
+  crossroad:[[/問路|居民/,2],[/回想|門牌|規律/,1],[/認路|方向感|積水|鞋印/,0]],
+  lostpack:[[/呼喊|失主|喊/,2],[/四周|先觀察/,1],[/檢查|打開|翻/,0]],
+  ambush:[[/逃|跑|脫身|拉開距離/,3],[/說|等的那句話|安撫|道歉/,2],[/看穿|遺憾|破綻|觀察/,1],[/打|砸|擊退|攻擊|正面/,0]]
 };
 
 
@@ -389,14 +385,21 @@ function cardRouteIndex(text){
   if (!S || S.phase !== "event" || !S.current || !S.current.skel) return -1;
   var sk = S.current.skel, sets = SUGGESTION_SETS[sk.id] || [], opts = sk.options || [];
   var t = String(text || "").trim(); if (t.length < 2) return -1;
+  for (var j = 0; j < sets.length; j++){
+    var oi = sets[j].optIdx != null ? sets[j].optIdx : j;
+    if (!opts[oi]) continue;
+    var card = sets[j].text || "", tag = sets[j].tag || "";
+    if (card && (t === card || t.indexOf(card) >= 0 || (card.indexOf(t) >= 0 && t.length >= 4))) return oi;
+    if (tag && tag.length >= 2 && t.indexOf(tag) >= 0) return oi;
+  }
   var tb = cardBigrams(t), best = -1, bestScore = 0, second = 0;
-  for (var i = 0; i < Math.max(sets.length, opts.length); i++){
-    if (!opts[i]) continue;
-    var card = sets[i] ? sets[i].text : "", tag = sets[i] ? sets[i].tag : "";
-    if (card && (t === card || t.indexOf(card) >= 0 || card.indexOf(t) >= 0 && t.length >= 4)) return i;
-    if (tag && tag.length >= 2 && t.indexOf(tag) >= 0) return i;
-    var cb = cardBigrams(card + "｜" + (opts[i].t || "")), hit = 0;
-    Object.keys(tb).forEach(function(k){ if (cb[k]) hit++; });
+  for (var i = 0; i < opts.length; i++){
+    var setText = "";
+    for (var k = 0; k < sets.length; k++){
+      if ((sets[k].optIdx != null ? sets[k].optIdx : k) === i) setText += "｜" + (sets[k].text || "");
+    }
+    var cb = cardBigrams(setText + "｜" + (opts[i].t || "")), hit = 0;
+    Object.keys(tb).forEach(function(key){ if (cb[key]) hit++; });
     if (hit > bestScore){ second = bestScore; bestScore = hit; best = i; }
     else if (hit > second) second = hit;
   }

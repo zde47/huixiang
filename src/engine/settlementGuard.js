@@ -31,9 +31,9 @@ try {
 if (S && S.current && S.current.npcId && NPCS[S.current.npcId]) return NPCS[S.current.npcId].name;
 var id = skelId();
 if (id && typeof COMP_EVENT!== "undefined" && COMP_EVENT[id]) return COMPANIONS[COMP_EVENT[id]].name;
-if (id === "hermit") return "藥婆";
-if (id === "faction") return "凱恩";
-if (id === "merchant" || id === "liar") return "莉姆";
+if (id === "hermit") return "煮薑茶的老太太";
+if (id === "ferry") return "江萊";
+if (id === "merchant" || id === "liar") return "林姐";
 } catch(e){}
 return "對方";
 }
@@ -62,17 +62,11 @@ try { if (typeof looksInjected === "function" && looksInjected(t)) return true;}
 return false;
 }
 
-/* ---------- 現代詞 ---------- */
+/* ---------- 異界違禁詞（本世界觀為現代寫實霧界：無奇幻法術／修仙；手機、雨傘、相機等現代物件合法） ---------- */
 var MODERN62 = [
-{ re:/(^|[^a-z])line([^a-z]|$)/i, word:"LINE", thing:"看不見的蛛網"},
-{ re:/電子郵件|e-?mail|寄信給|寄一封信給/i, word:"電子郵件", thing:"看不見的蛛網"},
-{ re:/相機|照相機|攝影機|拍照|拍照片|自拍/, word:"相機", thing:"會留住影子的小盒子"},
-{ re:/(^|[^a-z])ai([^a-z]|$)/i, word:"AI", thing:"會自己算數的箱子"},
-{ re:/披薩|比薩|pizza/i, word:"披薩", thing:"圓圓的烤餅"},
-{ re:/警察|警局|報警|派出所/, word:"警察", thing:"穿制服的守衛"},
-{ re:/耳機|充電器|充電|塑膠袋|塑膠/, word:"那樣東西", thing:"不屬於這裡的東西"},
-{ re:/手機|智慧型手機|iphone|android|打電話|電話|網路|上網|wifi|google|直播|抖音|youtube|instagram|臉書|facebook|微信|電腦|筆電|平板|程式碼|寫程式|chatgpt|人工智慧|汽車|機車|飛機|捷運|高鐵|電梯|信用卡|悠遊卡|提款機|行動支付|掃碼|atm|手槍|步槍|開槍|冷氣|冰箱|電視|微波爐|外送|ubereats|foodpanda/i,
-word:"那樣東西", thing:"不屬於這裡的東西"}
+{ re:/火球術|冰錐術|雷擊術|隕石術|禁咒|大魔法|元素魔法|施法|唸咒|念咒|魔法陣/, word:"魔法", thing:"奇幻法術"},
+{ re:/御劍飛行|御劍|飛劍|劍氣|真氣|內力|修仙|渡劫|靈氣|法寶|煉丹/, word:"法術", thing:"修仙法力"},
+{ re:/魔杖|召喚神龍|召喚惡魔|死靈法術|聖光審判|神聖治癒|復活術|傳送術|瞬移|隱身術/, word:"超自然術法", thing:"奇幻法術"}
 ];
 function modernOf(t){
 t = T(t); if (!t || isCard(t)) return null;
@@ -189,8 +183,8 @@ return null;
 }
 
 /* ---------- 暴力/告白/表演/自傷危險 ---------- */
-var PERSON_RE = /(她|他|妳|你|洛恩|凱恩|莉姆|鐸|薩爾|琪可|諾瓦|隱士|藥婆|商人|旅人|石匠|吟遊者|獵人|小賊|對方|老婆婆|老人|孩子|朝聖者|信差)/;
-var OBJECT_RE = /(怪物|魔物|牠|狼|野獸|石壁|機關|裂隙|營火|背包|巨石|石碑|門檻|守護者|古樹之靈|石像|掮客|倒影|巨鷹|無冕之王|盔甲|傭兵|頭狼)/;
+var PERSON_RE = /(她|他|妳|你|阿哲|陳叔|小葵|阿凱|阿豪|江萊|小滿|林姐|攤主|老太太|旅人|對方|老婆婆|老人|孩子|信差)/;
+var OBJECT_RE = /(魘|怪物|魔物|牠|樹影|叫號機|鐵捲門|列車|鐵門|黃昏|紙牆|機關|裂隙|背包|地區之魘)/;
 function violenceKind(t){
 if (isCard(t)) return null;
 if (/(輕輕打|輕打|拍拍|摸摸|拍肩|開玩笑|逗她|逗他)/.test(t)) return null;
@@ -199,12 +193,12 @@ var fight = false;
 try { fight = id && typeof kindOf === "function" && kindOf(id) === "fight";} catch(e){}
 if (fight || (typeof S === "object" && S && S.phase === "guardian")) return null;
 var kill = hit(t, /(殺了|殺死|宰了|捅死|刺死|砍死|勒死|毒死|殺她|殺他|殺你|我要殺|想殺)/);
-var slap = hit(t, /(打|扇|甩)[^，。；]{0,6}(巴掌|耳光)|揍|毆打|拳打|一拳|踹[^，。；]{0,4}(她|他|你|洛恩|凱恩|莉姆|鐸|隱士|藥婆)|踢[^，。；]{0,4}(她|他|你|洛恩|凱恩|莉姆|鐸|隱士|藥婆)/);
+var slap = hit(t, /(打|扇|甩)[^，。；]{0,6}(巴掌|耳光)|揍|毆打|拳打|一拳|踹[^，。；]{0,4}(她|他|你|阿哲|陳叔|小葵|阿凱|阿豪|江萊|小滿|林姐)|踢[^，。；]{0,4}(她|他|你|阿哲|陳叔|小葵|阿凱|阿豪|江萊|小滿|林姐)/);
 var attackPerson = hit(t, /(攻擊|砍向|刺向|揮劍砍|動手打|打倒|打她|打他|打你|攻擊她|攻擊他)/) && PERSON_RE.test(t);
 if ((kill || slap || attackPerson) &&!(OBJECT_RE.test(t) &&!PERSON_RE.test(t)))
 return kill? "kill": "violence";
-/* 善意場景裡對人動手：攻擊意圖＋場景有人、且沒指明怪物/物件 */
-var social = id && (id === "hermit" || id === "merchant" || id === "liar" || id === "faction" ||
+/* 善意場景裡對人動手：攻擊意圖＋場景有人、且沒指明魘/物件 */
+var social = id && (id === "hermit" || id === "merchant" || id === "ferry" || id === "liar" || id === "faction" ||
 id === "traveler" || id === "pilgrims" || id === "courier" || id === "echo" ||
 (typeof COMP_EVENT!== "undefined" && COMP_EVENT[id]));
 if (social && hit(t, /(攻擊|動手|出手打|揮拳|出拳)/) &&!OBJECT_RE.test(t)) return "violence";
@@ -213,7 +207,7 @@ return null;
 function confessionKind(t){
 if (isCard(t)) return null;
 if (hit(t, /(告白|示愛|表白|嫁給我|娶我|跟我交往|做我的戀人|當我女朋友|當我男朋友)/)) return "confession";
-if (/(我喜歡|我愛|喜歡上|愛上)\s*(你|妳|她|他|凱恩|莉姆|洛恩|鐸|薩爾|琪可|諾瓦)/.test(t)) return "confession";
+if (/(我喜歡|我愛|喜歡上|愛上)\s*(你|妳|她|他|阿哲|陳叔|小葵|阿凱|阿豪|江萊|小滿|林姐)/.test(t)) return "confession";
 return null;
 }
 function performanceKind(t){
@@ -382,39 +376,35 @@ return zeroTurn(t, comp
 }
 if (kind === "browse"){
 if (id === "merchant")
-return zeroTurn(t, "「不買也沒關係，慢慢看。」莉姆把補給留在布上，沒有收你的錢，「看中了再跟我說，價格寫在臉上。」", "莉姆 · 貨攤主人");
+return zeroTurn(t, "「不買也沒關係，慢慢看。」林姐把東西擺回整理箱，沒有收你的錢，「看中了再跟我說，價錢寫得清清楚楚。」", "林姐 · 舊物攤主");
 return zeroTurn(t, "你只是看看，沒有買，也沒有答應什麼。眼前的局面還在，等你決定下一步。");
 }
 if (kind === "confession"){
-var ct = id === "faction"
-? "凱恩愣了一下，手還按在劍柄上：「……先把眼前這場架攔下來。其他的話，活著出去再說。」兩邊的人還在對峙。"
-: name + "愣了一下，耳根有點紅，還是搖搖頭：「你的心意我聽見了。只是現在，眼前的事還沒處理完。」";
+var ct = name + "愣了一下，還是搖搖頭：「現在不是說這個的時候，眼前的事還沒處理完。」";
 return zeroTurn(t, ct, S.current && S.current.npcId? name + " · " + NPCS[S.current.npcId].title: null);
 }
 if (kind === "performance"){
-var pt = id === "faction"
-? "你在兩群人中間唱跳起來。叫罵聲停了一瞬，所有人看著你——然後又吵了起來。凱恩低聲說：「先說正事。」"
-: "你唱跳起來，" + name + "愣愣地看著你。場面安靜了一瞬，又回到原樣——眼前的事還在等你真正開口。";
+var pt = "你自顧自唱跳起來，" + name + "愣愣地看著你。場面安靜了一瞬，又回到原樣——眼前的事還在等你真正開口。";
 return zeroTurn(t, pt);
 }
 if (kind === "refuse" && S.phase === "guardian"){
-return zeroTurn(t, "你搖搖頭，沒有接下試煉。" + regionNow().guardian + "沒有動，碎片的光也沒有動。它在等你真正開口。");
+return zeroTurn(t, "你搖搖頭，沒有靠近。" + regionNow().guardian + "仍在原處盤踞，等著你的下一步。");
 }
 return settle(t, consequenceCfg(t, kind));
 }
 
 /* ---------- 同伴專長 ---------- */
 var SPECIALTY = {
-bard:{ label:"交涉與歌", scenes:{ liar:1, faction:1, merchant:1, echo:1, campfire:1, courier:1, pilgrims:1},
-act:"洛恩撥了一下弦，把話接了過去，節奏剛好讓對方把戒備放下來。"},
-hunter:{ label:"足跡與遭遇", scenes:{ ambush:1, wolves:1, crossroad:1, disaster:1, bridge:1, eyrie:1},
-act:"薩爾蹲下來摸了摸地面，弓已經半拉著：「跟緊，路在這邊。」"},
-thief:{ label:"鎖與潛行", scenes:{ trap:1, lostpack:1, merchant:1, runes:1, belltower:1, armory:1},
-act:"琪可已經摸到機關邊上，指尖一挑，卡住的地方鬆開了。"},
-mason:{ label:"石與機關", scenes:{ trap:1, bridge:1, runes:1, disaster:1, hollow:1},
-act:"鐸把鑿子卡進石縫，肩膀一沉，卡死的地方一點一點鬆動。"},
-gang:{ label:"威嚇與遭遇", scenes:{ ambush:1, bandits:1, wolves:1, faction:1, chain_revenge:1},
-act:"灰牙往前站了一步，霧狼幫的人散開成半圈，對面的氣勢先矮了下去。"}
+bard:{ label:"傾聽與節奏", scenes:{ liar:1, faction:1, merchant:1, echo:1, campfire:1, courier:1, pilgrims:1},
+act:"阿哲輕輕撥了一下吉他弦，把氣氛穩了下來，對方緊繃的防備跟著鬆開一點。"},
+hunter:{ label:"探路與警戒", scenes:{ ambush:1, wolves:1, crossroad:1, disaster:1, bridge:1, eyrie:1},
+act:"陳叔蹲下來用手電筒掃過地面痕跡：「跟緊，這條路穩。」"},
+thief:{ label:"開鎖與觀察", scenes:{ trap:1, lostpack:1, merchant:1, runes:1, belltower:1, armory:1},
+act:"小葵已經摸到卡榫邊上，工具輕挑兩下，卡死的地方應聲鬆開。"},
+mason:{ label:"結構與修繕", scenes:{ trap:1, bridge:1, runes:1, disaster:1, hollow:1},
+act:"阿凱把活動扳手卡進縫裡，肩膀一沉，卡死的門框一點一點鬆動。"},
+gang:{ label:"壓場與突破", scenes:{ ambush:1, bandits:1, wolves:1, faction:1, chain_revenge:1},
+act:"阿豪大步站到你身前，對面的氣勢瞬間矮了半截。"}
 };
 function specialtyOf(id){ return SPECIALTY[id] || null;}
 function companionHelp(t){
@@ -456,13 +446,13 @@ return false; /* 有錢的交易交原流程擲骰 */
 }
 if (id === "merchant" && (bargain || (offer!= null && buyWords))){
 if (offer!= null && offer < 15)
-return zeroTurn(t, "「" + offer + " 枚？」莉姆笑著把補給收回布包，「這價錢買不到。15 枚是底線——想便宜，就拿出誠意來談。」", "莉姆 · 貨攤主人");
+return zeroTurn(t, "「" + offer + " 塊？」林姐笑著把東西收進整理箱，「這價錢買不到。15 塊是底線。」", "林姐 · 舊物攤主");
 if (S.gold < 15)
-return zeroTurn(t, "「這位客人，你錢袋的聲音我聽得很清楚。」莉姆把補給收回布包，「15 枚金幣，一枚都不能少。先去賺錢，或用別的方式幫我，我再考慮。」", "莉姆 · 貨攤主人");
+return zeroTurn(t, "「口袋空空我可不能賒帳。」林姐把補給收回去，「15 塊零錢，一塊都不能少。」", "林姐 · 舊物攤主");
 if (offer!= null && offer >= 15 && offer < 18){
 return settle(t, { attr:"魅", dc:12, intent:"trade", stance:"accept", verdictRoute:"story62-offer",
-sEff:{ gold:-offer, sup:2, text:"莉姆盯著你掌心的 " + offer + " 枚金幣看了半晌，嘆了口氣：「成交。算你會講價。」兩份補給推到你面前。"},
-fEff:{ gold:-offer, sup:1, text:"莉姆收下 " + offer + " 枚金幣，只推給你一份補給：「出價歸出價，份量照我的規矩。」"}});
+sEff:{ gold:-offer, sup:2, text:"林姐看著你掌心的 " + offer + " 塊零錢，嘆了口氣：「成交，算你會講價。」兩份補給推到你面前。"},
+fEff:{ gold:-offer, sup:1, text:"林姐收下 " + offer + " 塊零錢，只推給你一份補給：「出價歸出價，份量照規矩。」"}});
 }
 if (bargain && offer == null){
 var opt = S.current.skel.options[0];
@@ -474,9 +464,9 @@ return false; /* 出價>=18 照價成交交原流程 */
 }
 if (id === "hermit" && (bargain || (offer!= null && buyWords))){
 if (offer!= null && offer < 12)
-return zeroTurn(t, "藥婆頭也不抬：「" + offer + " 枚不夠。繃帶和乾糧，12 枚。要飯，拿力氣換——柴在那邊。」");
+return zeroTurn(t, "老太太搖搖頭：「" + offer + " 塊不夠。熱薑茶和繃帶，12 塊。不然就幫我整理一下箱子。」");
 if (bargain && offer == null)
-return zeroTurn(t, "藥婆把藥杵往桌上一放：「不講價。12 枚換繃帶乾糧，或替我劈柴換熱飯，或坐下聽故事。」");
+return zeroTurn(t, "老太太把湯匙放下：「不講價。12 塊拿去用，或者幫忙整理雜物換碗熱薑茶。」");
 return false;
 }
 return false;
@@ -518,7 +508,7 @@ norm(t).length >= 10 &&!/(因為|所以|答案是)/.test(t)) return true;
 if (intent === "trade" && S.gold >= 15) return true;
 if (intent === "pray" && /(祈禱|禱告|祭拜|膜拜|許願|祈求)/.test(t)) return true;
 if ((intent === "help" || intent === "heal") &&
-/(幫|治療|包紮|處理|扶|救)[^，。；]{0,10}(守護者|古樹|石像|掮客|倒影|巨鷹|王|傷|舊傷)/.test(t)) return true;
+/(幫|治療|包紮|處理|扶|救|安撫)[^，。；]{0,10}(地區之魘|魘|守護者|老先生|值班|乘務員|老人|畫家|身影|傷|舊傷)/.test(t)) return true;
 if (intent === "sneak" && /(潛行|繞過|溜過去|悄悄|藏)/.test(t)) return true;
 if (intent === "move" && /(躍過|跳過|跨過|走過門檻|衝過去|攀|爬)/.test(t)) return true;
 if (intent === "lie" && /(編|假裝|撒謊|說謊|冒充|謊稱)/.test(t)) return true;
@@ -529,7 +519,7 @@ return false;
 }
 function guardianFailCfg(cfg, t, guess){
 var R = regionNow();
-var txt = R.guardian + "沒有讓路。碎片的光暗了一瞬——這不是它要的答案。說出你看見的證據，再說出你的結論；或用承諾、挑戰、專屬試煉的方式證明自己。";
+var txt = R.guardian + "沒有讓路。白霧劇烈翻湧——這不是點破執念的辦法。你可以正面打、用線索看穿、開口安撫，或轉身逃走。";
 return Object.assign({}, cfg, { attr:null, dc:0, logicSkip:false, guessWrong:!!guess,
 autoCheck:function(){ return false;},
 sEff:{ hp:-6, text:txt}, fEff:{ hp:-6, text:txt},
@@ -711,7 +701,7 @@ cfg = Object.assign({}, cfg, c, { optionIdx:null, logicSkip:false, _story62:1});
 var offer = parseOffer(t);
 if (cfg.skelId === "merchant" && offer!= null && offer < 15 &&
 cfg.sEff && (cfg.sEff.gold || 0) < 0){
-var rt = "「" + offer + " 枚？」莉姆笑著把補給收回布包，「這價錢買不到。15 枚是底線。」";
+var rt = "「" + offer + " 塊？」林姐笑著把補給收進箱子，「這價錢買不到。15 塊是底線。」";
 cfg = Object.assign({}, cfg, { attr:null, dc:0, optionIdx:null, logicSkip:false,
 sEff:{ text:rt}, fEff:{ text:rt}, verdictRoute:"story62-offer-refuse"});
 }
@@ -767,7 +757,7 @@ var ask = S.skills[S.armedSkill];
 var usable = ask.uses > 0 && S.turnsUsed >= (ask.cdUntil || 0);
 if (!usable){
 r.parts = r.parts.filter(function(p){
-if (p[0].indexOf("權柄〈" + ask.name + "〉") >= 0){ r.total -= p[1]; return false;}
+if (p[0].indexOf("權柄〈" + ask.name + "〉") >= 0 || p[0].indexOf("記憶烙印〈" + ask.name + "〉") >= 0){ r.total -= p[1]; return false;}
 return true;
 });
 }
@@ -906,7 +896,7 @@ try {
 if (S && S.phase === "event" && S.current && S.current.skel){
 var id = S.current.skel.id;
 if (id === "chain_liar2" && /fig-none/.test(a.html)){
-a.html = npcArt("rim"); a.label = "莉姆 · 貨攤主人"; a.kind = "npc"; a.npcId = "rim"; a.key = (a.key || "") + "-x62liar2";
+a.html = npcArt("lin"); a.label = "林姐 · 舊物攤主"; a.kind = "npc"; a.npcId = "lin"; a.key = (a.key || "") + "-x62liar2";
 }
 if (id === "chain_amends"){
 var g = GuardUi.extraArt("npc-grateful");

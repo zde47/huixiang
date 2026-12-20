@@ -16,9 +16,9 @@ function actorForState(){
 function actorForStateCore(){
   var R = regionNow();
   if (S._stageMode === "campfire")
-    return { html:propArt("campfire", R.id), label:"營火休整", cls:"foe", kind:"campfire", key:"rest-campfire" };
-  if (S.phase === "gate") return { html:propArt("door", R.id), label:"歸還之門", cls:"foe big", kind:"door", key:"gate" };
-  if (S.phase === "guardian") return { html:guardianArt(R.id), label:R.guardian + " · 守護者", cls:"foe big", kind:"guardian", key:"guardian-" + R.id };
+    return { html:propArt("campfire", R.id), label:"避風歇腳處", cls:"foe", kind:"campfire", key:"rest-campfire" };
+  if (S.phase === "gate") return { html:propArt("door", R.id), label:"霧的盡頭", cls:"foe big", kind:"door", key:"gate" };
+  if (S.phase === "guardian") return { html:guardianArt(R.id), label:R.guardian + " · 地區之魘", cls:"foe big", kind:"guardian", key:"guardian-" + R.id };
   if (S.phase === "event" && S.current){
     var sk = S.current.skel;
     var kind = EVENT_ACTOR[sk.id] || "monster";
@@ -27,19 +27,19 @@ function actorForStateCore(){
         return { html:monsterArt(R.id), label:sk.actorLabel || sk.name, cls:"foe", kind:"monster", hostile:true, key:"quest-monster-" + sk.id + "-" + S.turnsUsed };
       return { html:propArt(kind, R.id), label:sk.actorLabel || sk.name, cls:"foe", kind:kind, key:"quest-prop-" + sk.id + "-" + S.turnsUsed };
     }
-    if (S.current.npcId && (kind === "npc" || sk.id === "merchant" || sk.id === "faction")){
+    if (S.current.npcId && (kind === "npc" || sk.id === "merchant" || sk.id === "faction" || sk.id === "ferry")){
       var n = NPCS[S.current.npcId];
-      return { html:npcArt(S.current.npcId), label:n.name + " · " + n.title, cls:"foe talking", kind:"npc",
+      if (n) return { html:npcArt(S.current.npcId), label:n.name + " · " + n.title, cls:"foe talking", kind:"npc",
                key:"npc-" + S.current.npcId + "-" + sk.id, npcId:S.current.npcId };
     }
     if (kind === "monster"){
       if (R.id === "ruins") return { html:propArt("trap", R.id), label:R.creature, cls:"foe", kind:"monster", hostile:true, key:"monster-" + R.id + "-" + S.turnsUsed };
       return { html:monsterArt(R.id), label:R.creature, cls:"foe", kind:"monster", hostile:true, key:"monster-" + R.id + "-" + S.turnsUsed };
     }
-    var labels = { trap:"機關路障", stall:"莉姆的貨攤", traveler:"落難旅人", runes:"古文字石壁", disaster:"魔力亂流", campfire:"營火", rift:"時空裂隙", altar:"神秘祭壇", crossroad:"迷路岔道", lostpack:"遺失的背包" };
+    var labels = { trap:"異常路障", stall:"林姐的舊物攤", traveler:"迷途的旅人", runes:"貼滿紙條的牆", disaster:"記憶坍塌亂流", campfire:"避風歇腳處", rift:"記憶縫隙", altar:"靜謐的角落", crossroad:"鬼打牆岔路", lostpack:"遺失的帆布包" };
     return { html:propArt(kind, R.id), label:sk.actorLabel || labels[kind] || sk.name, cls:"foe", kind:kind, key:"prop-" + kind + "-" + S.turnsUsed + "-" + sk.id };
   }
-  return { html:guardianArt(R.id), label:R.guardian + " · 守護者", cls:"foe goal", kind:"guardian-goal", key:"goal-" + R.id };
+  return { html:guardianArt(R.id), label:R.guardian + " · 地區之魘", cls:"foe goal", kind:"guardian-goal", key:"goal-" + R.id };
 }
 
 var lastStageKey = "";
@@ -73,6 +73,7 @@ function renderStage(force){
   if (!force && baseKey === lastStageBaseKey && $("actor-player") && $("actor-foe")){
     $("actor-player").className = "actor player" + (S.hp <= S.maxHp * 0.3 ? " lowhp" : "") + oc.player;
     $("actor-foe").className = "actor " + foe.cls + oc.foe;
+    if (typeof renderHotspots === "function") renderHotspots();
     return;
   }
   lastStageBaseKey = baseKey;
@@ -100,6 +101,7 @@ function renderStage(force){
     var st = $("stage");
     st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake");
   }
+  if (typeof renderHotspots === "function") renderHotspots();
 }
 
 function spawnFloaters(deltas, outcome){
@@ -151,12 +153,12 @@ var ActorArt = (function(){
      beast＝四足的野獸；animal＝不具敵意的小動物；comp:X＝同伴；npc:X＝固定登場人物；thing＝東西、異物 */
   var ID = {
     traveler:"lone", courier:"lone", qherb5:"lone", chain_grateful:"lone", chain_amends:"lone",
-    ferry:"person", qslime1:"person", qletter1:"person", qletter3:"person", qletter6:"person", qcat6:"person",
+    ferry:"npc:xiaoman", qslime1:"person", qletter1:"person", qletter3:"person", qletter6:"person", qcat6:"person",
     chain_faction3:"person", smith:"person", hermit:"person",
-    merchant:"vendor", dicestall:"vendor", qherb1:"vendor", qherb6:"vendor",
+    merchant:"npc:lin", dicestall:"vendor", qherb1:"vendor", qherb6:"vendor",
     pilgrims:"group", bandits:"group", chain_revenge:"group", chain_gang:"group", chain_faction2:"group", chain_liar3:"group",
     comp_bard:"comp:bard", comp_hunter:"comp:hunter", comp_thief:"comp:thief", comp_mason:"comp:mason",
-    echo:"npc:nova", chain_echo2:"npc:nova", chain_liar2:"npc:current", liar:"npc:current",
+    echo:"lone", chain_echo2:"lone", chain_liar2:"npc:current", liar:"npc:current",
     wolves:"beast", qcat5:"animal",
     qcat3:"animal", qcat4:"animal", eyrie:"animal", qherb4:"animal",
     qslime3:"thing", qslime4:"thing", qslime6:"thing", revenant:"thing"
@@ -244,7 +246,7 @@ var ActorArt = (function(){
     codexFoeList = function(){
       return REGIONS.map(function(r){
         var idt = ActorArt.nameIdentity(r.creature);
-        return { id:"cr_" + r.id, name:r.creature, desc:r.name + "的魔物",
+        return { id:"cr_" + r.id, name:r.creature, desc:r.name + "的魘",
           art:r.id === "ruins" ? propArt("trap", r.id) : (idt === "beast" ? monsterArt(r.id) : ActorArt.neutral(r.id)) };
       }).concat(CODEX_FOE_SKELS.filter(function(id){ return skelById(id); }).map(function(id){
         var base = propArt(EVENT_ACTOR[id] || "scene"), fixed = ActorArt.fix(ActorArt.identityOf(id, CODEX_FOE_NAME[id]), ActorArt.artKey(base), skelById(id).region, null);

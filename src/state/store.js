@@ -11,7 +11,7 @@ var RNG = null;
 
 /* ---------- 這一幕變更日誌 ---------- */
 function snapshotState(){
-  return { hp:S.hp, gold:S.gold, sup:S.sup, bond:S.bond, shards:S.shards,
+  return { hp:S.hp, mind:S.mind, gold:S.gold, sup:S.sup, bond:S.bond, shards:S.shards,
     level:S.level, xp:S.xp, attitudes:Object.assign({}, S.attitudes),
     inventory:S.inventory.slice() };
 }
@@ -48,11 +48,14 @@ function defaultMeta(){
 }
 
 function travelerFromSave(sv){
+  var ident = (typeof identityById === "function") ? identityById(sv.identity || "student") : { id:"student", name:"學生", stats:{ "力":10, "敏":12, "智":13, "魅":12, "感":13 }, skill:{ id:"fast_learner", name:"學得快", desc:"失敗後，下一次同類判定 +2" } };
   return { id:"t" + Date.now().toString(36) + Math.floor(Math.random() * 999),
-    name:sv.charName || "無名旅人", bg:sv.charBg || "一個普通人，醒來就在這裡",
-    avatar:sv.identity || "student",
-    stats:sv.stats || { "力":11, "敏":11, "智":12, "魅":11, "感":11 },
-    traits:sv.traits || [], weakness:sv.weakness || { name:"怕黑", attr:"感", desc:"黑暗裡的聲音，總是比實際大聲。" },
+    name:sv.charName || "林默", bg:sv.charBg || (ident.name + " · 被拉進霧裡的現代旅人"),
+    avatar:ident.id, gender:sv.gender || "m",
+    echoCard:sv.echoCard || null, crossing:sv.crossing || null,
+    stats:sv.stats || Object.assign({}, ident.stats),
+    traits:sv.traits || [ { name:ident.skill.name, attr:"智", desc:ident.skill.desc } ],
+    weakness:sv.weakness || { name:"怕黑", attr:"感", desc:"停電與暗處的聲音，總比實際大聲。" },
     level:sv.level || 1, xp:sv.xp || 0, skills:sv.skills || [],
     talent:sv.talent || null, grown:!!((sv.level || 1) > 1 || (sv.skills && sv.skills.length)) };
 }
@@ -107,7 +110,9 @@ function writeTravelerToMeta(m, preserveSelection){
   var t = null;
   m.travelers.forEach(function(x){ if (x.id === S.travelerId) t = x; });
   if (!t) return;
-  t.name = S.charName; t.bg = S.charBg; t.avatar = S.identity;
+  t.name = S.charName; t.bg = S.charBg; t.avatar = S.identity; t.gender = S.gender || t.gender || "m";
+  if (S.echoCard) t.echoCard = S.echoCard;
+  if (S.crossing) t.crossing = S.crossing;
   t.stats = Object.assign({}, S.stats);
   t.traits = JSON.parse(JSON.stringify(S.traits || []));
   t.weakness = S.weakness ? Object.assign({}, S.weakness) : t.weakness;
@@ -159,41 +164,65 @@ var regions = tavern ? ["market"]
 var schedule = questCore ? [] : tavern
   ? quest.stages.map(function(st, i){ return { skel:"q" + quest.id + (i + 1), affix:null, npc:null }; })
   : buildSchedule(RNG, regions);
-var ch = parseCharacter(
-(charInput && charInput.name) || "無名旅人",
-(charInput && charInput.bg) || "一個普通人，醒來就在這裡",
-(charInput && charInput.avatar) || "student",
-charInput && charInput.alloc);
+var avatarId = (charInput && (charInput.avatar || charInput.identity)) || "student";
+var ident = (typeof identityById === "function") ? identityById(avatarId) : IDENTITIES[0];
+var gender = (charInput && charInput.gender) === "f" ? "f" : "m";
+var defaultName = (ident.defaultNames && ident.defaultNames[gender]) || "林默";
+var rawName = (typeof stripTags === "function") ? stripTags((charInput && charInput.name) || "") : String((charInput && charInput.name) || "").replace(/<[^>]*>/g, "").trim();
+var answers = (charInput && (charInput.answers || charInput.soulAnswers)) || null;
+var echoCard = (charInput && charInput.echoCard && typeof echoCardById === "function")
+  ? echoCardById(charInput.echoCard)
+  : (typeof drawEchoCard === "function" ? drawEchoCard(answers, RNG) : { id:"missed_call", name:"未接來電", quote:"", desc:"" });
+var crossing = (charInput && charInput.crossing && typeof crossingById === "function")
+  ? crossingById(charInput.crossing)
+  : (typeof CROSSING_ORIGINS !== "undefined" ? RNG.pick(CROSSING_ORIGINS) : { id:"sleep_phone", name:"睡夢中醒來", item:"沒訊號的手機", opening:"" });
+var ch = {
+  name: rawName || defaultName,
+  bg: (charInput && charInput.bg && tavern) ? charInput.bg : (ident.name + "（" + (gender === "f" ? "女" : "男") + "）· 技能〈" + (ident.skill ? ident.skill.name : "") + "〉"),
+  avatar: ident.id,
+  gender: gender,
+  traits: ident.skill ? [{ name:ident.skill.name, attr:echoCard.attr || "感", desc:ident.skill.desc }] : [],
+  weakness: RNG.pick(GENERIC_WEAKNESSES),
+  stats: (devRun && charInput && charInput.alloc) ? Object.assign({}, charInput.alloc) : Object.assign({}, ident.stats),
+  cheat: false,
+  bgCut: false,
+  gold: ident.gold || 30
+};
 /* 眾魂之座：綁定旅人檔案。新增旅人或尚無檔案時建檔；
    已有成長（等級/技能）的旅人沿用屬性、特質、等級經驗與技能。 */
 var meta = devRun ? null : loadMeta();
 var profile = null;
 if (devRun){
-  profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar,
-    stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
+  profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar, gender:gender,
+    echoCard:echoCard.id, crossing:crossing.id, stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
   profile.id = DEV_TRAVELER_ID;
 } else if (opts.newTraveler && meta.travelers.length < 3){
-  profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar,
-    stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
+  profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar, gender:gender,
+    echoCard:echoCard.id, crossing:crossing.id, stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
   meta.travelers.push(profile);
 } else {
   profile = activeTraveler(meta);
   if (!profile){
-    profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar,
-      stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
+    profile = travelerFromSave({ charName:ch.name, charBg:ch.bg, identity:ch.avatar, gender:gender,
+      echoCard:echoCard.id, crossing:crossing.id, stats:ch.stats, traits:ch.traits, weakness:ch.weakness, level:1, xp:0, skills:[] });
     meta.travelers.push(profile);
   }
 }
 if (!devRun) meta.activeId = profile.id;
 var grown = !!(profile.grown || profile.level > 1 || (profile.skills && profile.skills.length));
-if (grown){
+if (grown && tavern){
   ch.name = profile.name; ch.bg = profile.bg; ch.avatar = profile.avatar;
   ch.stats = Object.assign({}, profile.stats);
   ch.traits = JSON.parse(JSON.stringify(profile.traits || ch.traits));
   if (profile.weakness) ch.weakness = Object.assign({}, profile.weakness);
   if (profile.talent) TALENTS.forEach(function(t){ if (t.id === profile.talent) talent = t; });
 } else {
-  profile.name = ch.name; profile.bg = ch.bg; profile.avatar = ch.avatar;
+  if (grown){
+    /* 主線保留旅人等級與已學記憶烙印，其餘依本次身分與回響卡出發 */
+    if (profile.talent) TALENTS.forEach(function(t){ if (t.id === profile.talent) talent = t; });
+  }
+  profile.name = ch.name; profile.bg = ch.bg; profile.avatar = ch.avatar; profile.gender = gender;
+  profile.echoCard = echoCard.id; profile.crossing = crossing.id;
   profile.stats = Object.assign({}, ch.stats);
   profile.traits = JSON.parse(JSON.stringify(ch.traits));
   profile.weakness = Object.assign({}, ch.weakness);
@@ -203,27 +232,40 @@ var startLevel = grown ? (profile.level || 1) : 1;
 var startXp = grown ? (profile.xp || 0) : 0;
 var startSkills = grown ? JSON.parse(JSON.stringify(profile.skills || [])) : [];
 startSkills.forEach(function(sk){ sk.uses = sk.maxUses || sk.uses || 1; sk.cdUntil = 0; });
-var maxHp = 100 + (talent.id === "tough"? 20: 0);
-var ident = IDENTITIES[0];
-IDENTITIES.forEach(function(it){ if (it.id === ch.avatar) ident = it; });
+var maxHp = 100 + (talent.id === "tough" && tavern ? 20 : 0);
+var maxMind = 100 + (echoCard.maxMindBonus || 0);
 var prev = null;
 try { prev = JSON.parse(StorageAdapter.get(PREV_KEY) || "null");} catch(e){ prev = null;}
+var startInv = tavern
+  ? ["藥水", "星塵粉", "命運骰子"].concat(ident.item && ITEMS[ident.item] ? [ident.item] : [])
+  : ["醫療繃帶", "熱薑茶", "幸運硬幣"];
+if (!tavern){
+  if (ident.item && ITEMS[ident.item] && startInv.indexOf(ident.item) < 0) startInv.push(ident.item);
+  if (crossing.item && ITEMS[crossing.item] && startInv.indexOf(crossing.item) < 0) startInv.push(crossing.item);
+}
 S = {
-version:4, seed:seedStr, rngState:0, runId:newClientRunId(),
+version:5, seed:seedStr, rngState:0, runId:newClientRunId(),
 mode:tavern ? "tavern" : "main", quest:tavern ? quest.id : null, questWins:0,
 travelerId:profile.id,
-identity:ch.avatar, charName:ch.name, charBg:ch.bg, traits:ch.traits, weakness:ch.weakness, bgCheat:ch.cheat, bgCut:!!ch.bgCut,
+identity:ch.avatar, gender:gender, charName:ch.name, charBg:ch.bg, traits:ch.traits, weakness:ch.weakness, bgCheat:ch.cheat, bgCut:!!ch.bgCut,
+identitySkill:ident.skill ? Object.assign({}, ident.skill) : null,
+echoCard:echoCard.id, crossing:crossing.id, soulAnswers:answers,
 talent:talent.id, anomaly:anomaly.id,
 stats:ch.stats,
 regions:regions, schedule:schedule,
-regionIdx:0, eventInRegion:0, schedIdx:0, regionCounts:tavern ? [6] : [6,5,5], guardianRetryTotal:0, guessWrongTotal:0, guardianIntro:false, guardianFails:0,
-phase:tavern ? "event" : "summon", turnsUsed:0, hp:maxHp, maxHp:maxHp,
-gold:ch.gold + Math.max(0, (ident.gold || 30) - 30), sup:1, shards:0, bond:0,
+regionIdx:0, eventInRegion:0, schedIdx:0, regionCounts:tavern ? [6] : [5,5,6], guardianRetryTotal:0, guessWrongTotal:0, guardianIntro:false, guardianFails:0,
+phase:tavern ? "event" : "summon", turnsUsed:0, hp:maxHp, maxHp:maxHp, mind:maxMind, maxMind:maxMind,
+gold:ch.gold, sup:1, shards:0, bond:0,
+reactions:{ face:0, letgo:0, evade:0, immerse:0, rewrite:0, mend:0 },
+nightmareMemory:{ who:"", place:"", obj:"", details:[], answered:0, foggy:0 },
+ferryVisits:0, ferryAnomaliesShown:[],
+echoCardUsed:{ shieldUsed:false, talkRerollUsed:false, warnedRegions:{} },
+lastFailAttr:null, useMemoryAdvantage:false, paintedClues:[],
 level:startLevel, xp:startXp, pendingLevels:0, levelUpOpen:false, levelOptions:null,
 skills:startSkills, pendingSkill:0, skillLearnOpen:false, skillOptions:null, armedSkill:null, _skillVerdict:null,
-inventory:["藥水", "星塵粉", "命運骰子"].concat(ident.item && ITEMS[ident.item] ? [ident.item] : []), rerollArmed:false,
-attitudes:{ nova:0, rim:0, kain:0}, metNpc:{ nova:false, rim:false, kain:false},
-clues:{}, regionClues:[], echoes:[], bonusNext:{ all:0, byAttr:{}},
+inventory:startInv, rerollArmed:false,
+attitudes:{ jianglai:0, xiaoman:0, lin:0 }, metNpc:{ jianglai:false, xiaoman:false, lin:false },
+clues:{}, regionClues:[], regionHazyClues:{}, regionRelicFails:{}, hotspotsDone:{}, echoes:[], bonusNext:{ all:0, byAttr:{}},
 current:null, pendingNext:null, busy:false, awaiting:false, echoFailed:false, clueRetryFails:0, retreatedShards:0, _stageMode:null, _stageOutcome:null, _bubbleSuppress:false,
 _pendingEchoes:[], _usedItems:[], _itemRefIdx:0, _bgRefDone:false, _checkPreview:null,
 _lastScene:null, _travelFrom:null, _echoRefKey:null, _npcLineCount:{}, _askCount:0, _cheatCount:0, _traitTailTurn:0, _woundLineTurn:0,
@@ -237,8 +279,8 @@ if (queueItems.length && !questCore){
   saveMeta(meta);
   addOpeningItems(S, queueItems);
 }
-S.log.push({ turn:0, type:"summon", character:{ name:ch.name, bg:ch.bg, traits:ch.traits, weakness:ch.weakness, stats:ch.stats, avatar:ident.id, startItem:ident.item, startGold:S.gold },
-talent:talent.name, anomaly:anomaly.name, regions:regions.map(regionName), seed:seedStr,
+S.log.push({ turn:0, type:"summon", character:{ name:ch.name, bg:ch.bg, traits:ch.traits, weakness:ch.weakness, stats:ch.stats, avatar:ident.id, gender:gender, startItem:ident.item, crossingItem:crossing.item, startGold:S.gold },
+echoCard:echoCard.name, crossing:crossing.name, talent:talent.name, anomaly:anomaly.name, regions:regions.map(regionName), seed:seedStr,
 mode:S.mode, quest:S.quest, travelerId:S.travelerId,
 queue:questCore ? [] : queueItems.map(function(q){ return q.name; })});
 if (tavern){
@@ -258,14 +300,12 @@ if (tavern){
   saveGame();
   return;
 }
-pushStory("h", "召喚");
+pushStory("h", "入霧");
 pushStory("n", wovenOpening());
 if (queueItems.length)
-  pushStory("n", "霧散開時，你摸了摸背包——封存之匣與恩賜天平備下的東西都在：" +
-    queueItems.map(function(q){ return q.name; }).join("、") + "。這一趟，你不是空手來的。");
-if (ch.cheat) pushStory("n", "主神的聲音冷冷落下：「誇口我收下了。在這裡，沒有人無敵——你得靠自己的腳走完。」");
-if (ch.bgCut) pushStory("n", "命運之書翻動時，你寫下的幾句話被墨跡吞掉了。書只記旅人自己的來歷，不聽任何人的差遣。");
-if (prev) pushStory("n", "霧裡有個灰袍人影多看了你一眼。上一位旅人「" + prev.identity + "」走到「" + prev.ending + "」那一步就停下了；諾瓦還記得那張臉，也會看著你怎麼走。");
+  pushStory("n", "你低頭摸了摸口袋——從封存之匣與恩賜天平帶來的隨身物件都在：" +
+    queueItems.map(function(q){ return q.name; }).join("、") + "。這一趟不是空手來的。");
+if (prev) pushStory("n", "白霧裡似乎閃過上一位旅人「" + prev.identity + "」留下的氣息——那趟旅程止步於「" + prev.ending + "」。而這一次，輪到你走這片霧。");
 lastStageKey = "";
 if (devRun) return;
 showSummonReveal();
@@ -316,25 +356,31 @@ function codexProgress(c){
 
 /* ---------- 通關評分 ---------- */
 function computeScore(type){
-  var attSum = Object.keys(NPCS).reduce(function(a,id){ return a + S.attitudes[id]; }, 0);
-  var endBase = { "stay":300, "return-memory":250, "return-calm":200, "lost-hp":50, "lost-time":50 }[type] || 0;
+  var attSum = Object.keys(NPCS).reduce(function(a,id){ return a + (S.attitudes[id] || 0); }, 0);
+  var endBase = { "true-wake":360, "true-dream":320, "face":280, "mend":280, "letgo":240, "immerse":200, "rewrite":180, "evade":100,
+                  "early-settle":140, "early-accident":60, "lost-hp":50, "lost-mind":50, "lost-time":50,
+                  "stay":200, "return-memory":260, "return-calm":220 }[type] || 100;
+  var mindVal = S.mind != null ? Math.max(0, S.mind) : 0;
   var parts = [
-    ["歸還碎片", S.shards * 250], ["結局", endBase],
-    ["剩餘 HP " + Math.max(0, S.hp) + "×2", Math.max(0, S.hp) * 2], ["羈絆 " + S.bond + "×30", S.bond * 30],
+    ["已渡過地區之魘", S.shards * 240], ["結局", endBase],
+    ["剩餘體力 " + Math.max(0, S.hp) + "×2", Math.max(0, S.hp) * 2],
+    ["剩餘心神 " + mindVal, mindVal],
+    ["牽絆 " + S.bond + "×30", S.bond * 30],
     ["回響 " + S.echoes.length + "×15", S.echoes.length * 15], ["等級 " + S.level + "×40", S.level * 40],
-    ["霧中之人的好感合計 " + (attSum >= 0 ? "+" : "") + attSum + "×10", attSum * 10], ["區域殘響 " + S.regionClues.length + "×10", S.regionClues.length * 10],
-    ["殘影線索", S.clues && S.clues.echo ? 60 : 0],
-    ["技能權柄 " + (S.skills ? S.skills.length : 0) + "×25", (S.skills ? S.skills.length : 0) * 25],
-    ["守護者重試 " + (S.guardianRetryTotal || 0) + "×-40", -((S.guardianRetryTotal || 0) * 40)],
-    ["推理猜錯 " + (S.guessWrongTotal || 0) + "×-30", -((S.guessWrongTotal || 0) * 30)]
+    ["霧中人物好感合計 " + (attSum >= 0 ? "+" : "") + attSum + "×10", attSum * 10],
+    ["地區遺憾線索 " + S.regionClues.length + "×15", S.regionClues.length * 15],
+    ["夢魘線索", (S.clues && (S.clues.echo || S.clues.ledger)) ? 60 : 0],
+    ["記憶烙印 " + (S.skills ? S.skills.length : 0) + "×25", (S.skills ? S.skills.length : 0) * 25],
+    ["頭目重試 " + (S.guardianRetryTotal || 0) + "×-40", -((S.guardianRetryTotal || 0) * 40)],
+    ["看穿猜錯 " + (S.guessWrongTotal || 0) + "×-30", -((S.guessWrongTotal || 0) * 30)]
   ];
-  if (S.bloodPacts) parts.push(["以血換門 " + S.bloodPacts + "×-150", -(S.bloodPacts * 150)]);
+  if (S.bloodPacts) parts.push(["硬扛代價 " + S.bloodPacts + "×-120", -(S.bloodPacts * 120)]);
   var total = parts.reduce(function(a,x){ return a + x[1]; }, 0);
   var grade = total >= 1750 ? "S" : (total >= 1450 ? "A" : (total >= 1100 ? "B" : "C"));
   return { total:total, grade:grade, parts:parts };
 }
 
-/* ---------- 圖鑑擴充：道具、霧中之敵、路上的事（解鎖後才顯示名字） ---------- */
+/* ---------- 圖鑑擴充：道具、霧中之魘、路上的事（解鎖後才顯示名字） ---------- */
 var CODEX_EXTRA_CATS = ["items", "foes", "sides"];
 
 function codexNorm(c){
@@ -342,10 +388,10 @@ function codexNorm(c){
   return c;
 }
 
-function codexItemList(){ return Object.keys(ITEMS).filter(function(n){ return n !== "鼓脹的錢袋"; }); }
+function codexItemList(){ return Object.keys(ITEMS).filter(function(n){ return !ITEMS[n].legacy; }); }
 
 function codexFoeList(){
-  return REGIONS.map(function(r){ return { id:"cr_" + r.id, name:r.creature, desc:r.name + "的魔物", art:monsterArt(r.id) }; })
+  return REGIONS.map(function(r){ return { id:"cr_" + r.id, name:r.creature, desc:r.name + "的魘", art:monsterArt(r.id) }; })
     .concat(CODEX_FOE_SKELS.filter(function(id){ return skelById(id); }).map(function(id){
       return { id:id, name:CODEX_FOE_NAME[id] || skelById(id).name, desc:skelById(id).name, art:propArt(EVENT_ACTOR[id] || "traveler") };
     }));

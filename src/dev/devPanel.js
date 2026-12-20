@@ -5,10 +5,12 @@ function worldState(){
 return {
 seed:S.seed, turn:S.turnsUsed + 1, turns_used:S.turnsUsed, phase:S.phase,
 mode:S.mode || "main", quest:S.quest || null, quest_wins:S.questWins || 0, traveler_id:S.travelerId || null,
-character:{ name:S.charName, bg:S.charBg, avatar:S.identity, traits:S.traits, weakness:S.weakness},
+character:{ name:S.charName, bg:S.charBg, avatar:S.identity, gender:S.gender, traits:S.traits, skill:S.identitySkill, weakness:S.weakness },
+echo_card:S.echoCard, crossing:S.crossing, reactions:S.reactions, nightmare_memory:S.nightmareMemory,
+ferry_visits:S.ferryVisits || 0, ferry_anomalies:S.ferryAnomaliesShown || [],
 talent:S.talent, anomaly:S.anomaly, stats:S.stats,
 level:S.level, xp:S.xp, xp_next:xpNeed(S.level), pending_levels:S.pendingLevels,
-hp:S.hp, max_hp:S.maxHp, gold:S.gold, supplies:S.sup, shards:S.shards, bond:S.bond,
+hp:S.hp, max_hp:S.maxHp, mind:S.mind, max_mind:S.maxMind, gold:S.gold, supplies:S.sup, shards:S.shards, bond:S.bond,
 region_index:S.regionIdx, region:regionNow().id, event_in_region:S.eventInRegion,
 guardian_fails:S.guardianFails, insight:insightBonus(),
 route:S.regions, schedule:S.schedule.map(function(e){ return e.skel;}), schedule_pos:S.schedIdx,
@@ -126,7 +128,7 @@ function devForceD20(v){
 function devAdjust(key, delta){
   if (!S) return null;
   devMark();
-  var v = (key === "hp") ? adjustHp(delta) : adjustStat(key, delta);
+  var v = (key === "hp") ? adjustHp(delta) : (key === "mind" ? adjustMind(delta) : adjustStat(key, delta));
   renderAll(); renderDev();
   return v;
 }
@@ -298,7 +300,7 @@ function renderDevControls(){
     [1,2,3].map(function(n){ return '<button type="button" class="btn ghost"' + needs + ' data-dev-region="' + n + '">跳區 ' + n + '</button>'; }).join("") +
     '<button type="button" class="btn ghost"' + needs + ' data-dev-guardian="1">守護者</button>' +
     '<button type="button" class="btn ghost"' + needs + ' data-dev-gate="1">歸還之門</button></div>' +
-    '<div class="dev-row"><input id="dev-event-id" class="dev-input" type="text" placeholder="事件 ID：liar / faction / chain_liar3" aria-label="事件 ID" />' +
+    '<div class="dev-row"><input id="dev-event-id" class="dev-input" type="text" placeholder="事件 ID：ferry / act1 / act2 / act3 / liar" aria-label="事件 ID" />' +
     '<button type="button" class="btn ghost"' + needs + ' data-dev-jump="1">跳幕</button></div>' +
     '<h3>強制下次 d20</h3>' +
     '<div class="dev-row"><button type="button" class="btn ghost"' + needs + ' data-dev-d20="20">20</button>' +
@@ -307,7 +309,7 @@ function renderDevControls(){
     '<button type="button" class="btn ghost"' + needs + ' data-dev-d20-custom="1">設定</button></div>' +
     '<h3>數值增減</h3>' +
     '<div class="dev-adj">' +
-    [["hp","HP"],["gold","金幣"],["sup","補給"],["shards","碎片"],["bond","羈絆"]].map(function(x){
+    [["hp","體力"],["mind","心神"],["gold","零錢"],["sup","補給"],["shards","進度"],["bond","羈絆"]].map(function(x){
       return '<div class="dev-adj-cell"><span class="dev-adj-k">' + x[1] + '</span>' +
         '<button type="button" class="btn ghost"' + needs + ' data-dev-adj="' + x[0] + ':-1" aria-label="' + x[1] + '減一">−</button>' +
         '<button type="button" class="btn ghost"' + needs + ' data-dev-adj="' + x[0] + ':1" aria-label="' + x[1] + '加一">＋</button></div>';

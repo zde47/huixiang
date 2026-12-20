@@ -17,7 +17,7 @@ function refreshPrevNote(){
   if (prev){
     pn.hidden = false;
     pn.textContent = "前行者「" + prev.identity + "」，止於「" + prev.ending +
-      "」（命運刻印 " + prev.seed + "）。霧中諾瓦，猶記其容。";
+      "」（命運刻印 " + prev.seed + "）。白霧之中，猶記其名。";
   } else pn.hidden = true;
   renderLobbyCodex();
   refreshHallSystems();
@@ -105,7 +105,7 @@ var shelfBusy = false, shelfTimer = null, shelfDone = null;
 function buildShelf(){
   var rows = document.querySelectorAll("[data-shelf-row]");
   if (!rows.length || rows[0].children.length) return;
-  var colors = ["#17352a","#3a2410","#4a2c14","#243447","#3d1f2a","#2c3a1e","#54401c","#1e2e3a","#402a3a"];
+  var colors = ["#1a2b3c","#253445","#313f4f","#1e2833","#3b4652","#2a3948","#474c54","#1b313b","#3d3730"];
   var heights = [82,74,88,78,84,72,86,76,80,90,75,83,79];
   Array.prototype.forEach.call(rows, function(row, ri){
     var html = "", count = ri === 1 ? 16 : 18;

@@ -102,7 +102,7 @@ var Flow49 = (function(){
       [/^(.+的身影在你身後散開)，霧重新合攏，像他從未站在那裡。$/, "$1，霧重新合攏。"],
       [/^天亮了。營火只剩一縷青煙，你把灰燼踩熄，迎著霧重新出發。$/, "天亮了。營火只剩一縷青煙。"],
       [/^新得的力量還在身體裡發熱，你活動了一下手指，重新上路。$/, "新得的力量還在身體裡發熱。"],
-      [/^主神賦予的權柄沉在掌心，你握了握拳，繼續往前走。$/, "權柄沉在掌心。"],
+      [/^記憶烙印沉在掌心，你握了握拳，繼續往前走。$/, "記憶烙印沉在心口。"],
       [/^界碑的影子在霧裡拉得很長，像還有名字沒刻完。$/, "界碑的影子拉得很長。"],
       [/^兩封信疊在一起，連墨水的顏色都一樣。$/, "兩封信疊在一起。墨色一樣。"],
       [/^手記貼著你的胸口，比看起來還要沉。$/, ""],
@@ -170,7 +170,7 @@ var Flow49 = (function(){
     /* 同行者動作句（無台詞、純小動作）不佔開場 */
     suf = suf.filter(function(x){
       if (hasQuote(x)) return true;
-      if (/^(洛恩|薩爾|琪可|鐸|灰牙|身邊的人|同行者)/.test(x)) return false;
+      if (/^(阿哲|陳叔|小葵|阿凱|阿豪|身邊的人|同行者)/.test(x)) return false;
       return true;
     });
     suffix = suf.slice(0, 1).join("");
@@ -287,9 +287,9 @@ var Flow49 = (function(){
     "路還在往前。"
   ];
   var NPC_REACT49 = {
-    rim:["莉姆把帳本合上：「這一筆，我記下了。」", "莉姆笑意沒到眼底：「旅人，你比看起來難騙。」"],
-    kain:["凱恩的手離開劍柄：「走吧。前面我探路。」", "凱恩看了你一眼：「剛才那一下，不算差。」"],
-    nova:["諾瓦的聲音很輕：「你走的路，我走過。」", "諾瓦看著你：「記住這一幕。以後用得上。」"]
+    lin:["林姐把小本子合上：「這一筆，我記下了。」", "林姐笑意沒到眼底：「旅人，你比看起來精明。」"],
+    jianglai:["江萊替你把茶杯添滿：「外頭雨大，慢點走。」", "江萊點了點頭：「這場雨還沒停，有空再來坐。」"],
+    xiaoman:["小滿把毛筆擱回硯台：「這封信我收好了。」", "小滿抬眼看你一下：「剛才那句話，我替你記在紙角了。」"]
   };
   function slimResult(text, cfg, outcome, noHook){
     var s = deTell(String(text || ""));
@@ -611,51 +611,4 @@ var Flow49 = (function(){
 })();
 
 
-/* ---------- 一、偽隨機排程：骨架固定、血肉依種子、功能配比 ---------- */
-(function(){
-  if (typeof buildSchedule !== "function") return;
-  
-  registerHookStage("buildSchedule", "story/flow:buildSchedule#11", 44.010, function(next){
-    return function(rng, regions){
-    try {
-      if (/[?&]plot=random/.test(location.search)) return next.apply(this, arguments);
-      if (!regions || regions.length < 3) return next.apply(this, arguments);
-      next.apply(this, arguments); /* 照常消耗亂數，天賦／異象不受影響 */
-      var used = {};
-      function fill(fn, rid){
-        var pool = (Story50.FILL[fn] || []).filter(function(id){
-          var sk = skelById(id);
-          return sk && !used[id] && (!sk.region || sk.region === rid);
-        });
-        if (!pool.length) pool = (Story50.FILL[fn] || []).filter(function(id){ return skelById(id); });
-        var id = pool.length ? rng.pick(pool) : "ambush";
-        used[id] = 1;
-        return id;
-      }
-      function entry(id, slot, npc){
-        var sk = skelById(id);
-        var affix = null, ap = (typeof AFFIX_POOLS === "object") ? AFFIX_POOLS[id] : null;
-        if (ap && rng.next() < 0.6) affix = rng.pick(ap);
-        var n = npc || null;
-        if (!n && sk && sk.npc && sk.npc !== "any") n = sk.npc;
-        return { skel:id, affix:affix, npc:n, slot:slot, kind:kindOf(id), fn50:Story50.fnOf(id) };
-      }
-      var r0 = regions[0], r1 = regions[1], r2 = regions[2];
-      /* 第一階段 欠債：手記（拍點）→洛恩（關係）→莉姆（關係／埋借據）
-         →遭遇填充→營火（補給／歌）→樹洞（推進／埋指路） */
-      var s1 = [entry("act1","act"), entry("comp_bard","f"), entry("liar","f","rim"),
-                entry(fill("encounter", r0),"r"), entry("campfire","sup"), entry("hollow","f")];
-      /* 第二階段 查帳：界碑（拍點／點破句）→回收格（連鎖優先）
-         →凱恩陣營（關係／埋劫糧）→藥婆（補給）→諾瓦（拍點） */
-      var s2 = [entry("act2","act"), entry(fill("debt", r1),"r"), entry("faction","f","kain"),
-                entry("hermit","sup"), entry("echo","echo","nova")];
-      /* 第三階段 還債：回收格×2（莉姆討債／信件連鎖）→營火（歌回收）
-         →關係填充→最後一頁（拍點） */
-      var s3 = [entry(fill("payoff", r2) === "ambush" ? fill("encounter", r2) : fill("relation", r2),"r"),
-                entry(fill("encounter", r2),"r"), entry("campfire","sup"),
-                entry(fill("relation", r2),"r"), entry("act3","act")];
-      return s1.concat(s2, s3);
-    } catch (e){ return next.apply(this, arguments); }
-  };
-  });
-})();
+/* ---------- 排程統一交由 story/core.js 的 16 幕分岔收束排程 ---------- */

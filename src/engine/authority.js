@@ -5,7 +5,7 @@ import { SEAL_RULES } from '../data/skills.js';
 
 function authEndHint(){
   var n = authorityPoints(activeTraveler(loadMeta()));
-  return n ? "<br />主神權柄可領 <b>" + n + "</b> 份：回大廳到「權柄之座」領取技能。" : "";
+  return n ? "<br />記憶烙印可領 <b>" + n + "</b> 份：回霧的邊緣到「記憶烙印」領取技能。" : "";
 }
 
 function authorityPoints(t){
@@ -66,29 +66,29 @@ var SkillEvaluator = {
     var bonus = Math.min(maxBonus, Math.max(2, Math.min(requested, maxBonus) - (attr === "all" ? 1 : 0)));
     var uses = over ? (power >= 9 ? 1 : 2) : 3;
     var cooldown = over ? (power >= 9 ? 4 : 3) : 2;
-    var debuff = power >= 9 ? "使用後 HP -5（權柄反噬）" : (over ? "使用後下一次判定 -1（權柄餘震）" : "");
+    var debuff = power >= 9 ? "使用後體力 -5（透支代價）" : (over ? "使用後下一次判定 -1（專注耗損）" : "");
     var effect = null;
-    if (/(治療|藥劑|回復|療傷|萬能藥)/.test(text)) effect = { kind:"heal", val:8, label:"藥劑特色" };
-    else if (/(歌聲|魅惑|說服|安撫|低語)/.test(text)) effect = { kind:"bond", val:1, label:"話語特色" };
-    else if (/(洞察|看穿|預知|讀情緒|讀心|鷹眼)/.test(text)) effect = { kind:"insight", val:1, label:"洞察特色" };
-    var unlock = power >= 6 ? "完整形態於 Lv." + (level + 2) + " 解鎖；現在只能用封印版。" : "";
+    if (/(治療|急救|回復|療傷|包紮)/.test(text)) effect = { kind:"heal", val:8, label:"急救特色" };
+    else if (/(歌聲|安撫|說服|溝通|誠懇|低語)/.test(text)) effect = { kind:"bond", val:1, label:"話語特色" };
+    else if (/(洞察|看穿|預警|讀情緒|觀察|冷靜)/.test(text)) effect = { kind:"insight", val:1, label:"觀察特色" };
+    var unlock = power >= 6 ? "更熟練的形態於 Lv." + (level + 2) + " 解鎖；現在只能用精簡版。" : "";
     var grantedName = name;
-    if (seals.length && seals[0].sealed !== "有限權柄" && name.indexOf(seals[0].kw[0]) >= 0)
+    if (seals.length && seals[0].sealed !== "有限領悟" && name.indexOf(seals[0].kw[0]) >= 0)
       grantedName = name.replace(seals[0].kw[0], seals[0].sealed);
     var sealNotes = seals.map(function(r){ return r.note; });
     var OUTWORLD = /(系統|管理員|管理者|GM|ＧＭ|開發|後台|作弊|外掛|程式|代碼|代码|bug|存檔|主控台|控制台|admin|prompt|指令|數值|修改器|AI)/i;
     if (OUTWORLD.test(grantedName)){
-      grantedName = ({ "力":"蠻力之印", "敏":"疾行之印", "智":"博識之印", "魅":"巧言之印", "感":"洞察之印" })[attr] || "無名之印";
-      sealNotes.push("天平不認得這個名字。霧裡沒有這種東西，權柄改記為〈" + grantedName + "〉。");
+      grantedName = ({ "力":"硬撐之印", "敏":"抽身之印", "智":"思路之印", "魅":"誠懇之印", "感":"觀察之印" })[attr] || "無名烙印";
+      sealNotes.push("霧裡不認得這種規則外名詞，這份領悟改記為〈" + grantedName + "〉。");
     }
     if (OUTWORLD.test(desc))
-      desc = "一份被天平改寫過的願望：" + (attr === "all" ? "任意" : ATTR_NAME[attr]) + "判定 +" + bonus + "。";
+      desc = "一份整理後的經驗領悟：" + (attr === "all" ? "任意" : ATTR_NAME[attr]) + "判定 +" + bonus + "。";
     return {
       name:grantedName, originalName:name, desc:desc, attr:attr, bonus:bonus,
       requested:requested, maxBonus:maxBonus, over:over, hits:hits,
       uses:uses, cooldown:cooldown, debuff:debuff, unlock:unlock, effect:effect,
       seals:sealNotes,
-      benchmark:"技能庫對照：專精技能 +3（3 次/冷卻 2 幕）、全屬性 +2。Lv." + level + " 權柄上限 +" + maxBonus + "。"
+      benchmark:"技能庫對照：專精技能 +3（3 次/冷卻 2 幕）、全屬性 +2。Lv." + level + " 領悟上限 +" + maxBonus + "。"
     };
   }
 };

@@ -14,19 +14,19 @@ function recapActorArt(scene){
   if (scene.skel === "guardian" || scene.special === "guardian"){
     var R = null;
     REGIONS.forEach(function(r){ if (r.id === scene.region) R = r; });
-    return { html:guardianArt(scene.region), label:(R ? R.guardian : "守護者") + " · 守護者" };
+    return { html:guardianArt(scene.region), label:(R ? R.guardian : "地區之魘") + " · 地區之魘" };
   }
   if (scene.skel === "ambush"){
     var R2 = null;
     REGIONS.forEach(function(r){ if (r.id === scene.region) R2 = r; });
-    if (scene.region === "ruins") return { html:propArt("trap", scene.region), label:R2 ? R2.creature : "機關傀儡" };
-    return { html:monsterArt(scene.region), label:R2 ? R2.creature : "魔物" };
+    if (scene.region === "ruins") return { html:propArt("trap", scene.region), label:R2 ? R2.creature : "地區之魘" };
+    return { html:monsterArt(scene.region), label:R2 ? R2.creature : "魘" };
   }
   var kind = EVENT_ACTOR[scene.skel];
   if (kind && kind !== "npc"){
-    var labels = { trap:"機關路障", stall:"莉姆的貨攤", traveler:"落難旅人", runes:"古文字石壁",
-      disaster:"魔力亂流", campfire:"營火", rift:"時空裂隙", altar:"神秘祭壇",
-      crossroad:"迷路岔道", lostpack:"遺失的背包" };
+    var labels = { trap:"異常路障", stall:"林姐的舊物攤", traveler:"迷途的旅人", runes:"貼滿紙條的牆",
+      disaster:"記憶坍塌亂流", campfire:"避風歇腳處", rift:"記憶縫隙", altar:"靜謐的角落",
+      crossroad:"鬼打牆岔路", lostpack:"遺失的帆布包" };
     return { html:propArt(kind, scene.region), label:((skelById(scene.skel) || {}).actorLabel) || labels[kind] || scene.title };
   }
   return null;
@@ -36,18 +36,17 @@ function buildRecapScenes(){
   var scenes = [];
   var summon = null;
   S.log.forEach(function(e){ if (e.type === "summon") summon = e; });
+  var idDef = typeof identityById === "function" ? identityById(S.identity) : {};
+  var card = typeof echoCardById === "function" ? echoCardById(S.echoCard) : null;
   scenes.push({
     kind:"opening", region:S.regions[0],
-    title:S.mode === "tavern" ? questById(S.quest).title + " · " + S.charName : "召喚 · " + S.charName,
-    action:"「" + S.charBg + "」",
-    text:"主神的聲音退去後，「" + S.charName + "」站在霧裡。" +
-      ((summon && summon.character && summon.character.traits && summon.character.traits.length)
-        ? summon.character.traits.map(function(tr){ return "〈" + tr.name + "〉"; }).join("、").replace(/^〈無名旅人〉$/, "還沒被讀懂")
-        : traitNames()) + "的本事還在身上，弱點〈" +
-      S.weakness.name + "〉也沒有被留在門外。天賦「" + talentObj().name + "」，異象「" +
-      anomalyObj().name + "」。" + (S.mode === "tavern"
-        ? questById(S.quest).desc
-        : "前方是" + S.regions.map(regionName).join("、") + "，三枚歸還碎片散在深處。"),
+    title:S.mode === "tavern" ? questById(S.quest).title + " · " + S.charName : "入霧 · " + S.charName,
+    action:idDef.name ? idDef.name + (card ? " · 回響卡〈" + card.name + "〉" : "") : S.charBg,
+    text:S.mode === "tavern"
+      ? questById(S.quest).desc
+      : "白霧合攏的一瞬間，「" + S.charName + "」被拉進了這片由遺憾長出的世界。" +
+        (idDef.skill ? "身分技能〈" + idDef.skill.name + "〉" : "") +
+        (card ? "與回響卡〈" + card.name + "〉陪著你走過" + S.regions.map(regionName).join("、") + "。" : ""),
     deltas:["命運刻印 " + S.seed]
   });
   var resTexts = S.story.filter(function(e){ return e.k === "res"; }).map(function(e){ return e.t; });
@@ -63,14 +62,14 @@ function buildRecapScenes(){
         (e.special === "guardian" || /守護者/.test(e.event || "") ? "guardian" : null);
       var action = e.input || String(e.action || "").replace(/^自由行動：/, "");
       var deltas = (e.deltas || []).slice();
-      if (e.shardGained) deltas.push("歸還碎片 +1（" + ((e.state && e.state.shards) || "") + "/3）");
+      if (e.shardGained) deltas.push("執念核心 +1（" + ((e.state && e.state.shards) || "") + "/3）");
       (e.echoesAdded || []).forEach(function(echo){
         deltas.push("回響〈" + (ECHO_LABEL[echo.type] || echo.type) + "〉「" + echo.text + "」");
       });
       scenes.push({
         kind:"check", region:region, regionName:e.regionName || regionName(region),
         skel:skel, special:e.special, npcId:e.npcId,
-        title:(e.special === "guardian" ? "守護者試煉" : "第 " + e.turn + " 幕") + " · " + e.event,
+        title:(e.special === "guardian" ? "地區之魘遭遇" : "第 " + e.turn + " 幕") + " · " + e.event,
         action:action ? "你：" + action : "",
         outcome:e.outcome || (e.roll && e.roll.outcome),
         roll:e.roll,
@@ -87,19 +86,19 @@ function buildRecapScenes(){
         deltas:e.deltas || [] });
     } else if (e.type === "guardian-retreat"){
       scenes.push({ kind:"retreat", region:e.region, skel:"guardian", special:"guardian",
-        title:"繞道撤退 · " + e.guardian,
-        text:"你主動退後一步，繞開守護者走進霧裡。碎片的光在身後熄了——這一枚，你親手放棄了。",
-        deltas:["放棄碎片（" + e.shards + "/3）"] });
+        title:"繞開地區之魘 · " + e.guardian,
+        text:"你轉身繞開" + e.guardian + "走進白霧深處，把這場正面交鋒留在了身後。",
+        deltas:["累積逃避反應"] });
     } else if (e.type === "clue-retry"){
-      scenes.push({ kind:"clue", region:e.region, title:e.ok ? "殘響補齊" : "追尋殘響",
-        text:e.ok ? "霧裡的殘響終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。"
-                  : "殘響在指尖散開，只留下半個音節。但你記住了它的方向。",
-        deltas:[e.ok ? "取得殘影線索" : "殘影線索未取得"] });
+      scenes.push({ kind:"clue", region:e.region, title:e.ok ? "迴音拼齊" : "追尋迴音",
+        text:e.ok ? "白霧裡的低語終於拼成清楚的一句——你聽懂了那道屬於自己的記憶迴音。"
+                  : "聲音在霧裡散開，只剩半個模糊的尾音。",
+        deltas:[e.ok ? "取得記憶迴音線索" : "線索未取得"] });
     } else if (e.type === "shop"){
-      scenes.push({ kind:"shop", region:e.region, skel:"merchant", npcId:"rim",
-        title:"商店 · 買下" + e.item,
-        text:"你付了 " + e.price + " 枚金幣，買下" + e.item + "。帳本上多了一筆，路還要繼續走。",
-        deltas:["金幣 -" + e.price, "獲得" + e.item] });
+      scenes.push({ kind:"shop", region:e.region, skel:"merchant", npcId:"lin",
+        title:"舊物攤 · 買下" + e.item,
+        text:"你付了 " + e.price + " 塊零錢，向林姐買下" + e.item + "。",
+        deltas:["零錢 -" + e.price, "獲得" + e.item] });
     } else if (e.type === "item"){
       scenes.push({ kind:"item", region:e.region, title:"使用道具 · " + e.item,
         text:itemTraceLine(e.item), deltas:["使用「" + e.item + "」"] });
@@ -111,15 +110,15 @@ function buildRecapScenes(){
         text:e.answer || "霧裡只有回音。", deltas:[] });
     } else if (e.type === "skill-learn"){
       var sk2 = e.skill || {};
-      scenes.push({ kind:"skill", region:e.region, title:"主神權柄 · 〈" + (sk2.name || "技能") + "〉",
-        text:"主神把權柄〈" + (sk2.name || "技能") + "〉放進你掌心。" +
+      scenes.push({ kind:"skill", region:e.region, title:"記憶烙印 · 〈" + (sk2.name || "技能") + "〉",
+        text:"記憶烙印〈" + (sk2.name || "技能") + "〉沉進了心口。" +
           (sk2.custom && sk2.verdict && sk2.verdict.seals && sk2.verdict.seals.length
-            ? "天平的封印寫著：" + sk2.verdict.seals.join(" ") : "沉甸甸的，像握住一小塊星星。"),
-        deltas:["學會技能〈" + (sk2.name || "技能") + "〉"] });
+            ? "規則天平的平衡條款：" + sk2.verdict.seals.join(" ") : "這份本事將陪著你走過後續的路。"),
+        deltas:["學會記憶烙印〈" + (sk2.name || "技能") + "〉"] });
     } else if (e.type === "trade-refused"){
-      scenes.push({ kind:"shop", region:e.region, skel:"merchant", npcId:"rim",
+      scenes.push({ kind:"shop", region:e.region, skel:"merchant", npcId:"lin",
         title:"成交失敗", action:e.input ? "你：" + e.input : "",
-        text:"錢不夠，這筆買賣沒有成交。錢袋的聲音，霧裡的人都聽得清楚。",
+        text:"口袋裡的零錢不夠，這筆交易沒有談成。",
         deltas:["未成交"] });
     }
   });

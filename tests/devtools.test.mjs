@@ -79,7 +79,8 @@ test('Dev 一鍵開局：建局當下標記 devDirty，正式 meta／存檔／�
   assert.equal(S.charName, '測試旅人');
   assert.deepEqual(JSON.parse(JSON.stringify(S.stats)), { 力: 11, 敏: 11, 智: 12, 魅: 11, 感: 11 }, '平均屬性');
   assert.equal(S.level, 1, '不沿用正式旅人的等級');
-  assert.equal(S.inventory.filter((x) => x === '藥水').length, 1, '不帶入也不消耗正式開局佇列');
+  assert.equal(S.inventory.filter((x) => x === '藥水').length, 0, '不帶入也不消耗正式開局佇列');
+  assert.ok(S.inventory.includes('醫療繃帶'), '主線開局改為現代寫實隨身物件');
   assert.equal(S.schedIdx, 0);
   assert.deepEqual(calls.present, ['view:game', 'event'], '直接進第 1 幕');
   assert.equal(calls.summon, 0, '略過召喚動畫');
@@ -100,10 +101,10 @@ test('Dev 一鍵開局：區 2／區 3／守護者／歸還之門 直接跳到�
   const before = JSON.stringify(ls.data);
   assert.equal(ctx.devQuickStart('region2'), true);
   assert.equal(ctx.__get().regionIdx, 1);
-  assert.equal(ctx.__get().schedIdx, 6);
+  assert.equal(ctx.__get().schedIdx, 5);
   assert.equal(ctx.devQuickStart('region3'), true);
   assert.equal(ctx.__get().regionIdx, 2);
-  assert.equal(ctx.__get().schedIdx, 11);
+  assert.equal(ctx.__get().schedIdx, 10);
   assert.equal(ctx.devQuickStart('guardian'), true);
   assert.equal(calls.present.at(-1), 'guardian');
   assert.equal(ctx.devQuickStart('gate'), true);

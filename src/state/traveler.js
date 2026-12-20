@@ -88,9 +88,8 @@ document.addEventListener("click", function(e){
 /* ---------- 同名/改表單：先提示，再按建立新角色 ---------- */
 function inputDiffers(t){
   if (!t) return false;
-  var name = ($("char-name").value || "").trim();
-  var bg = ($("char-bg").value || "").trim();
-  return name !== (t.name || "") || bg !== (t.bg || "") ||
+  var name = (($("char-name") || {}).value || "").trim();
+  return (!!name && name !== (t.name || "")) ||
     (typeof selectedAvatar !== "undefined" && selectedAvatar !== (t.avatar || "student"));
 }
 function guardSummon(e){
@@ -104,7 +103,7 @@ function guardSummon(e){
   var m, active;
   try { m = loadMeta(); active = activeTraveler(m); } catch(err){ return; }
   if (!active || !m.travelers.length) return;
-  var name = ($("char-name").value || "").trim() || "無名旅人";
+  var name = (($("char-name") || {}).value || "").trim() || active.name || "無名旅人";
   var sameName = m.travelers.filter(function(t){ return t.name === name; });
   var grown = !!(active.grown || active.level > 1 || (active.skills && active.skills.length));
   var edited = inputDiffers(active);
@@ -119,13 +118,13 @@ function guardSummon(e){
     }
     setPending(true);
     try { SessionAdapter.remove(PKEY); } catch(err){}
-    return; /* 放行原 handler，以新旅人建檔 */
+    return;
   }
   e.stopImmediatePropagation(); e.preventDefault();
   btn.dataset.confirmNew63 = "1";
   toast(sameName.length
-    ? "已有同名旅人「" + name + "」。再按一次「接受召喚」將建立新的同名角色（不套用舊進度/屬性/肖像）；想沿用舊角色請到「眾魂之座」切換。"
-    : "創角內容與目前旅人「" + active.name + "」不同。再按一次「接受召喚」將建立新角色（不套用舊進度）；想沿用請改回原內容或到「眾魂之座」切換。");
+    ? "已有同名旅人「" + name + "」。再按一次「踏入白霧」將建立新的同名角色（不套用舊進度）；想沿用舊角色請到「眾魂之座」切換。"
+    : "身分或名字與目前旅人「" + active.name + "」不同。再按一次「踏入白霧」將建立新角色（不套用舊進度）；想沿用請到「眾魂之座」切換。");
 }
 document.addEventListener("click", guardSummon, true);
 /* 表單再改動就取消確認，避免誤建 */

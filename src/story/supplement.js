@@ -106,8 +106,8 @@
     return function(){ return easeG(next.apply(this, arguments)); };
   });
 
-  /* ---------- 地名不再疊成「……之下的石縫裡」 ---------- */
-  var PLACE_NOOK = { forest:"古樹根", ruins:"斷牆", market:"灰燼堆", lake:"湖畔", mountain:"山隘", city:"王座廳" };
+  /* ---------- 地名簡化 ---------- */
+  var PLACE_NOOK = { forest:"林道旁", ruins:"長廊邊", market:"鐵棚下", lake:"月台邊", mountain:"樓梯角", city:"走廊邊" };
   
   registerHookStage("fillText", "story/supplement:fillText#6", 34.005, function(next){
     return function(){
@@ -180,16 +180,21 @@
       var pk = $("panel-pack");
       if (!pk || !S) return;
       var hpPct = Math.round(S.hp / S.maxHp * 100), xpPct = Math.round(S.xp / xpNeed(S.level) * 100);
+      var mindPct = S.maxMind ? Math.round((S.mind || 0) / S.maxMind * 100) : 100;
       var tav = S.mode === "tavern";
       var core = QuestActions.active(S);
       var shards = core ? (9 - S.questRun.timeUsed) + " 段時光" : tav ? "✦ " + (S.questWins || 0) + " / 6" : "◆".repeat(S.shards) + "◇".repeat(Math.max(0, 3 - S.shards));
       var turn = Math.min(turnCap(), (S.turnsUsed || 0) + (S.phase === "event" && !S.awaiting ? 1 : 0));
       var where = tav ? questById(S.quest).title : regionNow().name;
+      var mindRow = !tav && S.maxMind
+        ? '<div class="sc-row"><span class="sc-cell">心神 <b>' + S.mind + "</b> / " + S.maxMind + '</span><span class="sc-bar mind' + (mindPct <= 30 ? " low" : "") + '"><i style="width:' + mindPct + '%"></i></span></div>'
+        : "";
       var card = '<div class="status-card"><div class="sc-name">' + esc(S.charName || "") + ' <span style="font-weight:400;opacity:.75">Lv.' + S.level + " · " + esc(where) + "</span></div>" +
-        '<div class="sc-row"><span class="sc-cell">生命 <b>' + S.hp + "</b> / " + S.maxHp + '</span><span class="sc-bar' + (hpPct <= 30 ? " low" : "") + '"><i style="width:' + hpPct + '%"></i></span></div>' +
+        '<div class="sc-row"><span class="sc-cell">' + (tav ? "生命" : "體力") + ' <b>' + S.hp + "</b> / " + S.maxHp + '</span><span class="sc-bar' + (hpPct <= 30 ? " low" : "") + '"><i style="width:' + hpPct + '%"></i></span></div>' +
+        mindRow +
         '<div class="sc-row"><span class="sc-cell">經驗 <b>' + S.xp + "</b> / " + xpNeed(S.level) + '</span><span class="sc-bar xp"><i style="width:' + xpPct + '%"></i></span></div>' +
-        '<div class="sc-row"><span class="sc-cell">金幣 <b>' + S.gold + '</b></span><span class="sc-cell">補給 <b>' + S.sup + '</b></span>' +
-        '<span class="sc-cell">' + (tav ? "委託 " : "碎片 ") + "<b>" + shards + "</b></span>" +
+        '<div class="sc-row"><span class="sc-cell">' + (tav ? "金幣" : "零錢") + ' <b>' + S.gold + '</b></span><span class="sc-cell">補給 <b>' + S.sup + '</b></span>' +
+        '<span class="sc-cell">' + (tav ? "委託 " : "進度 ") + "<b>" + shards + "</b></span>" +
         (core ? "" : '<span class="sc-cell">' + (tav ? "委託" : "旅程") + "第 <b>" + Math.max(1, turn) + "</b> / " + turnCap() + " 幕</span>") + "</div></div>";
       var h3 = pk.querySelector("h3");
       if (h3){ h3.textContent = "狀態與背包"; h3.insertAdjacentHTML("afterend", card); }
@@ -338,26 +343,19 @@
   };
   });
 
-  /* ---------- 角色背景：更多說法讀得出來 ---------- */
-  TRAIT_RULES.forEach(function(r){
-    if (r.name === "武者") r.kw = r.kw.concat(["拳腳","打架","功夫","練武","會打"]);
-    if (r.name === "野外好手") r.kw = r.kw.concat(["手腳很快","手腳快","動作快","身手敏捷","跑得快","身手好"]);
-    if (r.name === "交涉者") r.kw = r.kw.concat(["酒館","打工","店員","服務生","跑堂"]);
-  });
+  /* ---------- 角色弱點與隨身物（現代世界觀） ---------- */
   WEAKNESS_RULES.push({ kw:["怕蟲","蟲子","昆蟲","蟑螂","蜘蛛"], name:"怕蟲", attr:"感", desc:"細細的腳爬過的聲音，就能讓你整個人僵住。" });
   WEAKNESS_TAGS["怕蟲"] = ["search","sneak","forest"];
-  var START_ITEM = { "潛行者":"舊鑰匙串", "武者":"鍛錘", "劍士":"細長劍", "醫者":"治療繃帶", "辨毒者":"石藥缽", "表演者":"魯特琴",
-    "野外好手":"長弓", "觀察者":"提燈", "博學者":"筆記本", "工匠":"鍛錘", "交涉者":"鼓脹的錢袋" };
+  var START_ITEM = { "學得快":"薄荷糖罐", "察言觀色":"薄荷糖罐", "急救":"隨身急救包", "認路":"備用行動電源",
+    "拆解":"折疊扳手", "說話有分量":"錄音筆", "描摹":"老式底片相機" };
   
   registerHookStage("newRun", "story/supplement:newRun#16", 34.015, function(next){
     return function(){
     var r = next.apply(this, arguments);
     try {
-      if (S && S.turnsUsed === 0 && S.traits && S.traits.length && !S._traitItem){
-        for (var i = 0; i < S.traits.length; i++){
-          var it = START_ITEM[S.traits[i].name];
-          if (it && ITEMS[it] && S.inventory.indexOf(it) < 0){ S.inventory.push(it); S._traitItem = it; break; }
-        }
+      if (S && S.mode !== "tavern" && S.turnsUsed === 0 && S.identitySkill && !S._traitItem){
+        var it = START_ITEM[S.identitySkill.name];
+        if (it && ITEMS[it] && S.inventory.indexOf(it) < 0){ S.inventory.push(it); S._traitItem = it; }
       }
     } catch (e){}
     return r;

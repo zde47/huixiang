@@ -17,18 +17,15 @@ var SpecStages = (function(){
     if (cards.length !== 3) return;
     var ident = (typeof IDENTITIES !== "undefined" ? IDENTITIES : [])
       .filter(function(x){ return x.id === S.identity; })[0] || {};
-    var traits = (S.traits || []).map(function(t){ return "〈" + t.name + "〉"; }).join(" ");
     var stats = (typeof ATTRS !== "undefined" ? ATTRS : []).map(function(a){
       return "<span><b>" + esc56(a) + "</b>" + esc56(S.stats && S.stats[a]) + "</span>";
     }).join("");
     var d0 = cards[0].querySelector(".desc");
     if (d0) d0.innerHTML =
-      "<p class='summon-bg'>「" + esc56(S.charBg) + "」" +
-      (S.bgCut ? "<br>（書頁劃掉了幾句不屬於來歷的話）" : "") + "</p>" +
       "<span class='summon-meta'>" +
-      (traits ? "<span><b>特質</b>" + esc56(traits) + "</span>" : "") +
+      (ident.skill ? "<span><b>固定技能</b>〈" + esc56(ident.skill.name) + "〉" + esc56(ident.skill.desc) + "</span>" : "") +
       (S.weakness ? "<span><b>弱點</b>〈" + esc56(S.weakness.name) + "〉</span>" : "") +
-      (ident.item ? "<span><b>起始道具</b>〈" + esc56(ident.item) + "〉</span>" : "") +
+      (ident.item ? "<span><b>隨身物件</b>〈" + esc56(ident.item) + "〉</span>" : "") +
       "</span>" +
       (stats ? "<span class='summon-stats'>" + stats + "</span>" : "");
     [1, 2].forEach(function(i){
@@ -83,14 +80,14 @@ var SpecStages = (function(){
     try {
       var t = String(text || "");
       if ((kind === "liar" || regionId === "liar") &&
-          /(靴子|裙襬|鞋)[^，。]{0,4}不是乾|不乾/.test(t)){
+          /(靴子|裙襬|鞋|鞋底)[^，。]{0,4}不是乾|不乾/.test(t)){
         return { pass:false, reason:"negated61", guess:true };
       }
       if ((kind === "liar" || regionId === "liar") &&
-          /(靴子|裙襬|鞋)[^，。]{0,8}乾/.test(t) && !/(靴子|裙襬|鞋)[^，。]{0,4}不是乾|不乾|濕/.test(t) &&
-          /(沒|沒有|未)[^，。]{0,4}(涉|走過|過溪|下水)/.test(t) &&
+          /(靴子|裙襬|鞋|鞋底)[^，。]{0,8}乾/.test(t) && !/(靴子|裙襬|鞋|鞋底)[^，。]{0,4}不是乾|不乾|濕/.test(t) &&
+          /(沒|沒有|未)[^，。]{0,4}(涉|走過|過溪|下水|淋|水漬)/.test(t) &&
           /(說謊|騙|假)/.test(t)){
-        return { pass:true, reason:"evidence61", hits:["靴子是乾的","沒涉過溪"] };
+        return { pass:true, reason:"evidence61", hits:["鞋底是乾的","沒涉水"] };
       }
     } catch(e){}
     return null;

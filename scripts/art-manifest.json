@@ -1,0 +1,673 @@
+{
+  "styleBible": "Contemporary East Asian (Taiwan) literary graphic-novel & atmospheric gouache/watercolor-ink illustration, delicate ink linework, subtle film grain, moody rainy-night slate-blue & silver urban fog (#0e141b, #1e2d3d, #7ec4cf, #c9d7e3) contrasted with selective warm amber/tungsten streetlamp or ferry-lantern highlights (#e2b66d, #e09d63). Strictly NO fantasy elements (no swords, magic, castles, runes, armor). Strictly NO text, letters, numbers, borders, or watermarks.",
+  "tavernProtectedCount": 27,
+  "completed": [
+    "bg_city",
+    "bg_forest",
+    "bg_lake",
+    "bg_market",
+    "bg_mountain",
+    "bg_ruins",
+    "char_courier_m",
+    "char_nurse_m",
+    "char_office_f",
+    "char_office_m",
+    "char_student_f",
+    "char_student_m",
+    "cover",
+    "desk",
+    "endLost",
+    "guard_forest",
+    "guard_ruins",
+    "inv_altar",
+    "inv_ambush",
+    "inv_courier",
+    "inv_echo",
+    "inv_eyrie",
+    "inv_faction",
+    "inv_ferry",
+    "inv_hollow",
+    "inv_merchant",
+    "inv_runes",
+    "inv_traveler"
+  ],
+  "pending": [
+    {
+      "key": "sc-hall",
+      "target": "ART.extra2.sc-hall",
+      "size": "520x320",
+      "aspect": "16:9",
+      "prompt": "The Edge of the Fog — quiet twilight wet Taiwanese urban alley opening onto swirling silver mist, solitary warm amber doorway ahead."
+    },
+    {
+      "key": "sc-enddesk",
+      "target": "ART.extra2.sc-enddesk",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waking back in reality — soft morning sunlight streaming across a tidy modern bedroom desk by an open window, clearing mist, smartphone and teacup in dawn light."
+    },
+    {
+      "key": "sc-endstay",
+      "target": "ART.extra2.sc-endstay",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Choosing to stay in the mist — warm lit quiet street-corner awning and wooden table inside endless gentle evening rain and soft enveloping fog."
+    },
+    {
+      "key": "sc-endlosttime",
+      "target": "ART.extra2.sc-endlosttime",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Fog closing in — empty misty urban street corner at midnight with a blurred station clock silhouette vanishing into thick closing white mist."
+    },
+    {
+      "key": "sc-era-past",
+      "target": "ART.extra2.sc-era-past",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Ten years ago in the mist — nostalgic muted vintage-film-toned foggy East Asian bus stop and old apartment street in soft summer drizzle."
+    },
+    {
+      "key": "sc-era-mirror",
+      "target": "ART.extra2.sc-era-mirror",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Mirror of memory — surreal rain-flooded quiet modern city street reflecting an inverted twilight sky through pale silver fog."
+    },
+    {
+      "key": "guard_market",
+      "target": "ART_GUARDIAN.market",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Hunched melancholic shadow-figure standing beneath a single flickering warm bare night-market bulb, rising soup steam transforming into ghostly fog around a wooden abacus and untouched bowl."
+    },
+    {
+      "key": "guard_lake",
+      "target": "ART_GUARDIAN.lake",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Surreal shimmering water-mirror phantom rising upward from a dark rain puddle on a misty train platform, body made of rippling silver reflections and blurred station lights."
+    },
+    {
+      "key": "guard_mountain",
+      "target": "ART_GUARDIAN.mountain",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Towering dark misty silhouette peering quietly through the narrow vertical crack of a slightly ajar rusty green iron apartment door, cold white vapor spilling from the gap."
+    },
+    {
+      "key": "guard_city",
+      "target": "ART_GUARDIAN.city",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Quiet faceless nostalgic silhouette standing beside a dusk-lit wooden classroom desk and chalkboard, translucent golden-gray fog and a blurred drifting photo floating around its shoulders."
+    },
+    {
+      "key": "char_nurse_f",
+      "target": "ART_CHAR.nurse_f",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up 3/4 portrait of East Asian female nurse (~26), low ponytail, warm steady eyes, dark zip coat over pale blue-gray scrubs, small penlight in chest pocket, holding compact first-aid kit in misty urban light."
+    },
+    {
+      "key": "char_courier_f",
+      "target": "ART_CHAR.courier_f",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up 3/4 portrait of East Asian female urban delivery rider (~24), short energetic hair, dark windproof jacket with amber reflective trim, riding gloves, crossbody pouch, determined sharp gaze on misty night street."
+    },
+    {
+      "key": "char_engineer_m",
+      "target": "ART_CHAR.engineer_m",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up 3/4 portrait of East Asian male engineer (~30), glasses, thoughtful expression, casual layered flannel shirt and dark field jacket, heavy backpack straps, holding folding multitool/wrench in urban fog."
+    },
+    {
+      "key": "char_engineer_f",
+      "target": "ART_CHAR.engineer_f",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up 3/4 portrait of East Asian female engineer (~29), practical low bun, subtle glasses, olive-slate utility jacket over plain tee, sturdy backpack straps, holding compact folding wrench in fog."
+    },
+    {
+      "key": "char_teacher_m",
+      "target": "ART_CHAR.teacher_m",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up 3/4 portrait of East Asian male schoolteacher (~32), warm composed expression, slate-gray knit sweater over collared shirt, holding lesson folder and red pen, misty dusk rim-light."
+    },
+    {
+      "key": "char_teacher_f",
+      "target": "ART_CHAR.teacher_f",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up 3/4 portrait of East Asian female schoolteacher (~31), gentle calm expression, soft cream-gray knit cardigan and collared blouse, holding lesson folder and red pen against silver dusk fog."
+    },
+    {
+      "key": "char_painter_m",
+      "target": "ART_CHAR.painter_m",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up 3/4 portrait of East Asian male painter (~26), quiet observant gaze, slightly messy hair, rolled-up canvas overshirt with faint muted paint smudges, holding spiral sketchbook and pencil in urban mist."
+    },
+    {
+      "key": "char_painter_f",
+      "target": "ART_CHAR.painter_f",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up 3/4 portrait of East Asian female painter (~25), soft loose hair, linen smock/overshirt with faint muted paint marks on sleeves, holding spiral sketchbook and charcoal pencil in quiet urban mist."
+    },
+    {
+      "key": "npc_jianglai",
+      "target": "ART_NPC.nova",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up portrait of Jiang Lai, gentle 30s East Asian man in worn pale linen shirt and dark vest under a rainy riverside wooden ferry awning, holding crookedly cut blank writing paper, warm tired smile, hanging amber lantern in steady rain mist."
+    },
+    {
+      "key": "npc_xiaoman",
+      "target": "ART_NPC.rim",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up portrait of Xiao Man, bright young East Asian woman (~20) in soft pale cardigan seated at a rainy wooden ferry writing desk with brush, inkstone, neatly stacked letter paper, and warm tea cup under lantern glow."
+    },
+    {
+      "key": "npc_lin",
+      "target": "ART_NPC.kain",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Waist-up portrait of Sister Lin, street-smart 30s East Asian woman in practical dark utility jacket carrying a canvas tote with thermos, umbrella, and supplies, sharp warm smirk in misty urban alley."
+    },
+    {
+      "key": "era-nova-young",
+      "target": "ART.extra2.era-nova-young",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Younger 20s Jiang Lai in sunlit summer rain before the fog, carrying uncut letter paper with a bright hopeful smile."
+    },
+    {
+      "key": "era-nova-mirror",
+      "target": "ART.extra2.era-nova-mirror",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Solemn quiet Jiang Lai standing alone in silent rain beside an empty wooden writing table and a closed weathered gray ledger."
+    },
+    {
+      "key": "era-rim-young",
+      "target": "ART.extra2.era-rim-young",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Younger teenage Xiao Man holding a clear umbrella in warm summer rain, smiling softly."
+    },
+    {
+      "key": "era-rim-mirror",
+      "target": "ART.extra2.era-rim-mirror",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Wistful translucent Xiao Man setting down her writing brush as silver mist drifts past a warm ferry lantern."
+    },
+    {
+      "key": "era-kain-young",
+      "target": "ART.extra2.era-kain-young",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Younger office-worker Sister Lin in neat commuter coat holding an umbrella at a rainy city crosswalk."
+    },
+    {
+      "key": "era-kain-mirror",
+      "target": "ART.extra2.era-kain-mirror",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Calm reflective Sister Lin standing beside a packed vintage suitcase under a flickering misty streetlamp."
+    },
+    {
+      "key": "comp-loen",
+      "target": "ART.extra.comp-loen",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Companion A-Zhe (阿哲): young East Asian street musician in casual jacket and knit beanie with worn acoustic guitar strapped on his back, warm reassuring smile in misty street light."
+    },
+    {
+      "key": "comp-sal",
+      "target": "ART.extra.comp-sal",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Companion Uncle Chen (陳叔): weathered 50s retired Taiwanese night guard in dark utility jacket holding a heavy aluminum flashlight, calm dependable gaze in urban fog."
+    },
+    {
+      "key": "comp-qike",
+      "target": "ART.extra.comp-qike",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Companion Xiao-Kui (小葵): agile young East Asian woman locksmith apprentice in cropped dark jacket with keychain tool pouch and small LED flashlight, quick clever smile."
+    },
+    {
+      "key": "comp-duo",
+      "target": "ART.extra.comp-duo",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Companion A-Kai (阿凱): sturdy 30s modern plumber/tradesman in work vest with tool belt and tape measure, grounded reliable expression in mist."
+    },
+    {
+      "key": "comp-scout",
+      "target": "ART.extra.comp-scout",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Companion A-Hao (阿豪): friendly 30s night-shift taxi driver in casual zip jacket holding car keys and a thermos flask, alert road-wise eyes on a misty city curb."
+    },
+    {
+      "key": "ev_monster",
+      "target": "ART_EV.monster",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Eerie urban fog nightmare phantom made of swirling silver-black static and mist in a dimly lit modern alley."
+    },
+    {
+      "key": "ev_stall",
+      "target": "ART_EV.stall",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Folding street-corner supply stall under a warm camping lantern displaying thermos flasks, folded umbrellas, bandages, and everyday tools in fog."
+    },
+    {
+      "key": "ev_trap",
+      "target": "ART_EV.trap",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Misty urban road-repair zone with warning barricades, tangled sagging cables, and loose wet concrete rubble."
+    },
+    {
+      "key": "ev_campfire",
+      "target": "ART_EV.campfire",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Warm glowing sheltered 24-hour convenience store porch bench in cold midnight fog with a steaming thermos resting on the seat."
+    },
+    {
+      "key": "ev_rift",
+      "target": "ART_EV.rift",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Narrow luminous vertical tear in thick white mist revealing a crisp sunlit glimpse of a normal modern city crosswalk."
+    },
+    {
+      "key": "ev_altar",
+      "target": "ART_EV.altar",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Solitary warm glowing streetlamp above a weathered wet wooden park bench with faint carved tally marks in heavy silver mist."
+    },
+    {
+      "key": "ev_door",
+      "target": "ART_EV.door",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Tall narrow doorway of warm morning daylight parting endless slate-white urban fog at the end of a quiet wet road."
+    },
+    {
+      "key": "ev_disaster",
+      "target": "ART_EV.disaster",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Surreal misty modern street distorting horizontally like rewinding VHS videotape static and dissolving architectural silhouettes."
+    },
+    {
+      "key": "ev_crossroad",
+      "target": "ART_EV.crossroad",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Rain-slicked four-way city intersection shrouded in heavy white fog, blank weathered street signs and puddle reflections."
+    },
+    {
+      "key": "ev_lostpack",
+      "target": "ART_EV.lostpack",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Abandoned damp canvas backpack lying on wet urban pavement in fog with a blank notebook and cracked smartphone spilled beside it."
+    },
+    {
+      "key": "ev_runes",
+      "target": "ART_EV.runes",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Weathered misty concrete underpass wall covered in overlapping faint chalk/marker scratch marks and blurred reminder streaks (no readable text)."
+    },
+    {
+      "key": "ev_traveler",
+      "target": "ART_EV.traveler",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Weary modern commuter in a damp trench coat standing uncertainly under a dim streetlamp in swirling urban mist."
+    },
+    {
+      "key": "cr-vine",
+      "target": "ART.extra.cr-vine",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Tangled misty banyan-root & shadow phantom creeping across wet park railings in silver fog."
+    },
+    {
+      "key": "cr-automaton",
+      "target": "ART.extra.cr-automaton",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Tall eerie IV-drip stand and hospital monitor shadow silhouette flickering in cold sterile corridor mist."
+    },
+    {
+      "key": "cr-ashrat",
+      "target": "ART.extra.cr-ashrat",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Scurrying ash-gray misty shadow wisps weaving between shuttered night-market carts and dark smoke."
+    },
+    {
+      "key": "cr-mirror",
+      "target": "ART.extra.cr-mirror",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Jagged shimmering water-reflection shadow rising out of a dark rain puddle on a train platform."
+    },
+    {
+      "key": "cr-golem",
+      "target": "ART.extra.cr-golem",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Heavy looming silhouette of concrete dust and rusted iron shadow blocking a dim apartment staircase."
+    },
+    {
+      "key": "cr-drowned",
+      "target": "ART.extra.cr-drowned",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Drifting dusk-lit silhouette of suspended chalk dust and billowing curtain shadows between empty school desks."
+    },
+    {
+      "key": "cr-wolves",
+      "target": "ART.extra.cr-wolves",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Pack of low creeping misty shadow-silhouettes with faint static glints prowling down a foggy city alley."
+    },
+    {
+      "key": "cr-revenant",
+      "target": "ART.extra.cr-revenant",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Solitary hunched misty shadow-figure pacing endlessly under a flickering streetlamp, trailing pale vapor."
+    },
+    {
+      "key": "cr-chick",
+      "target": "ART.extra.cr-chick",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Small luminous misty silhouette of a lost rooftop sparrow/pigeon perched on a wet apartment railing in fog."
+    },
+    {
+      "key": "npc-ferryman",
+      "target": "ART.extra.npc-ferryman",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Rainy riverside wooden ferry awning in mist — warm hanging lantern, wooden writing table with brush and stacked paper, Jiang Lai and Xiao Man softly visible under steady rain, a weathered wooden crate tucked beneath the table."
+    },
+    {
+      "key": "npc-bandits",
+      "target": "ART.extra.npc-bandits",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Two tense modern hooded strangers blocking a narrow foggy city alley holding flashlights and a metal bar."
+    },
+    {
+      "key": "npc-courier",
+      "target": "ART.extra.npc-courier",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Modern rain-slicked courier in muted yellow-slate raincoat holding a wet parcel under a glowing streetlamp in fog."
+    },
+    {
+      "key": "npc-debt",
+      "target": "ART.extra.npc-debt",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Anxious disheveled modern commuter clutching a crumpled slip of paper in dim urban mist."
+    },
+    {
+      "key": "npc-envoys",
+      "target": "ART.extra.npc-envoys",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Two tense modern strangers arguing beneath a foggy concrete overpass shelter holding flashlights."
+    },
+    {
+      "key": "npc-hermit",
+      "target": "ART.extra.npc-hermit",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Calm elderly retired apartment caretaker in wool vest sitting by a glowing warm space heater and steaming kettle."
+    },
+    {
+      "key": "npc-huiya",
+      "target": "ART.extra.npc-huiya",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Hard-eyed modern survivor in dark leather jacket standing beside rusted alley shutters in cold mist."
+    },
+    {
+      "key": "npc-smith",
+      "target": "ART.extra.npc-smith",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Practical older East Asian street repairman at a warm cluttered folding workbench with tools, spare keys, and umbrellas."
+    },
+    {
+      "key": "npc-alleyold",
+      "target": "ART.extra.npc-alleyold",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Gentle elderly man seated on a folding stool under a warm alley streetlamp in mist, holding a thermos cup."
+    },
+    {
+      "key": "npc-crossroadguide",
+      "target": "ART.extra.npc-crossroadguide",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Kind middle-aged night worker in reflective vest holding a broom and small lantern at a foggy urban crosswalk."
+    },
+    {
+      "key": "npc-factioncamps",
+      "target": "ART.extra.npc-factioncamps",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Two small groups of weary modern commuters facing off across a misty city plaza under dim streetlights."
+    },
+    {
+      "key": "npc-gang",
+      "target": "ART.extra.npc-gang",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Three shadowed modern figures standing under a flickering alley streetlight in dense cold fog."
+    },
+    {
+      "key": "npc-grateful",
+      "target": "ART.extra.npc-grateful",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Relieved young modern traveler in damp jacket holding a warm canned drink, smiling warmly as mist clears."
+    },
+    {
+      "key": "npc-packowner",
+      "target": "ART.extra.npc-packowner",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Grateful young commuter clutching a recovered canvas backpack and notebook under a quiet foggy awning."
+    },
+    {
+      "key": "npc-provocateur",
+      "target": "ART.extra.npc-provocateur",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Suspicious hooded modern stranger half-hidden behind a misty concrete pillar glancing sideways."
+    },
+    {
+      "key": "npc-revenge",
+      "target": "ART.extra.npc-revenge",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Angry rain-drenched modern traveler striding back through dense fog gripping an iron pipe."
+    },
+    {
+      "key": "sc-armory",
+      "target": "ART.extra.sc-armory",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Dim open shutter of an old urban hardware tool room in mist with flashlights, wrenches, and toolboxes."
+    },
+    {
+      "key": "sc-belltower",
+      "target": "ART.extra.sc-belltower",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Weathered civic station clocktower rising into thick silver-blue fog, stopped clock face dimly lit."
+    },
+    {
+      "key": "sc-bridge",
+      "target": "ART.extra.sc-bridge",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Long wet urban pedestrian footbridge stretching into thick white mist, amber streetlights reflecting off rain handrails."
+    },
+    {
+      "key": "sc-dicestall",
+      "target": "ART.extra.sc-dicestall",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Lone glowing retro night-market pinball/fortune stall flickering warmly in an empty misty alley."
+    },
+    {
+      "key": "sc-hollow",
+      "target": "ART.extra.sc-hollow",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Gnarled park banyan tree hollow sheltering a rusted tin box of old keys and blurred photos in soft mist."
+    },
+    {
+      "key": "sc-pilgrims",
+      "target": "ART.extra.sc-pilgrims",
+      "size": "520x520",
+      "aspect": "1:1",
+      "prompt": "Line of small modern commuter silhouettes walking single-file through thick urban fog carrying glowing phone flashlights."
+    },
+    {
+      "key": "sc-hermithut",
+      "target": "ART.extra.sc-hermithut",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Cozy cramped old apartment security guard booth glowing warm amber inside dark wet mist, kettle steaming on a tiny desk."
+    },
+    {
+      "key": "sc-journal",
+      "target": "ART.extra2.sc-journal",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Personal Nightmare Stage 1 (Seeing): warm dimly lit modern apartment entryway emerging out of thick white fog, glowing smartphone resting on a table."
+    },
+    {
+      "key": "sc-boundary",
+      "target": "ART.extra2.sc-boundary",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Personal Nightmare Stage 2 (Realizing): surreal half-dissolved modern room where the far wall and mirror fade into blank white mist."
+    },
+    {
+      "key": "sc-lastpage",
+      "target": "ART.extra2.sc-lastpage",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Personal Nightmare Stage 3 (Choosing): quiet dramatic threshold between a warm nostalgic memory room and a cool misty corridor outside."
+    },
+    {
+      "key": "id-thiefking",
+      "target": "ART.extra2.id-thiefking",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Ending Codex (Mender / 替人點燈的旅人): warm flashlight beam held by a silhouette guiding other lost silhouettes through urban mist."
+    },
+    {
+      "key": "id-swordsman",
+      "target": "ART.extra2.id-swordsman",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Ending Codex (Witness / 正視夢魘的人): calm modern silhouette standing steadily facing a parting wall of swirling fog."
+    },
+    {
+      "key": "id-orator",
+      "target": "ART.extra2.id-orator",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Ending Codex (Runner / 繞路而行的人): hurried wet footprints fading around a foggy urban street corner under dim streetlights."
+    },
+    {
+      "key": "id-doctor",
+      "target": "ART.extra2.id-doctor",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Ending Codex (Fighter / 硬撞霧牆的人): determined modern silhouette pushing forward through dense swirling fog with an umbrella and grit."
+    },
+    {
+      "key": "id-captain",
+      "target": "ART.extra2.id-captain",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Ending Codex (Resident / 住進雨裡的居民): peaceful silhouette seated under a warm rainy street awning watching endless gentle rain."
+    },
+    {
+      "key": "id-gatekeeper",
+      "target": "ART.extra2.id-gatekeeper",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Ending Codex (Band / 並肩走霧的同伴): three modern silhouettes walking shoulder-to-shoulder down a glowing misty twilight street."
+    },
+    {
+      "key": "id-shadow",
+      "target": "ART.extra2.id-shadow",
+      "size": "440x440",
+      "aspect": "1:1",
+      "prompt": "Ending Codex (Shade / 霧中的過客): minimalist drifting shadow and half-faded umbrella disappearing quietly into pale urban mist."
+    }
+  ],
+  "pendingEventCanvases": [
+    "inv_trap",
+    "inv_disaster",
+    "inv_campfire",
+    "inv_liar",
+    "inv_rift",
+    "inv_crossroad",
+    "inv_lostpack",
+    "inv_armory",
+    "inv_dicestall",
+    "inv_belltower",
+    "inv_smith",
+    "inv_bridge",
+    "inv_pilgrims",
+    "inv_hermit",
+    "inv_bandits",
+    "inv_wolves",
+    "inv_revenant",
+    "inv_comp_bard",
+    "inv_comp_hunter",
+    "inv_comp_thief",
+    "inv_comp_mason",
+    "inv_chain_grateful",
+    "inv_chain_revenge",
+    "inv_chain_gang",
+    "inv_chain_liar2",
+    "inv_chain_liar3",
+    "inv_chain_faction2",
+    "inv_chain_faction3",
+    "inv_chain_echo2",
+    "inv_chain_amends",
+    "inv_act1",
+    "inv_act2",
+    "inv_act3"
+  ]
+}

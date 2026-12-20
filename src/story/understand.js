@@ -28,9 +28,9 @@
         resolveAction({
           attr:C.attr || base.attr, dc:base.dc, noTurn:true, extraIntents:[],
           label:"自由行動：" + text, input:text, parse:parse, intent:"help",
-          evName:"守護者試煉·" + R.guardian, npcId:null, affix:null, special:"guardian", skelId:"guardian",
-          sEff:{ bond:1, gold:10, text:C.name + "上前一步，替你接下了" + R.guardian + "的試煉。碎片落進你掌心時，" + C.name + "只是朝你點了點頭。" },
-          fEff:{ hp:-6, text:C.name + "替你擋了一下，還是和你一起被" + R.guardian + "的威壓震退。兩個人都喘著氣，誰也沒有離開門前。" }
+          evName:"地區之魘·" + R.guardian, npcId:null, affix:null, special:"guardian", skelId:"guardian",
+          sEff:{ bond:1, gold:10, text:C.name + "上前一步，替你牽制住了" + R.guardian + "。出口在霧裡敞開時，" + C.name + "只是朝你點了點頭。" },
+          fEff:{ hp:-6, text:C.name + "替你擋了一下，還是和你一起被" + R.guardian + "的壓迫震退。兩個人都喘著氣，誰也沒有退開。" }
         });
       } finally { S._gPath = null; }
       return;
@@ -250,10 +250,10 @@
   if (typeof CHAIN_NEXT === "object"){
     CHAIN_NEXT.chain_liar2 = function(ok, idx, e){
       var line;
-      if (refused(e)) line = "上回那張地圖，你沒有收下。";
-      else if (ok && /收好|收進/.test(String((e && e.resultText) || ""))) line = "上回那張畫錯的地圖，你還收在懷裡。";
-      else if (idx === 0) line = ok ? "上回你一眼就看出那張地圖畫錯了。" : "上回那張錯的地圖讓你摔下了坡。";
-      else if (idx === 1) line = ok ? "上回那張地圖，你只照著走了一小段就折了回來。" : "上回那張地圖把你帶進了碎石坡。";
+      if (refused(e)) line = "上回那張手繪圖，你沒有收下。";
+      else if (ok && /收好|收進/.test(String((e && e.resultText) || ""))) line = "上回那張畫錯的手繪圖，你還收在口袋裡。";
+      else if (idx === 0) line = ok ? "上回你一眼就看出那張地圖畫錯了。" : "上回那張錯的地圖讓你繞進死巷。";
+      else if (idx === 1) line = ok ? "上回那張地圖，你只照著走了一小段就折了回來。" : "上回那張地圖把你帶進了積水死巷。";
       else if (idx === 2) line = ok ? "上回對方在你面前說了實話。" : "上回對方沒說實話就溜了。";
       else line = ok ? "上回那張地圖沒能騙過你。" : "上回那張地圖讓你吃了點苦頭。";
       queueChain("chain_liar3", line, "chain_liar2", 3, e && e.npcId);
@@ -266,7 +266,7 @@
     };
     });
     CHAIN_NEXT.chain_faction2 = function(ok, idx, e){
-      queueChain("chain_faction3", (ok && !refused(e)) ? "兩邊營地的人一起陪你找到了這裡。" : "你一個人循著線索找到了這裡。", "chain_faction2", 3, null);
+      queueChain("chain_faction3", (ok && !refused(e)) ? "兩批旅人一起陪你找到了這裡。" : "你一個人循著線索找到了這裡。", "chain_faction2", 3, null);
     };
   }
   /* 事件描述：照上一次實際怎麼收場改寫 */

@@ -252,8 +252,8 @@ function syncSideHtml(title, side){
   var where = "";
   if (sv){
     var q = (sv.mode === "tavern" && typeof TAVERN_QUESTS !== "undefined") ? histFind(TAVERN_QUESTS, sv.quest) : null;
-    where = (sv.mode === "tavern" ? (q ? q.name : "酒館委託") : "主試煉") + " · 第 " + sv.turns + " 幕" +
-      (sv.mode === "tavern" ? "" : " · 碎片 " + sv.shards + "/3");
+    where = (sv.mode === "tavern" ? (q ? q.name : "酒館委託") : "霧中主線") + " · 第 " + sv.turns + " 幕" +
+      (sv.mode === "tavern" ? "" : " · 執念 " + sv.shards + "/3");
   }
   return "<div class='sync-side'><h3>" + esc(title) + "</h3>" +
     "<p><span class='k'>旅人</span>" + (side.travelers.length ? side.travelers.map(function(t){

@@ -1,4 +1,4 @@
-/* 介面：主神大廳與長期系統彈窗。 */
+/* 介面：霧的邊緣大廳與長期系統彈窗。 */
 
 function refreshHallSystems(){
   var m = loadMeta(), t = activeTraveler(m);
@@ -7,7 +7,7 @@ function refreshHallSystems(){
   if (tv) tv.textContent = t ? (t.name + " · Lv." + t.level + "（" + m.travelers.length + "/3）") : "尚無旅人檔案";
   if (gr) gr.textContent = "恩賜點數 " + m.grace;
   var au = $("authority-sub");
-  if (au) au.textContent = t ? (authorityPoints(t) ? "可領 " + authorityPoints(t) + " 份" : (Math.floor((t.level || 1) / 2) === 0 ? "Lv.2 解鎖" : "已領完")) : "主神賦予";
+  if (au) au.textContent = t ? (authorityPoints(t) ? "可領 " + authorityPoints(t) + " 份" : (Math.floor((t.level || 1) / 2) === 0 ? "Lv.2 解鎖" : "已領完")) : "記憶所留";
   refreshCreateNote(m);
   if (typeof refreshHistorySub === "function") refreshHistorySub(); /* Phase 2：旅途史冊局數 */
   if (typeof refreshAccountSub === "function") refreshAccountSub(); /* Phase 2：旅人帳號狀態 */
@@ -26,10 +26,10 @@ function refreshCreateNote(m){
   m = m || loadMeta();
   var t = activeTraveler(m), parts = [];
   if (pendingNewTraveler)
-    parts.push("正在建立新的旅人檔案（眾魂之座 " + m.travelers.length + "/3），接受召喚後存入座位。");
+    parts.push("正在建立新的旅人檔案（眾魂之座 " + m.travelers.length + "/3），踏入白霧後存入座位。");
   else if (t)
     parts.push("目前旅人：<b>" + esc(t.name) + "</b> · Lv." + t.level +
-      (t.grown ? "（等級、技能與屬性沿用成長，屬性分配不另計）" : "（改名、換牌面與屬性分配會更新檔案）") +
+      (t.grown ? "（等級與記憶烙印沿用成長）" : "（點選身分與靈魂三問後直接入霧）") +
       "。想換人，到大廳「眾魂之座」切換。");
   if (m.queue.length)
     parts.push("開局將帶入：" + esc(queueText(m)) + "（封存之匣取出／恩賜天平換得，帶入後消耗）。");
@@ -39,10 +39,11 @@ function refreshCreateNote(m){
 
 function prefillFromTraveler(t){
   if (!t) return;
-  $("char-name").value = t.name || "";
-  $("char-bg").value = t.bg || "";
+  if ($("char-name")) $("char-name").value = t.name || "";
+  if ($("char-bg")) $("char-bg").value = t.bg || "";
+  if (typeof selectGender === "function" && t.gender) selectGender(t.gender);
   selectAvatar(t.avatar || "student");
-  setAllocFromStats(t.stats); ALLOC_TOUCHED = true;
+  setAllocFromStats(t.stats);
   refreshCreateNote();
 }
 
@@ -119,7 +120,7 @@ function sysAction(act, arg, btn){
     pendingNewTraveler = false;
     prefillFromTraveler(activeTraveler(m));
     openTravelers(); refreshHallSystems();
-    toast("已切換為「" + activeTraveler(m).name + "」，進試煉沿用其成長。");
+    toast("已切換為「" + activeTraveler(m).name + "」，之後的旅程將沿用其成長。");
     return;
   }
   if (act === "traveler-remove"){
@@ -149,10 +150,13 @@ function sysAction(act, arg, btn){
     if (m.travelers.length >= 3){ toast("眾魂之座已滿（最多 3 名旅人），先移除一位。"); return; }
     pendingNewTraveler = true;
     closeHomeModal();
-    $("char-name").value = ""; $("char-bg").value = ""; $("seed-input").value = "";
-    ALLOC = { "力":11, "敏":11, "智":12, "魅":11, "感":11 }; ALLOC_TOUCHED = false;
-    renderAlloc(); refreshCreateNote(m);
-    openHallCreate(true);
+    if ($("char-name")) $("char-name").value = "";
+    if ($("char-bg")) $("char-bg").value = "";
+    if ($("seed-input")) $("seed-input").value = "";
+    if (typeof renderIdentityPreview === "function") renderIdentityPreview();
+    if (typeof renderSoulQuestions === "function") renderSoulQuestions();
+    refreshCreateNote(m);
+    openHallCreate(false);
     return;
   }
   if (act === "grace-buy"){
@@ -203,11 +207,11 @@ function tavernTimeStep(ok, deltas){
 function openQuests(){
   var m = loadMeta(), t = activeTraveler(m), clears = (t && t.clears) || {};
   var done1 = TAVERN_QUESTS.filter(function(q){ return clears["quest-" + q.id]; }).length;
-  var h = "<span class='locked-kicker'>他 界 之 門 · 試 煉 系 列</span>" +
+  var h = "<span class='locked-kicker'>他 界 之 門 · 旅 程 系 列</span>" +
     "<p class='locked-oracle'>「彼門之後，霧色殊異。」</p>" +
-    sysNote("門後的試煉分成兩個系列。<b>酒館新手系列</b>是四件短委託，各有<b>天數期限</b>。" +
-      "找貓依行動消耗時光，其餘委託判定成功走一段，失敗多耗一段。<b>碎片之路系列</b>要走過三個區域。" +
-      "每位旅人<b>第一次通過</b>某場試煉，恩賜全額；之後再走同一場只算三成。" +
+    sysNote("門後的旅程分成兩個系列。<b>酒館新手系列</b>是四件短委託，各有<b>天數期限</b>。" +
+      "找貓依行動消耗時光，其餘委託判定成功走一段，失敗多耗一段。<b>霧中旅程系列</b>要走過三段共十六幕。" +
+      "每位旅人<b>第一次通過</b>某場旅程，恩賜全額；之後再走同一場只算三成。" +
       (t ? "目前出發的旅人：<b>" + esc(t.name) + "</b> · Lv." + t.level + "。" : "尚無旅人檔案，將以創角表單的旅人出發。"));
   h += "<div class='series-head'><b>酒館新手系列</b><span class='sys-tag'>給剛到大陸的旅人</span>" +
     (t ? "<span class='sys-tag gold'>這位旅人已通過 " + done1 + " / " + TAVERN_QUESTS.length + "</span>" : "") + "</div>";
@@ -225,11 +229,11 @@ function openQuests(){
       controls + "</div>";
   }).join("");
   var nMain = clears.main || 0;
-  h += "<div class='series-head'><b>碎片之路系列</b><span class='sys-tag'>主試煉</span>" +
-    (t ? "<span class='sys-tag gold'>這位旅人已通過 " + nMain + " 次</span>" : "") + "</div>" +
-    sysNote("回響大陸 · 三枚碎片：三個區域、三位守護者、三枚碎片，最後是歸還之門，約 16 幕。" +
-      (nMain ? "這位旅人已通過 " + nMain + " 次，再走只算三成。" : (t ? "首次通過 · 恩賜全額。" : "")) +
-      "從大廳正中央的試煉之門出發。");
+  h += "<div class='series-head'><b>霧中旅程系列</b><span class='sys-tag'>主線模式</span>" +
+    (t ? "<span class='sys-tag gold'>這位旅人已走完 " + nMain + " 次</span>" : "") + "</div>" +
+    sysNote("回響大陸 · 現代遺憾之霧：三段共 16 幕，在六座沉沒的現代地區間分岔選擇，經歷個人夢魘三階段（看見、認清、選擇）與最後的霧的盡頭。" +
+      (nMain ? "這位旅人已走完 " + nMain + " 次，再走只算三成。" : (t ? "首次完成 · 恩賜全額。" : "")) +
+      "從大廳正中央的「入霧之門」出發。");
   openHomeModal("他界之門", h);
   bindModalButtons();
   $("home-modal-body").querySelector(".cat-flow-open").onclick = QuestActions.showHallFlow;
@@ -258,7 +262,7 @@ function openSafebox(){
   var h = "<span class='locked-kicker'>封 存 之 匣 · 跨 局 保 存</span>" +
     "<p class='locked-oracle'>「匣中所藏，乃不肯隨霧而逝之物。」</p>" +
     sysNote("結局時可以把背包道具存進匣裡（在結局頁操作），跨局保存；" +
-      "開局前在這裡<b>取出帶入</b>，下一趟路（主試煉或酒館委託）開始時就會進背包。容量 <b>" + cap + " 格</b>" +
+      "開局前在這裡<b>取出帶入</b>，下一趟路（霧中主線或酒館委託）開始時就會進背包。容量 <b>" + cap + " 格</b>" +
       (cost ? "，可用恩賜點數擴充。" : "（已最大）。") + "目前恩賜點數 <b>" + m.grace + "</b>。");
   h += "<div class='sys-slots'>";
   for (var i = 0; i < cap; i++){
@@ -296,7 +300,7 @@ function openTravelers(){
   var h = "<span class='locked-kicker'>眾 魂 之 座 · 多 名 旅 人</span>" +
     "<p class='locked-oracle'>「座位虛設，名猶未書——書下者，霧皆記之。」</p>" +
     sysNote("最多保存 <b>3 名旅人檔案</b>（名字、背景、肖像、屬性、等級經驗與技能各自獨立）。" +
-      "在大廳切換目前旅人，進主試煉或酒館委託都沿用其成長；舊存檔已自動遷移為第一名旅人。");
+      "在大廳切換目前旅人，進霧中主線或酒館委託都沿用其成長；舊存檔已自動遷移為第一名旅人。");
   h += "<div class='sys-seats'>";
   for (var i = 0; i < 3; i++){
     var t = m.travelers[i];
@@ -311,7 +315,7 @@ function openTravelers(){
     var skillText = (t.skills && t.skills.length)
       ? t.skills.map(function(s){ return "〈" + s.name + "〉"; }).join("、") : "尚未學技能";
     h += "<div class='sys-seat" + (isActive ? " active" : "") + "'>" +
-      "<div class='sys-seat-fig'>" + playerArt(t.avatar) + "</div>" +
+      "<div class='sys-seat-fig'>" + playerArt(t.avatar, t.gender) + "</div>" +
       "<div class='sys-seat-name'>" + esc(t.name) + " <small>Lv." + t.level + "</small></div>" +
       (isActive ? "<span class='sys-tag gold'>目前旅人</span>" : "") +
       "<p class='sys-note'>「" + esc(t.bg) + "」</p>" +
@@ -340,11 +344,11 @@ function authReportHtml(v, t, trades){
     [["日常", 10], ["險境", 13], ["守護者", 16]].map(function(x){
       return x[0] + "（難度 " + x[1] + "）" + authRate(x[1], mod, 0) + "% → " + authRate(x[1], mod, sk.bonus) + "%";
     }).join("；") + "。");
-  rows.push("⑤ 不同故事：碎片試煉 16 幕裡最多用 " + authUsesIn(16, sk.uses, sk.cooldown) + " 次；酒館委託約 6 幕，最多用 " +
+  rows.push("⑤ 不同模式：霧中旅程 16 幕裡最多用 " + authUsesIn(16, sk.uses, sk.cooldown) + " 次；酒館委託約 6 幕，最多用 " +
     authUsesIn(6, sk.uses, sk.cooldown) + " 次。每一趟路開始時次數回滿。");
   if (sk.debuff) rows.push("⑥ 代價：" + sk.debuff + "。");
   if (v.effect) rows.push("⑦ 特色保留：" + v.effect.label + "——" +
-    (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。");
+    (v.effect.kind === "heal" ? "判定成功時回復 8 體力" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。");
   if (v.unlock) rows.push("⑧ 成長：" + v.unlock);
   var tradeBtns = AUTH_TRADES.map(function(tr){
     var on = trades.indexOf(tr.id) >= 0;
@@ -352,15 +356,15 @@ function authReportHtml(v, t, trades){
     return "<button type='button' class='btn ghost sys-btn" + (on ? " on" : "") + "' data-sys='auth-trade' data-arg='" + tr.id + "'" + (noUses ? " disabled" : "") + ">" +
       (on ? "✔ " : "") + (noUses ? "次數已達下限 1 次，不能再換" : tr.label + "，威力 +1") + "</button>";
   }).join("");
-  return "<div class='verdict-card'><span class='vc-k'>主 神 裁 定</span>" +
+  return "<div class='verdict-card'><span class='vc-k'>天 平 裁 定</span>" +
     "<div class='vc-name'>〈" + esc(v.name) + "〉</div>" +
-    "<div class='vc-row'>你寫下的願望：〈" + esc(v.originalName) + "〉" + esc(v.desc) + "</div>" +
+    "<div class='vc-row'>你寫下的本事：〈" + esc(v.originalName) + "〉" + esc(v.desc) + "</div>" +
     rows.map(function(r){ return "<div class='vc-row'>" + authRow(r) + "</div>"; }).join("") +
     "<div class='vc-row'><b>想要更強？</b>自己提出代價，天平最多讓你多 +1（上限 +" + (v.maxBonus + 1) + "）。</div>" +
     "<div class='auth-trades'>" + tradeBtns + "</div>" +
     "<div style='margin-top:12px;display:flex;gap:8px;flex-wrap:wrap'>" +
-    "<button type='button' class='btn sys-btn' data-sys='auth-accept'>接受這份權柄</button>" +
-    "<button type='button' class='btn ghost sys-btn' data-sys='auth-back'>改寫願望</button>" +
+    "<button type='button' class='btn sys-btn' data-sys='auth-accept'>收下這份記憶烙印</button>" +
+    "<button type='button' class='btn ghost sys-btn' data-sys='auth-back'>改寫描述</button>" +
     "<button type='button' class='btn ghost sys-btn' data-sys='auth-cancel'>取消</button></div></div>";
 }
 
@@ -382,7 +386,7 @@ function openGraceShop(){
   var m = loadMeta();
   var h = "<span class='locked-kicker'>恩 賜 天 平 · 以 判 語 換 恩 賜</span>" +
     "<p class='locked-oracle'>「天平既醒，判語可易恩賜。」</p>" +
-    sysNote("每一趟路的結算判語會換成<b>恩賜點數</b>累積（主試煉判語分 ÷ 25，酒館委託依結算另計）。" +
+    sysNote("每一趟路的結算判語會換成<b>恩賜點數</b>累積（霧中主線判語分 ÷ 25，酒館委託依結算另計）。" +
       "在這裡換開局道具，下一趟路開始時帶入背包；點數不足不能買。目前恩賜點數 <b>" + m.grace + "</b>" +
       (m.graceEarned ? "（累計獲得 " + m.graceEarned + "）" : "") + "。");
   h += GRACE_SHOP.map(function(it, i){
@@ -455,17 +459,14 @@ function closeHomeModal(){ $("home-modal").hidden = true; }
 
 var HELP_HTML =
   "<div class='help-body'>" +
-  "<h3>目標</h3><p>你被主神召喚，踏入試煉之地《回響大陸》：16 幕內走完 3 個區域（第一區 6 個事件，後兩區各 5 個），面對每區的守護者，集齊 3 枚歸還碎片，開啟歸還之門。HP 歸零會成為殘影，書提前合上。</p>" +
-  "<h3>怎麼行動</h3><p>直接打字說你想怎麼做——交談、觀察、威脅、承諾、說謊、離開都可以；「不關我的事，我直接離開」也聽得懂。場景裡寫到的東西（銅齒輪、星塵碎片、水痕小路）都能碰；道具可以組合創意用法，例如把藥水混星塵粉當炸彈丟。也可以點建議卡填入輸入框，改字後再送出。聽不懂時，書會給你選項追問，不花時間。你的背景會被解析成特質與弱點，只在相關判定生效；說過的話會留下「回響」，霧中之人記得你做過什麼，也記得你問過什麼。</p>" +
-  "<h3>判定</h3><p>日常行動多半免判定、直接推進（收穫打折）；有實質獎勵、危險、套話、關鍵抉擇與守護者試煉才擲 d20，每張建議卡下方標示為準。判定卡會先亮出 DC 與加值來源；失敗後若有命運骰子，會先顯示剛才擲出的點數再問你要不要重擲。寫出推理（證據＋結論）有機會直接跳過判定——抄建議卡原文不算。</p>" +
-  "<h3>守護者試煉</h3><p>每位守護者會問一道試煉之問。回答時引用這片土地的殘響線索（證據）並說出你的結論，可直接通過；別區的線索不算，猜錯會被震退扣 HP 與判語。挑戰失敗不扣幕，但同一位守護者最多只能挑戰三次：每失敗一次，洞察 +1（最多 +2），威壓卻 -2，淨難度一次比一次高，還會多受一些傷、判語被扣；三次都失敗，守護者不再開門：你可以「以血換門」拿下碎片（最大 HP 永久 -15、判語重扣），或空手離開讓碎片落空。一般事件失敗也不是白走一趟：如果那一幕本身沒有損失，會折損 1 份補給（沒有補給就扣 4 HP）。HP 歸零就是迷失結局。</p>" +
-  "<h3>成長</h3><p>升級可選屬性或新特質（卡片標示修正值變化），升級不會自動跳過一幕；每升 2 級，主神多給一份權柄，回大廳到「權柄之座」領：從技能庫選，或自己創一個，由主神用固定步驟裁定強度，太強的願望會被削弱或封印，也可以自己提出代價換更強。背包、旅人、圖鑑與日誌都在畫面上方的手冊裡；殘響圖鑑與本頁規矩，在大廳門前的圖示裡。</p>" +
-  "<h3>裝備（武器、護具、飾物）</h3><p>武器、護具、飾物各有一格，只有裝在格上的那一件會生效，同一格的其他東西留在背包裡。開局會自動裝上手邊有的；之後在背包點道具按「換上」，或直接寫「換上鍛錘」「戴上護符」，換裝不花時間。護具能減輕判定失敗的傷害，較重的護具會讓敏捷判定稍差。</p>" +
-  "<h3>他界之門（酒館委託）</h3><p>主試煉之外的短篇委託：找貓、採藥、打史萊姆、送信四選一，每件約 6 幕，用同一套自由輸入與判定。完成有結算判語、金幣與恩賜點數，旅人等級與技能也會成長。接委託會覆蓋目前進行中的一趟路，系統會先提醒你確認。</p>" +
-  "<h3>封存之匣（保存道具）</h3><p>結局頁可以把背包道具存入匣中，跨局保存（容量 4 格，可用恩賜點數擴充到 6、8 格）。開局前在大廳「封存之匣」取出帶入，下一趟主試煉或酒館委託開始時就進背包；沒存入的道具會隨該趟路散去。</p>" +
-  "<h3>眾魂之座（多名旅人）</h3><p>最多保存 3 名旅人檔案，名字、背景、肖像、屬性、等級經驗與技能各自獨立。在大廳切換目前旅人，進試煉沿用其成長；舊存檔已自動遷移為第一名旅人。結局頁「換一位旅人」或眾魂之座的空座，都可以新增旅人。</p>" +
-  "<h3>恩賜天平（以判語換恩賜）</h3><p>每趟路的結算判語換成恩賜點數累積（主試煉判語分 ÷ 25，酒館委託依結算另計）。在大廳「恩賜天平」換補給、藥水、星塵粉、命運骰子等開局道具，價格明示、點數不足不能買，換得的道具下一趟路開局帶入。</p>" +
-  "<h3>判語與收集</h3><p>每一趟路，主神都會落下 S/A/B/C 判語（守護者重試與推理猜錯會扣分）；路的盡頭、霧中之人、守護者與區域，會記進跨越每一趟路保存的殘響圖鑑（守護者共 6 位）。結局後可以翻開故事回顧逐頁重看，或把書放進書櫃回封面；複製冒險紀錄時，書脊會亮一下。</p></div>";
+  "<h3>目標</h3><p>你是一名帶著某段遺憾被拉進白霧裡的現代旅人。沒有劍與魔法，只有原本的現代身分、隨身物件與記憶。走過三段共 16 幕（第 5、10、15 幕會收束進你自己的夢魘三階段：看見、認清、選擇），在霧的盡頭給出你的答案——離開會回到被拉進來的那一秒；體力歸零會倒在路上，心神歸零會忘記自己原本是誰。</p>" +
+  "<h3>怎麼行動</h3><p>可以直接打字說你想做什麼——面對、交涉、觀察、使用隨身物件、離開都可以，也可以點選建議卡填入輸入框，改字後再行動。在個人夢魘裡可以回答細節、打字寫下稱呼或場景，也可以回答「想不起來」把細節留在霧裡。</p>" +
+  "<h3>判定</h3><p>日常行動多半免判定；危險場面、關鍵抉擇、與魘交鋒會擲 d20 判定。寫出具體推理（地區線索＋結論）有機會免擲骰直接通過。致命檢定擲出大失敗（1）時會先詢問是否使用幸運硬幣重擲。</p>" +
+  "<h3>地區之魘</h3><p>每座沉沒的地區深處都盤踞著一隻執念凝成的「魘」。面對魘共有四種打法：打（力/敏）、看穿（智/感，帶線索可直接點破）、說（魅）、逃（敏，累積逃避）。交鋒前可開啟「引用記憶細節」獲得判定 +3，代價是消耗 10 點心神（畫家「描摹」免消耗）。</p>" +
+  "<h3>成長</h3><p>升級可提升屬性或獲得新特質；每升 2 級多一格記憶烙印，回大廳到「記憶烙印」挑選或自創技能，由規則天平平衡強度。背包、旅人、圖鑑與日誌都在畫面上方的手冊裡。</p>" +
+  "<h3>裝備（手持、衣物、隨身）</h3><p>三個裝備格各裝一件生效（如折疊雨傘、厚外套、隨身物件等），在背包點選即可換裝，不花時間。</p>" +
+  "<h3>他界之門（酒館委託）</h3><p>主線之外保留原本的酒館短篇委託：找貓、採藥、打史萊姆、送信四選一，每件約 6 幕，有天數期限與獨立獎勵。</p>" +
+  "<h3>封存之匣 · 眾魂之座 · 恩賜天平</h3><p>結局頁可將背包道具存入封存之匣跨局帶入；眾魂之座可保存最多 3 名獨立旅人檔案；每趟路的結算判語換成恩賜點數，可在恩賜天平換取開局道具。所有結局、霧中之人與地區之魘都會收錄進殘響圖鑑。</p></div>";
 
 
 /* ---------- 權柄之座（組員建議）：自創權柄進技能庫、已選可放回、改寫願望保留原文、技能庫可刪除、自創後清空 ---------- */
@@ -501,26 +502,26 @@ var openAuthority;
   }
   openAuthority = function(){
     var m = loadMeta(), t = activeTraveler(m);
-    var h = "<span class='locked-kicker'>權 柄 之 座 · 主 神 賦 予</span><p class='locked-oracle'>「走得越遠，我給得越多。」</p>";
+    var h = "<span class='locked-kicker'>記 憶 烙 印 · 經 驗 沉 澱</span><p class='locked-oracle'>「走過的路，都會留在手上。」</p>";
     if (!t){
-      h += sysNote("眾魂之座還沒有旅人。先走一趟試煉，讓霧記下你的名字，再回來領權柄。");
-      openHomeModal("權柄之座", h); bindModalButtons(); return;
+      h += sysNote("眾魂之座還沒有旅人。先走一趟霧中旅程，讓記憶留下痕跡，再回來領取烙印。");
+      openHomeModal("記憶烙印", h); bindModalButtons(); return;
     }
     var before = JSON.stringify(t.customLib || null), L = lib(t);
     if (JSON.stringify(L) !== before) saveMeta(m);
-    if (AUTH_V){ h += authReportHtml(AUTH_V.v, t, AUTH_V.trades); openHomeModal("權柄之座", h); bindModalButtons(); return; }
+    if (AUTH_V){ h += authReportHtml(AUTH_V.v, t, AUTH_V.trades); openHomeModal("記憶烙印", h); bindModalButtons(); return; }
     var pts = authorityPoints(t), owned = t.skills || [];
-    h += sysNote("旅人每升 2 級，主神多給一份權柄。從技能庫挑選帶在身上；放回技能庫就能換一份。帶在身上的權柄跟著這位旅人進每一趟試煉，開局時次數回滿。" +
+    h += sysNote("旅人每升 2 級多一格記憶烙印。從技能庫挑選帶在身上；放回技能庫就能換一份。開局時次數回滿。" +
       "目前旅人 <b>" + esc(t.name) + "</b> Lv." + (t.level || 1) + "，還能挑 <b>" + pts + "</b> 份。");
-    h += "<div class='sys-row'><span class='sys-shop-main'><b>帶在身上的權柄</b><br /><small>" +
+    h += "<div class='sys-row'><span class='sys-shop-main'><b>帶在身上的烙印</b><br /><small>" +
       (owned.length ? owned.map(function(sk){
         return esc((sk.icon || "✦") + " " + sk.name) + "（" + (sk.attrs && sk.attrs.length ? skillAttrName(sk) : attrTxt(sk.attr)) + " +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + "）" +
           " <button type='button' class='btn ghost sys-btn auth-unpick' data-sys='auth-unpick' data-arg='" + esc(sk.id) + "'>放回技能庫</button>";
       }).join("<br />") : "還沒有。") + "</small></span></div>";
     if (!pts && Math.floor((t.level || 1) / 2) === 0){
-      h += sysNote("升至 Lv.2 後解鎖第一格隨身權柄。");
+      h += sysNote("升至 Lv.2 後解鎖第一格隨身烙印。");
     } else if (!pts && owned.length >= Math.floor((t.level || 1) / 2)){
-      h += sysNote("下一份權柄在 Lv." + ((Math.floor((t.level || 1) / 2) + 1) * 2) + "。想換一份，先把身上的放回技能庫。");
+      h += sysNote("下一份烙印在 Lv." + ((Math.floor((t.level || 1) / 2) + 1) * 2) + "。想換一份，先把身上的放回技能庫。");
     }
     var ids = owned.map(function(x){ return x.id; });
     var base = SKILL_LIBRARY.filter(function(x){ return ids.indexOf(x.id) < 0; });
@@ -529,12 +530,12 @@ var openAuthority;
       base.map(function(sk){ return card(sk, pts, false); }).join("") + mine.map(function(sk){ return card(sk, pts, true); }).join("") + "</div>";
     var d = DRAFT || { name:"", desc:"" };
     if (d.replaces){ var rp = L.filter(function(x){ return x.id === d.replaces; })[0]; if (rp) h += sysNote("正在改寫〈" + esc(rp.name) + "〉：重新交給規則天平裁定，接受後會取代技能庫裡原本那一份。"); }
-    h += "<div class='skill-form'><b>自創權柄</b>" +
-      "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='16' autocomplete='off' placeholder='例如：讀心術' value='" + esc(d.name) + "' />" +
-      "<label for='auth-desc'>技能描述（寫清楚它能做什麼）</label><textarea id='auth-desc' maxlength='120' placeholder='例如：能讀取所有人的心思，隨時使用'>" + esc(d.desc) + "</textarea>" +
+    h += "<div class='skill-form'><b>自創記憶烙印</b>" +
+      "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='16' autocomplete='off' placeholder='例如：臨危冷靜' value='" + esc(d.name) + "' />" +
+      "<label for='auth-desc'>技能描述（寫清楚它能做什麼）</label><textarea id='auth-desc' maxlength='120' placeholder='例如：深呼吸穩住慌亂，看清眼前細節'>" + esc(d.desc) + "</textarea>" +
       "<div style='margin-top:10px'><button type='button' class='btn sys-btn' data-sys='auth-eval'>交給規則天平裁定</button></div>" +
-      "<p class='sys-note'>主神秤過之後，這份權柄會放進技能庫，再從技能庫挑選帶上。太重的願望會被削弱或封印，你也可以自己提出代價換更強。</p></div>";
-    openHomeModal("權柄之座", h); bindModalButtons();
+      "<p class='sys-note'>規則天平平衡後會放進技能庫，再從技能庫挑選帶上。太強的寫法會自動平衡，你也可以自己提出代價換更強。</p></div>";
+    openHomeModal("記憶烙印", h); bindModalButtons();
   };
   
   registerHookStage("authAction", "ui/hall:authAction#1", 24.000, function(next){
@@ -580,7 +581,7 @@ var openAuthority;
       var name = stripTags(($("auth-name") || {}).value || "").trim();
       var desc = stripTags(($("auth-desc") || {}).value || "").trim();
       DRAFT = { name:name, desc:desc, replaces:(DRAFT && DRAFT.replaces) || null };
-      if (!name || !desc){ toast("先寫下技能名稱與描述，主神才能裁定。"); return; }
+      if (!name || !desc){ toast("先寫下技能名稱與描述，才能交給規則天平裁定。"); return; }
       if (L.length >= LIB_MAX && !DRAFT.replaces){ toast("技能庫已經放滿了，先抹去一份自創權柄。"); return; }
       AUTH_V = { v:SkillEvaluator.evaluate(name, desc, t.level || 1), trades:[] };
       openAuthority(); return;

@@ -73,17 +73,77 @@ function renderSuggestionCards(cards, label, hint){
 }
 
 
+function memoryAdvantageHtml(){
+  if (!S || S.mode === "tavern") return "";
+  var skId = S.phase === "guardian" ? "guardian" : (S.current && S.current.skel ? S.current.skel.id : "");
+  var eligible = S.phase === "guardian" || skId === "ambush" || skId === "wolves" || skId === "revenant" || skId === "act3";
+  if (!eligible) return "";
+  var isPainter = S.identity === "painter";
+  var canPay = isPainter || (S.mind || 0) > 10;
+  var on = !!S.useMemoryAdvantage;
+  return '<button type="button" class="mem-adv-btn' + (on ? " on" : "") + '" id="btn-mem-adv"' + (!canPay && !on ? " disabled" : "") + '>' +
+    (on ? "☑ 已開啟：" : "☐ ") + '引用記憶細節獲得優勢（本次判定 +3，' +
+    (isPainter ? "畫家「描摹」免心神消耗" : (canPay ? "消耗 10 點心神" : "心神不足，需 > 10")) + "）</button>";
+}
+
+function bindMemoryAdvantage(area){
+  var b = area && area.querySelector("#btn-mem-adv");
+  if (!b) return;
+  b.addEventListener("click", function(){
+    if (!S || S.busy || S.awaiting) return;
+    S.useMemoryAdvantage = !S.useMemoryAdvantage;
+    toast(S.useMemoryAdvantage ? "已啟用記憶細節優勢（下次判定 +3）。" : "已關閉記憶細節優勢。");
+    if (S.phase === "guardian") renderGuardianChoices();
+    else if (S.phase === "event") renderEventChoices();
+  });
+}
+
 function presentInterludeChoicesOnly(){
+  if (S._branchPair && S._branchPair.length >= 2 && S.mode !== "tavern"){
+    var bChoices = S._branchPair.map(function(rid, i){
+      var R = REGIONS.filter(function(r){ return r.id === rid; })[0];
+      return {
+        label:"走進〈" + (R ? R.name : rid) + "〉",
+        note:R ? (R.sense + " · 地區之魘：" + R.guardian) : "",
+        primary:i === 0,
+        fn:function(){ chooseBranchRegion(rid); }
+      };
+    });
+    if (S.regionIdx === 1){
+      bChoices.push({
+        label:"不再往前，留在此處安頓下來（提早結束這趟旅程）",
+        note:"提早結局 · 留在此處安頓（會收錄進圖鑑）。",
+        fn:function(){ endRun("early-settle"); }
+      });
+    }
+    renderChoices(bChoices);
+    return;
+  }
   var choices = [ { label:"繼續前進", primary:true, fn:function(){ presentEvent(); } } ];
+  if (S.mode !== "tavern" && S.regionIdx === 1){
+    choices.push({
+      label:"留在此處安頓下來（提早結束）",
+      note:"提早結局 · 不再追尋出口，留在這座安靜的地區裡。",
+      fn:function(){ endRun("early-settle"); }
+    });
+  }
   if (S.echoFailed && !S.clues.echo)
-    choices.push({ label:"追尋霧裡的殘響（第二次取得殘影線索的機會 · 不花時間）",
+    choices.push({ label:"追尋霧裡的記憶迴音（不花時間）",
       fn:function(){ attemptClueRetry(false); } });
-  if (S.sup > 0 && S.hp < S.maxHp) choices.push({
-    label:"營火休整（補給 -1 · HP +" + Math.min(20 + (S.anomaly === "harvest" ? 10 : 0), S.maxHp - S.hp) + " · 不花時間）",
+  if (S.sup > 0 && (S.hp < S.maxHp || (S.maxMind && S.mind < S.maxMind))) choices.push({
+    label:"停下休整（補給 -1 · 回復體力" + (S.mode !== "tavern" ? "與心神" : "") + " · 不花時間）",
     fn:function(){ doRest("interlude"); } });
-  if (S.gold >= 18) choices.push({ label:"向路邊小販買補給（金幣 -18 · 補給 +1 · 不花時間）",
+  if (S.gold >= 18) choices.push({ label:"向路邊攤販買補給（" + (S.mode === "tavern" ? "金幣" : "零錢") + " -18 · 補給 +1 · 不花時間）",
     fn:function(){ buySupply(18); } });
   renderChoices(choices);
+  if (typeof investigateButtonHtml === "function"){
+    var invH = investigateButtonHtml();
+    if (invH){
+      var areaI = $("choices");
+      areaI.insertAdjacentHTML("afterbegin", invH);
+      bindInvestigateButton(areaI);
+    }
+  }
 }
 
 function renderEventChoices(){
@@ -92,27 +152,41 @@ function renderEventChoices(){
   var cards = SUGGESTION_SETS[sk.id] || SUGGESTION_SETS.guardian;
   var area = renderSuggestionCards(cards, "建議行動 · 點一下填入下方，可先改字再按『行動』",
     EVENT_HINTS[sk.id] || "眼前的局面還在等你決定。");
+  var memHtml = memoryAdvantageHtml();
+  if (memHtml){
+    area.insertAdjacentHTML("afterbegin", memHtml);
+    bindMemoryAdvantage(area);
+  }
+  if (typeof investigateButtonHtml === "function"){
+    var invHtml = investigateButtonHtml();
+    if (invHtml){
+      area.insertAdjacentHTML("afterbegin", invHtml);
+      bindInvestigateButton(area);
+    }
+  }
   if (sk.id === "merchant"){
+    var currency = S.mode === "tavern" ? "金幣" : "零錢";
     Array.prototype.forEach.call(area.querySelectorAll("button"), function(btn){
       var t = btn.textContent || "";
-      var need = /討價還價/.test(t) ? 15 : (/鑑定|真貨/.test(t) ? 18 : 0);
+      var need = /討價還價|買一組補給/.test(t) ? 15 : (/鑑定|真貨|挑出/.test(t) ? 18 : 0);
       if (need && S.gold < need){
         btn.disabled = true;
         var n = document.createElement("span");
         n.className = "note";
-        n.textContent = "錢袋不夠：莉姆要 " + need + " 枚金幣（現有 " + S.gold + "）。可以先看看別的貨、幫她做點事，或離開。";
+        n.textContent = currency + "不夠：林姐要 " + need + " 塊（現有 " + S.gold + "）。可以先看看別的、幫忙搬貨，或離開。";
         btn.appendChild(n);
       }
     });
     var row = document.createElement("div");
     row.className = "shop-row";
-    row.innerHTML = SHOP_ITEMS.map(function(it, i){
+    row.innerHTML = SHOP_ITEMS.filter(function(it){ return S.mode === "tavern" || !it.legacy; }).map(function(it){
+      var idx = SHOP_ITEMS.indexOf(it);
       var owned = it.unique && S.inventory.indexOf(it.name) >= 0;
       var dis = S.gold < it.price || owned;
-      return '<button type="button" class="shop-btn" data-shop="' + i + '"' +
+      return '<button type="button" class="shop-btn" data-shop="' + idx + '"' +
         (dis ? " disabled" : "") + ">買" + esc(it.name) +
-        " · <b>" + it.price + " 金幣</b><br />" + esc(it.desc) +
-        (owned ? "（已擁有）" : (S.gold < it.price ? "（金幣不足，現有 " + S.gold + "）" : "（不花時間）")) + "</button>";
+        " · <b>" + it.price + " " + currency + "</b><br />" + esc(it.desc) +
+        (owned ? "（已擁有）" : (S.gold < it.price ? "（不足，現有 " + S.gold + "）" : "（不花時間）")) + "</button>";
     }).join("");
     area.appendChild(row);
     Array.prototype.forEach.call(row.querySelectorAll("[data-shop]"), function(btn){
@@ -127,60 +201,86 @@ function renderEventChoices(){
 
 function renderGuardianChoices(){
   var R = regionNow();
-  var hint = "試煉之問：" + (GUARDIAN_RIDDLE[R.id] || "") +
-    " 回答時說出證據＋結論（引用這片土地的殘響線索），可直接通過；猜錯會被震退並扣判語。下面三條是專屬試煉，也可以訴說、挑戰、承諾。";
-  if (S.guardianFails > 0) hint += " 你看懂了一角（洞察 +" + insightBonus() + "），但威壓更重了（-" + guardianPressure() + "），判語也被扣了。" +
-      (guardianTriesLeft() <= 1 ? "這是最後一次，再失手門就不開了。" : "還能再試 " + guardianTriesLeft() + " 次。");
-  else hint += " 戰前可先從背包用道具。";
-  var trialCards = (R.trial || []).map(function(tr){
-    return { tag:"專屬試煉", text:tr.t,
+  var hint = "執念核心：" + (GUARDIAN_RIDDLE[R.id] || "") +
+    " 面對魘有四條路：打（力/敏）、看穿（智/感，引用地區線索可直接點破）、說（魅）、逃（敏，累積逃避）。";
+  if (S.guardianFails > 0) hint += " 你看懂了一角（洞察 +" + insightBonus() + "），但壓迫感更重（-" + guardianPressure() + "）。" +
+      (guardianTriesLeft() <= 1 ? "這是最後一次機會。" : "還能再試 " + guardianTriesLeft() + " 次。");
+  else hint += " 行動前可先用背包道具，或開啟「引用記憶細節」換取判定 +3。";
+  var trialCards = (R.trial || []).map(function(tr, ti){
+    var tags = ["打 · 硬闖", "看穿 · 線索", "說 · 安撫"];
+    return { tag:tags[ti] || "應對方式", text:tr.t,
       meta:"<b>需要判定</b> · " + ATTR_NAME[tr.attr] + "難度 <b>" + gEaseDc(tr.dc + 1) + "</b>（" + dcLabel(gEaseDc(tr.dc + 1)) +
         "）· 你的加值 <b>" + fmtSigned(bonusBreakdown(tr.attr, true,
           { intent:(IntentParser.parse(tr.t, { inventory:S.inventory, phase:"guardian" }).intent || "think"),
             skelId:"guardian", text:tr.t }).total) + "</b>" };
   });
   var area = renderSuggestionCards(trialCards.length ? trialCards : SUGGESTION_SETS.guardian,
-    "守護者試煉 · " + R.guardian + " · 點一下填入下方，可先改字再按『行動』", hint);
+    "地區之魘 · " + R.guardian + " · 點一下填入下方，可先改字再按『行動』", hint);
+  var memHtml = memoryAdvantageHtml();
+  if (memHtml){
+    area.insertAdjacentHTML("afterbegin", memHtml);
+    bindMemoryAdvantage(area);
+  }
   if (S.echoFailed && !S.clues.echo){
     var cb = document.createElement("button");
     cb.className = "choice-btn"; cb.type = "button"; cb.style.gridColumn = "1/-1";
-    cb.innerHTML = "<span>先追尋霧裡的殘響，補齊殘影線索（不花時間）</span>";
+    cb.innerHTML = "<span>先追尋霧裡的記憶迴音（不花時間）</span>";
     cb.addEventListener("click", function(){ if (!S.busy) attemptClueRetry("guardian"); });
     area.appendChild(cb);
   }
-  if (S.sup > 0 && S.hp < S.maxHp){
+  if (S.sup > 0 && (S.hp < S.maxHp || (S.maxMind && S.mind < S.maxMind))){
     var b = document.createElement("button");
     b.className = "choice-btn"; b.type = "button"; b.style.gridColumn = "1/-1";
-    b.innerHTML = "<span>先休整再戰（補給 -1 · HP +" +
-      Math.min(20 + (S.anomaly === "harvest" ? 10 : 0), S.maxHp - S.hp) + " · 不花時間）</span>";
+    b.innerHTML = "<span>先休整再面對（補給 -1 · 回復體力與心神 · 不花時間）</span>";
     b.addEventListener("click", function(){ if (!S.busy) doRest("guardian"); });
     area.appendChild(b);
   }
   var rb = document.createElement("button");
   rb.className = "choice-btn"; rb.type = "button"; rb.style.gridColumn = "1/-1";
-  rb.innerHTML = "<span>繞道撤退，主動放棄這枚碎片</span><span class=\"note\">碎片不夠，歸還之門不會開啟——鐘聲響起時，霧會合攏。</span>";
+  rb.innerHTML = "<span>逃 · 轉身繞開這隻魘（累積「逃避」）</span><span class=\"note\">不正面交手直接穿去下一段，會累積「逃避」反應並略損判語。</span>";
   rb.addEventListener("click", function(){ if (!S.busy) retreatGuardian(); });
   area.appendChild(rb);
 }
 
 
 function gateChoices(){
-  var canStay = S.bond >= 6 && !!S.clues.echo;
-  var echoNote = S.echoes.length ? "你留下了 " + S.echoes.length + " 道回響。" : "你幾乎沒留下回響。";
-  var stayProgress = "留下需要：羈絆 " + Math.min(S.bond, 6) + "/6 · 殘影線索 " +
-    (S.clues.echo ? "已取得" : "未取得（可在門邊聆聽殘響補齊）") + "。";
-  var choices = [
-    { label: S.bond >= 4 ? "踏入歸還之門（帶著記憶回家）" : "踏入歸還之門（平靜地回家）", primary:true,
-      note: echoNote + "門後是你房間的燈光。",
-      fn:function(){ endRun(S.bond >= 4 ? "return-memory" : "return-calm"); } },
-    { label:"留在回響大陸",
-      note: canStay ? "霧裡的人影還在等你。有些羈絆，夠深了才留得住人。" + stayProgress
-                    : "你回頭看了一眼霧裡——還有什麼沒做完，腳步邁不過去。" + stayProgress,
-      disabled:!canStay, fn:function(){ endRun("stay"); } }
+  var choices = [];
+  var hasLedger = !!((S.clues && S.clues.ledger) || (S.inventory && S.inventory.indexOf("灰色舊帳本") >= 0));
+  if (hasLedger){
+    choices.push({
+      label:"★ 走回渡口，對江萊念出灰色舊帳本最後一行：「這筆，不用還了。我等過了。」",
+      primary:true,
+      note:"真結局 · 喚醒江萊——把這場一直重演的夏天還給他，也讓自己回到現實那一秒。",
+      fn:function(){ endRun("true-wake"); }
+    });
+    choices.push({
+      label:"★ 合上灰色舊帳本，不拆穿這場夏天，讓江萊繼續待在渡口",
+      note:"真結局 · 讓他繼續作夢——你獨自走出白霧，雨聲留在身後。",
+      fn:function(){ endRun("true-dream"); }
+    });
+  }
+  var dom = typeof dominantReaction === "function" ? dominantReaction() : "face";
+  var act3Map = { act3_face:"face", act3_letgo:"letgo", act3_rewrite:"rewrite", act3_immerse:"immerse", act3_evade:"evade" };
+  var act3Pick = null;
+  if (S.clues) Object.keys(act3Map).forEach(function(k){ if (S.clues[k]) act3Pick = act3Map[k]; });
+  var mainEnd = act3Pick || dom || "face";
+  var reactDefs = [
+    { id:"face", label:"面對：帶著這段記憶走回原本的那一秒", note:"正視遺憾，帶著它醒回現實。" },
+    { id:"letgo", label:"放手：向這場重演道別，平靜走出白霧", note:"明知無法重來，仍選擇往前走。" },
+    { id:"mend", label:"彌補：記住這一路幫過的人，把未竟的善意帶回現實", note:"需要累積彌補或羈絆（目前彌補 " + ((S.reactions && S.reactions.mend) || 0) + " · 羈絆 " + S.bond + "）。", locked:!((S.reactions && S.reactions.mend >= 2) || S.bond >= 4) },
+    { id:"rewrite", label:"改寫：親手留住改寫後的完美版本", note:"留在照你心意改好的重演裡。" },
+    { id:"immerse", label:"沉溺：不再離開，留在這段安穩的重演裡", note:"留在白霧圍出的日常中，不再醒來。" },
+    { id:"evade", label:"逃避：繼續往霧裡走，把那一刻甩在身後", note:"逃避走到盡頭，霧只會把你帶回下一個轉角。" }
   ];
-  if (!S.clues.echo)
-    choices.push({ label:"聆聽門邊的殘響（補齊殘影線索 · 不花時間）",
-      fn:function(){ attemptClueRetry("gate"); } });
+  reactDefs.forEach(function(rd){
+    choices.push({
+      label:rd.label + (rd.id === mainEnd ? "（你的主要走向）" : ""),
+      primary:!hasLedger && rd.id === mainEnd,
+      disabled:!!rd.locked,
+      note:rd.note,
+      fn:function(){ endRun(rd.id); }
+    });
+  });
   return choices;
 }
 
@@ -189,22 +289,22 @@ function showContinue(){
   if (QuestActions.active(S)) return QuestActions.renderActions();
   S.awaiting = true;
   if (S.pendingLevels > 0){
-    renderChoices([{ label:"✦ 升級！翻開命運牌三選一", primary:true, fn:function(){ presentLevelUp(); } }]);
+    renderChoices([{ label:"✦ 成長！翻開命運牌三選一", primary:true, fn:function(){ presentLevelUp(); } }]);
     return;
   }
   if (S.pendingSkill > 0){
-    renderChoices([{ label:"✦ 主神權柄：領取技能（技能庫或自創）", primary:true, fn:function(){ presentSkillLearn(); } }]);
+    renderChoices([{ label:"✦ 記憶烙印：領取技能（技能庫或自創）", primary:true, fn:function(){ presentSkillLearn(); } }]);
     return;
   }
   if (S.pendingNext === "guardian-bargain"){
     var pactOk = canBloodPact();
     renderChoices([
-      { label:"以血換門：拿下碎片", primary:pactOk, disabled:!pactOk,
-        note: pactOk ? "最大 HP 永久 -" + BLOOD_PACT_HP + "（" + S.maxHp + " → " + (S.maxHp - BLOOD_PACT_HP) + "），判語重扣。"
-                     : "你身上已經沒有可以再交出去的了。",
+      { label:"硬扛傷勢強行穿過", primary:pactOk, disabled:!pactOk,
+        note: pactOk ? "體力上限永久 -" + BLOOD_PACT_HP + "（" + S.maxHp + " → " + (S.maxHp - BLOOD_PACT_HP) + "），判語重扣。"
+                     : "你已經撐不住再承受永久損傷了。",
         fn:function(){ if (!S.busy && canBloodPact()) bloodPactGuardian(); } },
-      { label:"空手離開，放棄這枚碎片",
-        note:"碎片不夠，歸還之門不會開啟——鐘聲響起時，霧會合攏。",
+      { label:"轉身退開，繞出這座地區",
+        note:"繞過這隻魘直接往前，累積逃避反應。",
         fn:function(){ if (!S.busy) leaveGuardianEmpty(); } }
     ]);
     return;
@@ -212,14 +312,14 @@ function showContinue(){
   var label;
   if (S.pendingNext === "guardian" && S.phase === "guardian")
     label = guardianTriesLeft() <= 1
-      ? "最後一次挑戰守護者（洞察 +" + insightBonus() + " · 威壓 -" + guardianPressure() + " · 再失手門就不開了）"
-      : "再次挑戰守護者（洞察 +" + insightBonus() + " · 威壓 -" + guardianPressure() + " · 還能試 " + guardianTriesLeft() + " 次）";
+      ? "最後一次面對地區之魘（洞察 +" + insightBonus() + " · 壓迫 -" + guardianPressure() + "）"
+      : "再次面對地區之魘（洞察 +" + insightBonus() + " · 壓迫 -" + guardianPressure() + " · 還能試 " + guardianTriesLeft() + " 次）";
   else if (S.pendingNext === "guardian" && S.regionIdx >= 2)
-    label = "前往最後的守護者試煉";
-  else if (S.pendingNext === "guardian") label = "前往守護者試煉";
-  else if (S.pendingNext === "gate") label = "走向歸還之門";
-  else if (S.pendingNext === "time-end") label = "鐘聲響起……";
-  else if (S.pendingNext === "interlude") label = "前往下一區";
+    label = "面對最後一座地區之魘";
+  else if (S.pendingNext === "guardian") label = "面對這座地區的魘";
+  else if (S.pendingNext === "gate") label = "走向霧的盡頭";
+  else if (S.pendingNext === "time-end") label = "白霧合攏了……";
+  else if (S.pendingNext === "interlude") label = "前往下一段分岔";
   else if (S.pendingNext === "tavern-end") label = "回酒館結算委託";
   else if (S.mode === "tavern") label = "繼續委託（第 " + Math.min(6, S.turnsUsed + 1) + " / 6 幕）";
   else label = "繼續（第 " + Math.min(turnCap(), S.turnsUsed + 1) + " / " + turnCap() + " 幕）";
@@ -232,11 +332,11 @@ function updateInputState(){
   btn.disabled = !!S.busy;
   btn.textContent = (S.busy ? (S._listening ? "霧在聽…" : "擲骰中…") : "行動");
   if (S.busy) input.placeholder = "骰子滾動中……";
-  else if (S._rerollPending || S.levelUpOpen || S.skillLearnOpen) input.placeholder = "先做眼前的決定，選上面的牌";
+  else if (S._rerollPending || S.levelUpOpen || S.skillLearnOpen) input.placeholder = "先做眼前的決定，選上面的選項";
   else if (S.awaiting) input.placeholder = "先繼續眼前的路，再行動";
-  else if (S.phase === "interlude") input.placeholder = "打字「前進」或按繼續前進";
-  else if (S.phase === "guardian") input.placeholder = "訴說、承諾或威脅守護者…";
-  else if (S.phase === "gate") input.placeholder = "門在等你做決定——按上面的按鈕";
+  else if (S.phase === "interlude") input.placeholder = "請選擇下一段路線，或打字「前進」";
+  else if (S.phase === "guardian") input.placeholder = "打、用線索看穿、開口安撫，或轉身逃走…";
+  else if (S.phase === "gate") input.placeholder = "在霧的盡頭做出最後選擇——點上面的按鈕";
   else input.placeholder = "你想怎麼做？直接寫下來…";
 }
 
@@ -310,7 +410,7 @@ $("choices").innerHTML = '<div class="hint-card"><span class="h-label">' + esc(l
       if (!b) return;
       if (b.classList && (b.classList.contains("lvl-card") || b.classList.contains("shop-btn") ||
           b.id === "skill-accept" ||
-          (b.closest && b.closest("#choices") && !b.classList.contains("skill-chip") && !b.classList.contains("suggest-card")))){
+          (b.closest && b.closest("#choices") && !b.classList.contains("skill-chip") && !b.classList.contains("suggest-card") && !b.classList.contains("inv-trigger-btn")))){
         if (b.dataset.done54){ ev.stopPropagation(); ev.preventDefault(); return; }
         if (!(typeof S === "object" && S && S.busy)) b.dataset.done54 = "1";
       }

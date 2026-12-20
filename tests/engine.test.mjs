@@ -8,8 +8,14 @@ import { gateKeeperIds, leftIds, compNames } from '../src/engine/facts.js';
 import { authApplyTrades } from '../src/engine/authority.js';
 import { StorageAdapter, makeStorageAdapter } from '../src/state/storage.js';
 import { buildRunRecord, onRunEnded } from '../src/state/store.js';
-import { adjustStat, clearFactor } from '../src/state/mutations.js';
-import { COMPANIONS } from '../src/data/npcs.js';
+import { adjustStat, adjustMind, addReaction, dominantReaction, clearFactor } from '../src/state/mutations.js';
+import { NPCS, COMPANIONS } from '../src/data/npcs.js';
+import { IDENTITIES, SOUL_QUESTIONS, ECHO_CARDS, CROSSING_ORIGINS, REACTIONS, drawEchoCard } from '../src/data/character.js';
+import { REGIONS } from '../src/data/regions.js';
+import { ENDINGS } from '../src/data/endings.js';
+import { TAVERN_SKELS, SUGGESTION_SETS, SKELETONS } from '../src/data/events.js';
+import { REGION_RELIC_HOTSPOTS, EVENT_HOTSPOTS, hotspotsForScene } from '../src/data/hotspots.js';
+import { HOTSPOT_PROP_SVG, HOTSPOT_IMG_SLOTS } from '../src/assets/hotspotArt.js';
 
 test('骰子基礎：attrMod 與可重現隨機', () => {
   assert.equal(attrMod(10), 0);
@@ -30,11 +36,11 @@ test('守護者答題亂答不擲骰過關：logicJudge 判 miss/guess', () => {
 });
 
 test('守護者完整證據句可免判定', () => {
-  const r = LogicJudge.judge('古樹的年輪記著上一輪旅人的名字，所以我相信承諾要守住，我承諾走完這條路', 'guardian', 'forest');
+  const r = LogicJudge.judge('這座林間涼亭的電話亭一直亮著，沒有打出去的那通電話裡藏著沒說完的話，我知道那是遺憾，現在我直面它', 'guardian', 'forest');
   assert.equal(typeof r.pass, 'boolean');
 });
 
-test('拒絕洛恩後營火／結局事實不含洛恩', () => {
+test('拒絕阿哲後營火／結局事實不含阿哲', () => {
   globalThis.COMPANIONS = COMPANIONS;
   globalThis.S = {
     party: [], partyLeft: ['bard'],
@@ -42,17 +48,18 @@ test('拒絕洛恩後營火／結局事實不含洛恩', () => {
   };
   assert.deepEqual(gateKeeperIds(), []);
   assert.deepEqual(leftIds(), ['bard']);
-  assert.equal(compNames(leftIds()), '洛恩');
+  assert.equal(compNames(leftIds()), '阿哲');
   assert.equal(globalThis.S.party.some((p) => p.id === 'bard'), false);
 });
 
-test('凱恩同理：離隊者不算守門同行', () => {
+test('陳叔同理：離隊者不算同行', () => {
   globalThis.S = {
     party: [], partyLeft: ['hunter'],
-    log: [{ type: 'companion-leave', companion: 'hunter', why: '吵翻離開' }],
+    log: [{ type: 'companion-leave', companion: 'hunter', why: '意見不合離開' }],
   };
   assert.deepEqual(gateKeeperIds(), []);
   assert.deepEqual(leftIds(), ['hunter']);
+  assert.equal(compNames(leftIds()), '陳叔');
 });
 
 test('否定句判拒絕、不誤結算', () => {
@@ -166,4 +173,158 @@ test('嚴格模式載入保護：src 無未宣告全域函式賦值（openAuthor
   assert.ok(declared.has('openAuthority'), 'openAuthority 必須具頂層宣告');
   assert.deepEqual(assigns.filter(a => !declared.has(a.name)), [],
     '嚴格模式下未宣告賦值會在載入時拋 ReferenceError');
+});
+
+test('新世界觀創角：7 種現代身分屬性總和 60、具固定技能與男女預設名', () => {
+  assert.equal(IDENTITIES.length, 7);
+  for (const id of IDENTITIES) {
+    const sum = Object.values(id.stats).reduce((a, b) => a + b, 0);
+    assert.equal(sum, 60, id.id + ' 屬性總和應為 60，實際 ' + sum);
+    assert.ok(id.skill && id.skill.id && id.skill.name, id.id + ' 應有固定技能');
+    assert.ok(id.defaultNames && id.defaultNames.m && id.defaultNames.f, id.id + ' 應有男女預設名');
+  }
+  assert.equal(SOUL_QUESTIONS.length, 3);
+  for (const q of SOUL_QUESTIONS) assert.equal(q.options.length, 5, q.id + ' 應有 5 個選項');
+  assert.equal(ECHO_CARDS.length, 7);
+  assert.ok(ECHO_CARDS.some((c) => c.id === 'blank' && c.hidden));
+  assert.equal(CROSSING_ORIGINS.length, 5);
+});
+
+test('靈魂三問與回響卡加權抽取：一般答案不抽空白，寂靜路線可抽中空白卡', () => {
+  const normal = drawEchoCard({ q1: 'a', q2: 'a', q3: 'a' }, makeRng('seed-1'));
+  assert.ok(normal && normal.id && normal.id !== 'blank');
+  let sawBlank = false;
+  for (let i = 0; i < 40; i++) {
+    const c = drawEchoCard({ q1: 'e', q2: 'e', q3: 'e' }, makeRng('blank-' + i));
+    if (c.id === 'blank') { sawBlank = true; break; }
+  }
+  assert.equal(sawBlank, true, '答出寂靜／停駐選項時空白卡應進入卡池');
+});
+
+test('心神數值與六種反應：adjustMind 邊界、空白卡減傷與 dominantReaction', () => {
+  globalThis.S = { mind: 60, maxMind: 100, echoCard: null, reactions: null };
+  assert.equal(adjustMind(-10), 50);
+  assert.equal(adjustMind(100), 100);
+  assert.equal(adjustMind(-999), 0);
+  globalThis.S = { mind: 50, maxMind: 100, echoCard: 'blank', reactions: null };
+  assert.equal(adjustMind(-10), 43, '空白卡應使心神傷害 -3');
+  addReaction('face', 1);
+  addReaction('mend', 3);
+  addReaction('letgo', 2);
+  assert.equal(dominantReaction(), 'mend');
+  assert.equal(Object.keys(REACTIONS).length, 6);
+});
+
+test('現代寫實規則：現代物件合法、奇幻魔法被攔截', () => {
+  const modern = IntentParser.parse('我拿出手機打開手電筒照亮走廊', { inventory: ['沒電的手機'], phase: 'event' });
+  assert.equal(modern.modern, null, '現代物品不應被判為出戲詞');
+  const magic = IntentParser.parse('我唸咒施放火球術把霧燒掉', { inventory: [], phase: 'event' });
+  assert.ok(magic.modern, '奇幻魔法應被規則層攔截');
+});
+
+test('新世界觀資料完整：六座現代地區、三位核心 NPC、真結局與酒館模式保留', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  assert.deepEqual(REGIONS.map((r) => r.id).sort(), ['city', 'forest', 'lake', 'market', 'mountain', 'ruins']);
+  assert.deepEqual(Object.keys(NPCS).sort(), ['jianglai', 'lin', 'xiaoman']);
+  for (const id of ['true-wake', 'true-dream', 'face', 'letgo', 'evade', 'immerse', 'rewrite', 'mend', 'early-settle', 'early-accident', 'lost-mind']) {
+    assert.ok(ENDINGS[id], '缺少結局：' + id);
+  }
+  assert.ok(TAVERN_SKELS && TAVERN_SKELS.qcat1 && TAVERN_SKELS.qherb1 && TAVERN_SKELS.qslime1,
+    '酒館模式委託事件（找貓／採藥／史萊姆）必須完整保留');
+  const drawer = fs.readFileSync(path.join(root, 'src/ui/drawer.js'), 'utf8');
+  assert.ok(drawer.includes('id:"letter"') && drawer.includes('酒館委託 · 送信'),
+    '酒館模式第四件委託（送信）必須完整保留');
+});
+
+test('禁詞「主神」掃描：UI 模板與說書人規則絕不向玩家出現「主神」', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const tpl = fs.readFileSync(path.join(root, 'src/index.template.html'), 'utf8');
+  assert.equal(tpl.includes('主神'), false, 'index.template.html 不得出現「主神」');
+  for (const f of ['server.js', 'src/teller/prompts.js', 'src/teller/webTeller.js']) {
+    const src = fs.readFileSync(path.join(root, f), 'utf8');
+    assert.ok(src.includes('"主神"'), f + ' 的 META_WORDS 必須包含「主神」禁詞');
+    assert.ok(src.includes('江萊') && src.includes('小滿') && src.includes('林姐'), f + ' 必須同步新 NPC 清單');
+  }
+});
+
+test('全主線 44 個事件＋6 座地區遺物熱區與專屬 16:9 搜證畫布資料完整', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const vm = await import('node:vm');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  assert.deepEqual(Object.keys(REGION_RELIC_HOTSPOTS).sort(), ['city', 'forest', 'lake', 'market', 'mountain', 'ruins']);
+  const all44 = [
+    'ambush', 'trap', 'merchant', 'traveler', 'runes', 'disaster', 'campfire',
+    'liar', 'faction', 'rift', 'echo', 'altar', 'crossroad', 'lostpack',
+    'hollow', 'armory', 'dicestall', 'ferry', 'eyrie', 'belltower',
+    'smith', 'courier', 'bridge', 'pilgrims', 'hermit',
+    'bandits', 'wolves', 'revenant',
+    'comp_bard', 'comp_hunter', 'comp_thief', 'comp_mason',
+    'chain_grateful', 'chain_revenge', 'chain_gang',
+    'chain_liar2', 'chain_liar3', 'chain_faction2', 'chain_faction3',
+    'chain_echo2', 'chain_amends',
+    'act1', 'act2', 'act3',
+  ];
+  assert.deepEqual(Object.keys(EVENT_HOTSPOTS).sort(), all44.slice().sort());
+  const all = Object.values(REGION_RELIC_HOTSPOTS).concat(...Object.values(EVENT_HOTSPOTS));
+  assert.equal(all.length, 77, '總計應有 6 地區遺物 + 71 事件線索 = 77 個隱藏物件');
+  for (const h of all) {
+    assert.ok(h.id && h.label && h.successText, '熱區缺少必要欄位：' + JSON.stringify(h));
+    assert.ok(h.x >= 12 && h.x <= 88 && h.y >= 18 && h.y <= 85, h.id + ' 座標超出 16:9 畫布安全範圍');
+    assert.ok(HOTSPOT_PROP_SVG[h.id] && HOTSPOT_PROP_SVG[h.id].includes('<svg'), h.id + ' 缺少專屬物件水彩墨線圖層');
+    if (h.important) {
+      assert.ok(h.dc >= 8 && h.dc <= 16, h.id + ' 重要線索需合理感知 DC');
+      assert.ok(h.failHint && h.failHint.length >= 10, h.id + ' 重要線索失敗必須有模糊提示');
+    }
+  }
+  /* 同一事件內的線索物件彼此不得重疊碰撞 */
+  for (const [evId, list] of Object.entries(EVENT_HOTSPOTS)) {
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const dx = Math.abs(list[i].x - list[j].x);
+        const dy = Math.abs(list[i].y - list[j].y);
+        assert.ok(dx >= 15 || dy >= 14, `${evId} 的 ${list[i].id} 與 ${list[j].id} 距離過近（dx=${dx}, dy=${dy}）`);
+      }
+    }
+  }
+  /* 驗證 eventCanvases.js 覆蓋全部 50 張 16:9 水彩墨線畫布（6 區 + 44 事件） */
+  assert.ok(HOTSPOT_IMG_SLOTS && HOTSPOT_IMG_SLOTS.scenes && HOTSPOT_IMG_SLOTS.props, '應提供外部 AI 實圖插槽');
+  const canvasCode = fs.readFileSync(path.join(root, 'src/assets/eventCanvases.js'), 'utf8');
+  const slotsMock = { scenes: {}, props: {} };
+  vm.runInNewContext(canvasCode, { HOTSPOT_IMG_SLOTS: slotsMock });
+  const expectedScenes = ['city', 'forest', 'lake', 'market', 'mountain', 'ruins'].concat(all44).sort();
+  assert.deepEqual(Object.keys(slotsMock.scenes).sort(), expectedScenes, 'eventCanvases.js 必須註冊全 6 區 + 44 事件 = 50 張畫布');
+  for (const k of expectedScenes) {
+    assert.ok(slotsMock.scenes[k].startsWith('data:image/webp;base64,'), k + ' 畫布必須為合法 WebP data URI');
+  }
+  /* 基礎 7 個精簡後的核心事件皆保留 >= 2 張行動建議卡且 optIdx 指向合法選項 */
+  for (const id of ['runes', 'altar', 'lostpack', 'crossroad', 'rift', 'trap', 'merchant']) {
+    const cards = SUGGESTION_SETS[id] || [];
+    const sk = SKELETONS.find((s) => s.id === id);
+    assert.ok(cards.length >= 2, id + ' 精簡後仍須保留至少 2 張主行動卡');
+    for (const c of cards) {
+      if (c.optIdx != null) assert.ok(sk && sk.options[c.optIdx], id + ' 的 optIdx 須對應有效選項');
+    }
+  }
+});
+
+test('hotspotsForScene 規則：酒館與分岔不顯示、地區遺物取得後僅本幕保留、夢魘與渡口不疊加地區遺物', () => {
+  const main = { mode: 'main', turnsUsed: 1, regionClues: [], hotspotsDone: {} };
+  assert.deepEqual(hotspotsForScene('event', 'ferry', 'forest', { mode: 'tavern', regionClues: [] }), []);
+  assert.deepEqual(hotspotsForScene('interlude', null, 'forest', { mode: 'main', _branchPair: ['forest', 'ruins'], regionClues: [] }), []);
+  assert.deepEqual(hotspotsForScene('interlude', null, 'forest', main).map((h) => h.id), ['relic_forest']);
+  assert.deepEqual(hotspotsForScene('event', 'ferry', 'forest', main).map((h) => h.id), ['ferry_crate', 'ferry_queue']);
+  assert.deepEqual(hotspotsForScene('event', 'act1', 'forest', main).map((h) => h.id), ['act1_phone', 'act1_mug']);
+  assert.deepEqual(hotspotsForScene('event', 'runes', 'forest', main).map((h) => h.id), ['relic_forest', 'runes_wall', 'runes_corner']);
+  const gotSameTurn = { mode: 'main', turnsUsed: 1, regionClues: ['forest'], hotspotsDone: { '1:interlude::relic_forest': 'ok' } };
+  assert.deepEqual(hotspotsForScene('interlude', null, 'forest', gotSameTurn).map((h) => h.id), ['relic_forest']);
+  const gotNextTurn = { mode: 'main', turnsUsed: 2, regionClues: ['forest'], hotspotsDone: { '1:interlude::relic_forest': 'ok' } };
+  assert.deepEqual(hotspotsForScene('event', 'runes', 'forest', gotNextTurn).map((h) => h.id), ['runes_wall', 'runes_corner']);
 });

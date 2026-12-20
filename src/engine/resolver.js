@@ -25,12 +25,46 @@ function bonusBreakdownCore(attr, guardian, ctx){
   if (wp){ parts.push(["弱點〈" + S.weakness.name + "〉", wp]); total += wp; }
   if (ctx && (ctx.bg === "help" || ctx.bg === "hinder") && S.charBg){
     var bgv = ctx.bg === "help" ? 1 : -1, bgName = bgShort(S.charBg);
-    parts.push(["出身〈" + bgName + "〉", bgv]); total += bgv;
+    parts.push(["身分〈" + bgName + "〉", bgv]); total += bgv;
+  }
+  /* 新世界觀：七種現代旅人身分技能 + 七張回響卡能力 + 引用記憶細節 */
+  if (S.mode !== "tavern"){
+    var skId = ctx && ctx.skelId;
+    var intId = ctx && ctx.intent;
+    var tx = (ctx && ctx.text) || "";
+    if (S.identity === "student" && S.lastFailAttr && S.lastFailAttr === attr){
+      parts.push(["學得快（上次同類失敗）", 2]); total += 2;
+    } else if (S.identity === "office" && (attr === "魅" || attr === "感") &&
+               (["talk","search","trade","lie"].indexOf(intId) >= 0 || ["liar","merchant","faction","ferry","traveler","chain_liar2","chain_liar3","chain_faction2","chain_faction3"].indexOf(skId) >= 0)){
+      parts.push(["察言觀色（上班族）", 2]); total += 2;
+    } else if (S.identity === "courier" && (intId === "flee" || intId === "move" || ["crossroad","bridge","lostpack","pilgrims"].indexOf(skId) >= 0)){
+      parts.push(["認路（外送員）", 2]); total += 2;
+    } else if (S.identity === "engineer" && (["trap","armory","bridge","runes"].indexOf(skId) >= 0 || /拆|解|鎖|機關|修|鋼板|支點/.test(tx))){
+      parts.push(["拆解（工程師）", 2]); total += 2;
+    } else if (S.identity === "teacher" && ["talk","promise","help"].indexOf(intId) >= 0){
+      parts.push(["說話有分量（老師）", 2]); total += 2;
+    }
+    if (S.echoCard === "missed_call" && attr === "感"){
+      parts.push(["回響卡〈未接來電〉", 2]); total += 2;
+    } else if (S.echoCard === "unfinished_words" && (intId === "talk" || intId === "promise" || /說|開口|回答/.test(tx))){
+      parts.push(["回響卡〈沒說完的話〉", 2]); total += 2;
+    } else if (S.echoCard === "empty_seat" && (["crossroad","lostpack","pilgrims","bridge"].indexOf(skId) >= 0 || /找路|認路|方向/.test(tx))){
+      parts.push(["回響卡〈空的座位〉", 2]); total += 2;
+    } else if (S.echoCard === "late_arrival" && (intId === "flee" || intId === "sneak")){
+      parts.push(["回響卡〈遲到的人〉", 2]); total += 2;
+    } else if (S.echoCard === "look_back" && S.party && S.party.length > 0){
+      parts.push(["回響卡〈回頭的人〉", 2]); total += 2;
+    } else if (S.echoCard === "left_first" && (intId === "search" || intId === "think" || /看穿|線索|遺憾|破綻/.test(tx))){
+      parts.push(["回響卡〈先走的人〉", 2]); total += 2;
+    }
+    if (S.useMemoryAdvantage){
+      parts.push(["引用記憶細節" + (S.identity === "painter" ? "（描摹免耗心神）" : ""), 3]); total += 3;
+    }
   }
   var tb = talentBonus(attr);
-  if (tb){ parts.push(["天賦〈" + talentObj().name + "〉", tb]); total += tb; }
+  if (tb){ parts.push(["特質加護〈" + talentObj().name + "〉", tb]); total += tb; }
   var ab = anomalyBonus(attr);
-  if (ab){ parts.push(["異象〈" + anomalyObj().name + "〉", ab]); total += ab; }
+  if (ab){ parts.push(["霧象〈" + anomalyObj().name + "〉", ab]); total += ab; }
   var pb = passiveBonus(attr);
   if (pb){
     var items = equipNamesFor(attr).join("、");
@@ -38,18 +72,18 @@ function bonusBreakdownCore(attr, guardian, ctx){
   }
   var nbRaw = (S.bonusNext.all || 0) + (S.bonusNext.byAttr[attr] || 0);
   var nb = nbRaw > 0 ? Math.min(BONUS_CAP, nbRaw) : nbRaw;
-  if (nb){ parts.push(["道具/領悟加成" + (nbRaw > BONUS_CAP ? "（上限 +" + BONUS_CAP + "）" : ""), nb]); total += nb; }
+  if (nb){ parts.push(["道具/線索加成" + (nbRaw > BONUS_CAP ? "（上限 +" + BONUS_CAP + "）" : ""), nb]); total += nb; }
   if (S.armedSkill != null && S.skills && S.skills[S.armedSkill]){
     var ask = S.skills[S.armedSkill];
     if (skillFits(ask, attr)){
-      parts.push(["權柄〈" + ask.name + "〉", ask.bonus]); total += ask.bonus;
+      parts.push(["記憶烙印〈" + ask.name + "〉", ask.bonus]); total += ask.bonus;
     }
   }
   if (guardian){
     var ib = insightBonus();
-    if (ib){ parts.push(["洞察（失敗累積）", ib]); total += ib; }
+    if (ib){ parts.push(["看穿累積（重試）", ib]); total += ib; }
     var gp = guardianPressure();
-    if (gp){ parts.push(["守護者威壓（重試）", -gp]); total -= gp; }
+    if (gp){ parts.push(["地區之魘執念（重試）", -gp]); total -= gp; }
   }
   return { parts:parts, total:total, appliedTrait:trb > 0, appliedWeak:wp < 0 };
 }
@@ -103,20 +137,20 @@ function buildSchedule(rng){
 
 function turnCap(){
   if (S && S.mode === "tavern") return 6;
-  var counts = (S && S.regionCounts) || [6,5,5];
+  var counts = (S && S.regionCounts) || [5,5,6];
   return counts.reduce(function(a, n){ return a + (n || 0); }, 0) || 16;
 }
 
 function regionEventCount(){
-  var counts = (S && S.regionCounts) || [6,6,6];
-  return counts[S.regionIdx] || 6;
+  var counts = (S && S.regionCounts) || [5,5,6];
+  return counts[S.regionIdx] || 5;
 }
 
 function maybeSwapSupply(){
   if (S.hp > S.maxHp * 0.4) return;
-  var counts = (S && S.regionCounts) || [6,6,6];
+  var counts = (S && S.regionCounts) || [5,5,6];
   var end = 0;
-  for (var ci = 0; ci <= S.regionIdx; ci++) end += counts[ci] || 6;
+  for (var ci = 0; ci <= S.regionIdx; ci++) end += counts[ci] || 5;
   end = Math.min(end, S.schedule.length);
   var next = S.schedule[S.schedIdx];
   if (next && skelById(next.skel).supply) return;
@@ -131,6 +165,13 @@ function maybeSwapSupply(){
 function eventDc(opt){
   var dc = opt.dc > 0 ? opt.dc + 1 + (S.current.affix ? S.current.affix.dcMod : 0) : opt.dc;
   if (opt.fogDc && S.anomaly === "fog") dc += opt.fogDc;
+  /* 第三階段夢魘：整趟旅程累積最多的反應最容易，其他較難 */
+  if (S && S.mode !== "tavern" && S.current && S.current.skel && S.current.skel.id === "act3" && opt.reaction && dc > 0 && typeof dominantReaction === "function"){
+    var dom = dominantReaction();
+    if (dom){
+      dc = (opt.reaction === dom) ? Math.max(8, dc - 2) : (dc + 2);
+    }
+  }
   return dc;
 }
 
@@ -217,34 +258,66 @@ function applyEffects(effIn, outcome, cfg){
     if (red){ var beforeRed = hp; hp = -Math.max(1, -hp - red); hpNotes.push("減傷 +" + (hp - beforeRed)); }
     if (cfg.affix && cfg.affix.failHp){ hp += cfg.affix.failHp; hpNotes.push("詞綴〈" + cfg.affix.name + "〉" + cfg.affix.failHp); }
   }
-  /* 守護者重試有代價：洞察累積的同時，威壓逐次遞增 */
+  /* 地區之魘重試有代價：看穿累積的同時，執念壓迫逐次遞增 */
   if (cfg.special === "guardian" && isFail && (S.guardianFails || 0) >= 1){
     var gExtra = Math.min(8, 2 + S.guardianFails * 2);
-    hp -= gExtra; hpNotes.push("守護者威壓遞增 -" + gExtra);
+    hp -= gExtra; hpNotes.push("地區之魘壓迫遞增 -" + gExtra);
   }
   if (outcome === "fumble"){ hp -= 5; hpNotes.push("大失敗 -5"); }
+  /* 回頭的人回響卡：每趟一次替同伴擋下傷害 */
+  if (hp < 0 && S.mode !== "tavern" && S.echoCard === "look_back" && S.party && S.party.length > 0 && S.echoCardUsed && !S.echoCardUsed.shieldUsed){
+    S.echoCardUsed.shieldUsed = true;
+    hp = 0;
+    hpNotes.push("回頭的人擋傷");
+    parts.push({ t:"回響卡〈回頭的人〉替你擋下這次傷害", up:true });
+  }
   if (hpNotes.length) cfg._hpNotes = hpNotes;
   var goldEff = eff.gold || 0;
+  var curLabel = S.mode === "tavern" ? "金幣" : "零錢";
   if (outcome === "crit"){
-    /* 大成功獎勵合理化：有金幣收穫才多拿、要付錢則少付、有回血才多回；
-       交談大成功不會無故掉金幣，滿血也不會被硬塞回復。 */
-    if (goldEff > 0){ goldEff += 5; cfg._critNote = "大成功：金幣收穫 +5"; }
-    else if (goldEff < 0){ var disc = Math.min(5, -goldEff); goldEff += disc; cfg._critNote = "大成功：少付 " + disc + " 金幣"; }
+    if (goldEff > 0){ goldEff += 5; cfg._critNote = "大成功：" + curLabel + "收穫 +5"; }
+    else if (goldEff < 0){ var disc = Math.min(5, -goldEff); goldEff += disc; cfg._critNote = "大成功：少付 " + disc + " " + curLabel; }
     if (hp > 0){ hp += 4; cfg._critNote = (cfg._critNote ? cfg._critNote + " · " : "大成功：") + "回復 +4"; }
   }
-  if (hp){ var before = S.hp; S.hp = clamp(S.hp + hp, 0, S.maxHp); var d = S.hp - before; if (d) parts.push({ t:"HP " + fmtSigned(d), up:d > 0 }); }
-  if (goldEff){ var b2 = S.gold; S.gold = Math.max(0, S.gold + goldEff); var d2 = S.gold - b2; if (d2) parts.push({ t:"金幣 " + fmtSigned(d2), up:d2 > 0 }); }
+  if (hp){ var before = S.hp; S.hp = clamp(S.hp + hp, 0, S.maxHp); var d = S.hp - before; if (d) parts.push({ t:(S.mode === "tavern" ? "HP " : "體力 ") + fmtSigned(d), up:d > 0 }); }
+  /* 心神雙條結算（主線模式） */
+  if (S.mode !== "tavern" && S.mind != null){
+    var mindEff = eff.mind || 0;
+    if (outcome === "fumble") mindEff -= 4;
+    if (cfg._usedMemoryAdv){
+      if (S.identity === "painter") parts.push({ t:"描摹 · 引用記憶免耗心神", up:true });
+      else mindEff -= 10;
+    }
+    if (mindEff){
+      var mb0 = S.mind;
+      if (typeof adjustMind === "function") adjustMind(mindEff);
+      else S.mind = clamp(S.mind + mindEff, 0, S.maxMind || 100);
+      var dm = S.mind - mb0;
+      if (dm) parts.push({ t:"心神 " + fmtSigned(dm), up:dm > 0 });
+    }
+  }
+  if (goldEff){ var b2 = S.gold; S.gold = Math.max(0, S.gold + goldEff); var d2 = S.gold - b2; if (d2) parts.push({ t:curLabel + " " + fmtSigned(d2), up:d2 > 0 }); }
   if (eff.sup){ var add = eff.sup; if (add > 0 && S.anomaly === "harvest"){ add += 1; cfg._harvestExtra = 1; } var b3 = S.sup; S.sup = Math.max(0, S.sup + add); var d3 = S.sup - b3; if (d3) parts.push({ t:"補給 " + fmtSigned(d3), up:d3 > 0 }); }
   if (eff.bond){ S.bond = clamp(S.bond + eff.bond, 0, 10); }
+  if (eff.reaction && S.mode !== "tavern" && typeof addReaction === "function"){
+    var rAmt = (outcome === "success" || outcome === "crit") ? 2 : 1;
+    addReaction(eff.reaction, rAmt);
+    var rName = (typeof REACTIONS !== "undefined" && REACTIONS[eff.reaction]) ? REACTIONS[eff.reaction].name : eff.reaction;
+    parts.push({ t:"反應〈" + rName + "〉+" + rAmt, up:eff.reaction !== "evade" });
+  } else if (cfg.intent === "flee" && S.mode !== "tavern" && typeof addReaction === "function" && cfg.skelId && (kindOf(cfg.skelId) === "fight" || cfg.skelId === "ambush" || cfg.skelId === "echo")){
+    addReaction("evade", 1);
+    parts.push({ t:"反應〈逃避〉+1", up:false });
+  }
   if (eff.item){ S.inventory.push(eff.item); parts.push({ t:"獲得道具「" + eff.item + "」", up:true }); }
-  if (eff.att && cfg.npcId){ S.attitudes[cfg.npcId] = clamp(S.attitudes[cfg.npcId] + eff.att, -5, 5); }
+  if (eff.att && cfg.npcId){ S.attitudes[cfg.npcId] = clamp((S.attitudes[cfg.npcId] || 0) + eff.att, -5, 5); }
   if (eff.clue && !S.clues[eff.clue]){
     S.clues[eff.clue] = true;
-    parts.push({ t: eff.clue === "echo" ? "取得殘影線索" : (eff.clue === "rift" ? "取得裂隙線索" : "取得線索"), up:true });
+    var cLabel = eff.clue === "ledger" ? "取得灰色舊帳本線索" : (eff.clue === "echo" ? "取得夢魘線索" : (eff.clue === "rift" ? "取得現實縫隙線索" : "取得線索"));
+    parts.push({ t:cLabel, up:true });
   }
   if (eff.flag === "insight"){
     var added = addBonusNext(2, null);
-    parts.push({ t: added > 0 ? "下一次判定 +" + added : "領悟加成已達上限 +" + BONUS_CAP, up:added > 0 });
+    parts.push({ t: added > 0 ? "下一次判定 +" + added : "線索加成已達上限 +" + BONUS_CAP, up:added > 0 });
   }
   return parts;
 }
@@ -272,25 +345,29 @@ function applyCheckLoot(cfg, roll, ok, deltas){
     if (rareKind === "dialogue" && Verdict.cold(cfg)) rareKind = "item";
     cfg._rareKind = rareKind;
     if (rareKind === "item"){
-      var rareItem = RNG.pick(["星核","月光藥劑","命運骰子","回響鈴"]);
+      var rareItem = S.mode === "tavern"
+        ? RNG.pick(["星核","月光藥劑","命運骰子","回響鈴"])
+        : RNG.pick(["老式底片相機","薄荷糖罐","幸運硬幣","錄音筆"]);
       cfg._rareItem = rareItem;
       S.inventory.push(rareItem);
       cfg.rare = "★ 稀有道具〈" + rareItem + "〉";
       deltas.push({ t:"★ 稀有道具「" + rareItem + "」", up:true });
     } else if (rareKind === "dialogue"){
       S.bond = clamp(S.bond + 1, 0, 10);
-      cfg.rare = "★ 隱藏對話（霧裡有人說了真心話）";
-      deltas.push({ t:"★ 隱藏對話", up:true });
+      cfg.rare = "★ 霧裡的真話（有人輕聲吐露了心事）";
+      deltas.push({ t:"★ 霧裡的真話", up:true });
     } else {
       var resAdd = addBonusNext(3, null);
       var hpBeforeRes = S.hp;
       S.hp = clamp(S.hp + 10, 0, S.maxHp);
-      cfg.rare = "★ 碎片共鳴（HP +" + (S.hp - hpBeforeRes) + " · 下一次判定 +" + resAdd + "）";
+      if (S.mode !== "tavern" && S.mind != null) adjustMind(10);
+      cfg.rare = "★ 記憶清醒（體力 +" + (S.hp - hpBeforeRes) + " · 下一次判定 +" + resAdd + "）";
       deltas.push({ t:"★ " + cfg.rare.slice(2), up:true });
     }
   }
   if (ok && !cfg.noCheck && cfg.attr && cfg.dc > 0 && cfg.special !== "guardian" && (outcome === "crit" || RNG.next() < 0.25)){
-    var drop = RNG.pick(DROP_POOL);
+    var pool = S.mode === "tavern" ? ["藥水","治療繃帶","星塵粉","筆記本"] : DROP_POOL;
+    var drop = RNG.pick(pool);
     S.inventory.push(drop);
     deltas.push({ t:"獲得道具「" + drop + "」", up:true });
   }
@@ -367,9 +444,33 @@ function resolveActionCore(cfg){
     if (roll.d20){
       S.bonusNext = { all:0, byAttr:{} };
       if (S._skillDebuff){ S.bonusNext.all -= 1; S._skillDebuff = false; }
+      S.lastFailAttr = (!ok) ? cfg.attr : null; /* 學生〈學得快〉 */
     }
+    cfg._usedMemoryAdv = !!(S.useMemoryAdvantage && S.mode !== "tavern" && roll.d20);
+    S.useMemoryAdvantage = false;
     if (roll.d20) pushStory("roll", "", roll);
     var deltas = applyEffects(eff, outcome, cfg);
+    /* 護理師〈急救〉：戰鬥勝利後自動回復體力 */
+    if (ok && S.mode !== "tavern" && S.identity === "nurse" &&
+        (cfg.special === "guardian" || (cfg.skelId && (kindOf(cfg.skelId) === "fight" || cfg.skelId === "ambush")))){
+      var nh0 = S.hp; S.hp = clamp(S.hp + 10, 0, S.maxHp);
+      if (S.hp > nh0) deltas.push({ t:"急救（護理師）體力 +" + (S.hp - nh0), up:true });
+    }
+    /* 空的座位：探索失敗不會多花一幕 */
+    if (!ok && !cfg.noTurn && S.mode !== "tavern" && S.echoCard === "empty_seat" &&
+        cfg.skelId && kindOf(cfg.skelId) === "explore" && S.turnsUsed > 0){
+      S.turnsUsed = Math.max(0, S.turnsUsed - 1);
+      deltas.push({ t:"回響卡〈空的座位〉探索失敗不耗幕", up:true });
+    }
+    /* 畫家〈描摹〉：在事件裡看穿或觀察成功時自動描下本區線索 */
+    if (ok && S.mode !== "tavern" && S.identity === "painter" &&
+        (cfg.intent === "search" || cfg.intent === "think") && S.paintedClues){
+      var crid = regionNow().id;
+      if (S.paintedClues.indexOf(crid) < 0){
+        S.paintedClues.push(crid);
+        deltas.push({ t:"描摹 · 畫下本區線索", up:true });
+      }
+    }
     if (cfg._skillDebuffHp){
       var hb0 = S.hp; S.hp = clamp(S.hp - cfg._skillDebuffHp, 0, S.maxHp);
       if (S.hp !== hb0) deltas.push({ t:"HP " + (S.hp - hb0) + "（權柄反噬）", up:false });
@@ -471,15 +572,32 @@ function resolveActionCore(cfg){
   };
   var finish = function(roll){
     var ok = roll.outcome === "success" || roll.outcome === "crit";
-    /* 命運骰子：判定失敗後重擲（戰前已啟用則自動，否則詢問） */
-    if (!ok && roll.d20 && !cfg._rerolled && (S.rerollArmed || S.inventory.indexOf("命運骰子") >= 0)){
+    var curSk = S.current && S.current.skel;
+    var isFatal = !!(S.mode !== "tavern" && curSk && curSk.fatal && !curSk.act && roll.d20 === 1);
+    var rerollItem = S.inventory.indexOf("幸運硬幣") >= 0 ? "幸運硬幣" : (S.inventory.indexOf("命運骰子") >= 0 ? "命運骰子" : null);
+    /* 回響卡〈沒說完的話〉：每場戰鬥可免費重擲一次「說」 */
+    var freeTalkReroll = !ok && roll.d20 && !cfg._rerolled && !cfg._talkRerollUsed &&
+      S.mode !== "tavern" && S.echoCard === "unfinished_words" &&
+      (cfg.intent === "talk" || cfg.intent === "promise") &&
+      (cfg.special === "guardian" || (curSk && (kindOf(curSk.id) === "fight" || curSk.id === "ambush")));
+    if (freeTalkReroll){
+      cfg._talkRerollUsed = true;
+      cfg._rerolled = true;
+      pushStory("sys", "回響卡〈沒說完的話〉輕輕發燙——剛才卡在喉嚨的那句，你還能再說一次！");
+      renderAll();
+      var rollT = rollCheck(cfg.attr, cfg.dc, { guardian: cfg.special === "guardian", cfg:cfg });
+      animateCheck(cfg, rollT, function(){ try { applyFinish(rollT); } catch (err){ recoverFromError(err); } });
+      return;
+    }
+    /* 保命重擲（幸運硬幣／命運骰子）：失敗或致命自然 1 時詢問重擲 */
+    if (!ok && roll.d20 && !cfg._rerolled && (S.rerollArmed || rerollItem)){
       if (S.rerollArmed){
         S.rerollArmed = false;
         cfg._rerolled = true;
-        pushStory("sys", "命運骰子在背包裡自己翻了個面，熱度燙著你的指尖。");
+        pushStory("sys", (S.mode === "tavern" ? "命運骰子" : "幸運硬幣") + "在口袋裡微微發燙，替你拉回剛才那一秒。");
         renderAll();
         var roll2 = rollCheck(cfg.attr, cfg.dc, { guardian: cfg.special === "guardian", cfg:cfg });
-        animateCheck(cfg, roll2, function(){ try { applyFinish(roll2); } catch (err){ recoverFromError(err); } });
+        animateCheck(cfg, roll2, function(){ try { finish(roll2); } catch (err){ recoverFromError(err); } });
         return;
       }
       S._rerollPending = true;
@@ -487,30 +605,34 @@ function resolveActionCore(cfg){
       var rerollShown = !!cfg._rerollPromptShown;
       cfg._rerollPromptShown = true;
       S._pendingResolution = serializeCfg(cfg, roll);
-      var rrKey = S.phase + ":" + S.turnsUsed + ":" + (S.current && S.current.skel ? S.current.skel.id : "");
+      var rrKey = S.phase + ":" + S.turnsUsed + ":" + (curSk ? curSk.id : "");
       if (!rerollShown && S._rerollAskKey !== rrKey){
         S._rerollAskKey = rrKey;
-        pushStory("sys", "結果不如人意。背包裡的命運骰子正在發燙，像在等你改主意——要讓它替你重來一次嗎？");
+        pushStory("sys", isFatal
+          ? "【致命判定 · 自然 1】眼看就要出致命意外！口袋裡的「" + rerollItem + "」正在發燙——要用它保命重擲一次嗎？"
+          : "結果不如人意。口袋裡的「" + rerollItem + "」微微發熱——要用它重來一次嗎？");
       }
       saveGame();
       renderAll();
       renderChoices([
-        { label:"使用命運骰子，重擲一次（剛才擲出 " + roll.d20 + "，總計 " + roll.total + "，難度 " + roll.dc + "）", primary:true, fn:function(){
-            var i = S.inventory.indexOf("命運骰子");
+        { label:"使用" + rerollItem + "，重擲一次（剛才擲出 " + roll.d20 + "，總計 " + roll.total + "，難度 " + roll.dc + "）", primary:true, fn:function(){
+            var i = S.inventory.indexOf(rerollItem);
             if (i >= 0) S.inventory.splice(i, 1);
             S._rerollPending = false; S.busy = true; cfg._rerolled = true;
-            pushStory("sys", "你把命運骰子擲向霧裡，骰面在半空翻轉，時間像被誰輕輕撥了一下。");
+            pushStory("sys", "你緊攥住「" + rerollItem + "」，強迫自己搶回那半秒的先機。");
             renderAll();
             var roll3 = rollCheck(cfg.attr, cfg.dc, { guardian: cfg.special === "guardian", cfg:cfg });
-            animateCheck(cfg, roll3, function(){ try { applyFinish(roll3); } catch (err){ recoverFromError(err); } });
+            animateCheck(cfg, roll3, function(){ try { finish(roll3); } catch (err){ recoverFromError(err); } });
           } },
-        { label:"接受這個結果（擲出 " + roll.d20 + "，" + outcomeText(roll.outcome) + "）", fn:function(){
+        { label:isFatal ? "接受這個結果（觸發意外早退結局）" : "接受這個結果（擲出 " + roll.d20 + "，" + outcomeText(roll.outcome) + "）", fn:function(){
             S._rerollPending = false; S.busy = true;
+            if (isFatal) S._fatalTriggered = true;
             applyFinish(roll);
           } }
       ]);
       return;
     }
+    if (isFatal) S._fatalTriggered = true;
     applyFinish(roll);
   };
   if (cfg.noCheck || cfg.logicSkip || !cfg.attr || cfg.dc <= 0){
@@ -559,17 +681,19 @@ function guardianFree(intent, text, parse){
 
 
 function afterResolution(special, outcome){
+  if (S._fatalTriggered){ S._fatalTriggered = false; return endRun("early-accident"); }
   if (S.hp <= 0) return S.mode === "tavern" ? endTavern(false) : endRun("lost-hp");
+  if (S.mode !== "tavern" && S.mind != null && S.mind <= 0) return endRun("lost-mind");
   if (special === "risky"){ S.pendingNext = "guardian"; return showContinue(); }
   var ok = outcome === "success" || outcome === "crit";
   if (special === "guardian" && ok){
     codexUnlock("guardians", regionNow().id);
-    S.shards = Math.min(3, (S.shards || 0) + 1); /* 碎片上限 3 */
+    S.shards = Math.min(3, (S.shards || 0) + 1);
     S.guardianFails = 0;
     var last = S.log[S.log.length - 1];
     if (last && last.type === "check"){ last.shardGained = true; last.state.shards = S.shards; }
     S._travelFrom = { regionId:regionNow().id, guardian:regionNow().guardian, kind:"shard" };
-    if (S.regionIdx >= 2) S.pendingNext = S.shards >= 3 ? "gate" : "time-end";
+    if (S.regionIdx >= 2) S.pendingNext = "gate";
     else S.pendingNext = "interlude";
     return showContinue();
   }
@@ -587,8 +711,7 @@ function afterResolution(special, outcome){
       S.pendingNext = S._questLate ? "tavern-late" : (S.eventInRegion >= 6 ? "tavern-end" : "event");
       return showContinue();
     }
-    /* 幕用完後仍可挑戰最後的守護者（不花時間）；
-       碎片不足（曾繞道放棄）時，鐘聲響起進時間耗盡結局。 */
+    /* 若第三區剛做完 act3（夢魘第三階段），接著進最後的選擇／霧的邊緣結算或本區地區之魘 */
     S.pendingNext = S.eventInRegion >= regionEventCount() ? "guardian" : "event";
     return showContinue();
   }
@@ -1047,7 +1170,7 @@ function optionIndexOf(sk, entry){
    ============================================================ */
 var YIELD_RE = /(留下|交出|交上|丟下|丟出|丟給|奉上|獻上|付|給|還|賠)[^，。；]{0,6}(錢袋|錢|金幣|財物|買路|船資|食物|乾糧|補給)|投降|認輸|求饒|服軟|認栽|舉手|舉起雙手|放下武器|丟下武器|收起武器|照(他|她|你)們?說的|聽(他|她)們?的|照辦|答應(他的|他們的)?條件|接受條件|道歉|賠罪|賠不是|認錯|破財消災|花錢消災|乖乖交出|交出來|還一部分/;
 
-var YIELD_BLOCK = /(假裝|騙|趁機|趁他|趁她|趁牠|偷襲|交上來|上繳|勒索|要他們|要霧狼幫|叫他們|逼他|逼她|然後(砍|打|攻擊|刺|偷)|再(砍|打|攻擊|偷))/;
+var YIELD_BLOCK = /(假裝|騙|趁機|趁他|趁她|趁牠|偷襲|交上來|上繳|勒索|要他們|叫他們|逼他|逼她|然後(砍|打|攻擊|刺|偷)|再(砍|打|攻擊|偷))/;
 
 function yieldKind(text, parse){
   text = String(text || "");
@@ -1082,35 +1205,32 @@ function yieldOutcome(sk, kind, text){
   if (id === "bandits"){
     if (kind === "apologize") return null;
     if (g >= 20){ p = Math.max(10, Math.floor(g / 2));
-      return { s:{ gold:-p, text:"你解下錢袋丟過去。領頭的掂了掂，抓走一大把，又把剩下的丟回你懷裡：「留點買麵包。」刀背一收，三個人讓出了路。" } }; }
-    if (g > 0) return { s:{ gold:-g, text:"你把整個錢袋丟了過去。領頭的掂了掂，嫌輕，啐了一口，還是讓開了路。" } };
-    if (S.sup > 0) return { s:{ sup:-1, text:"你翻開空空的錢袋給他們看。領頭的皺起眉，伸手從你背包裡抓走一份乾糧：「窮鬼。滾吧。」" } };
-    return { s:{ text:"你攤開空空的雙手。領頭的打量你半天，罵了一聲晦氣，揮手讓你過去。" } };
+      return { s:{ gold:-p, text:"你把口袋裡的零錢抓出一把遞過去。領頭的清點完塞進外套，朝手下點點頭，三個人讓開了路口。" } }; }
+    if (g > 0) return { s:{ gold:-g, text:"你把口袋翻出來，把剩下的零錢全給了他們。領頭的嫌少啐了一口，還是讓開了路。" } };
+    if (S.sup > 0) return { s:{ sup:-1, text:"你攤開空口袋給他們看。領頭的皺著眉抽走你一份補給乾糧，揮手讓你過去。" } };
+    return { s:{ text:"你攤開空空的雙手。領頭的打量你半天，罵了一聲倒楣，讓出路來。" } };
   }
   if (id === "chain_revenge"){
     if (g > 0){ p = Math.min(10, g);
-      return { s:{ gold:-p, bond:1, text:"你把錢袋裡的金幣倒出一部分，放在路中間，往後退了三步。帶頭的那個彎腰撿起來數了數，刀慢慢收回鞘裡：「這次就算了。」" } }; }
-    return { s:{ hp:-5, bond:1, text:"你身上沒有錢可還，只能站著讓他們出這口氣。一拳落在你肚子上，帶頭的那個收回手：「兩清。」" } };
+      return { s:{ gold:-p, bond:1, text:"你把零錢放在路中間退後三步。對方彎腰撿起來數了數，緊繃的臉色這才緩下來：「這次算兩清。」" } }; }
+    return { s:{ hp:-5, bond:1, text:"你身上沒錢可還，站著讓對方推了一把。領頭的收回手：「算兩清。」" } };
   }
   if (id === "wolves" || id === "ambush"){
-    var foe = id === "wolves" ? "狼群" : "{creature}";
+    var foe = id === "wolves" ? "低語魘群" : "{creature}";
     if (kind === "apologize") return null;
-    if (kind === "pay") return { refuse:"你把錢袋丟出去，" + foe + "連看都沒看一眼。牠們要的不是這個。" };
-    if (S.sup <= 0) return { refuse:"你翻遍背包，已經沒有能丟給" + foe + "的食物了。得換個辦法。" };
-    return { s:{ sup:-1, text: id === "wolves"
-      ? "你解下一份乾糧丟向狼群外側。頭狼先低頭嗅了嗅，叼起來走開，其他的狼跟著退了，讓出一道縫。你沒有回頭，慢慢走了過去。"
-      : "你把一份乾糧丟到遠處，{creature}追著味道竄了過去。你趁牠低頭的空檔離開，什麼都沒拿到，但人好好的。" } };
+    if (kind === "pay") return { refuse:"你把零錢丟出去，" + foe + "根本不理會——它只盯著你的罪惡感。" };
+    return null;
   }
   if (id === "revenant"){
-    if (kind === "food" || kind === "pay") return { refuse:"盔甲裡只有霧，它不收東西。斷劍仍舊對著你：「口令。」" };
-    return { s:{ hp:-3, text:"你放下武器，退後一步。空盔甲用斷劍的平面把你推出它守的那條路，力道不輕。你繞了遠路，什麼也沒拿到。" } };
+    if (kind === "food" || kind === "pay") return { refuse:"那團執念裡只有白霧，不收錢也不收食物。" };
+    return { s:{ mind:-5, reaction:"evade", text:"你退後一步繞開它。冰冷的質問聲跟了你半段路才慢慢停下。" } };
   }
   if (id === "chain_faction3")
-    return { s:{ text:"你舉起雙手，退出了廢棚。送信的人沒有追出來。兩邊營地的事，就先留在身後。" } };
+    return { s:{ text:"你舉起雙手退出亭子。挑撥的人沒敢追出來，兩邊的事就先留在身後。" } };
   if (id === "merchant"){
     if (kind !== "pay" || BARGAIN_RE.test(text || "")) return null;
-    if (g < 18) return { refuse:"「不講價是 18 枚，你錢袋裡不夠。」莉姆把補給收回布包，「想便宜一點，就跟我討價還價。」", who:"莉姆 · 貨攤主人" };
-    return { s:{ gold:-18, sup:2, text:"你照價付了 18 枚金幣。莉姆數也不數就收進袖子，把兩份補給推到你面前：「爽快的客人，我喜歡。」" } };
+    if (g < 18) return { refuse:"「不講價是 18 塊，你口袋裡不夠。」林姐把補給收回防水布包，「想便宜點，就跟我好好談談。」", who:"林姐 · 舊物攤攤主" };
+    return { s:{ gold:-18, sup:2, text:"你照價付了 18 塊零錢。林姐俐落地收進腰包，把兩份補給推到你面前：「爽快。」" } };
   }
   var OPT = { ferry:0, smith:1, altar:2, hermit:0, comp_thief:2, dicestall:0, qcat6:0, qherb6:0, qletter6:0 };
   var FOOD_OPT = { pilgrims:1, qcat5:2, qherb5:2 };
@@ -1119,21 +1239,22 @@ function yieldOutcome(sk, kind, text){
   return null;
 }
 
-/* 不需要擲骰的選項：交付、承諾、打聽、照價付錢、分東西、道別、放人走 */
+/* 不需要擲骰的選項：交付、承諾、打聽、照價付錢、渡口寫信、夢魘選擇與酒館委託（酒館委託原樣保留） */
 var NO_ROLL_OPTS = { ferry:[0], smith:[1], altar:[2], pilgrims:[1], comp_bard:[1,2], comp_hunter:[2], comp_thief:[2],
-  chain_grateful:[1,2], chain_gang:[0,2], chain_revenge:[1], courier:[0], act3:[0,2],
+  chain_grateful:[1,2], chain_gang:[0,2], chain_revenge:[1], courier:[0],
+  act1:[0,1,2], act2:[0,2], act3:[1,3],
   qcat1:[0,1], qherb1:[0,1], qslime1:[0,1], qletter1:[0,1], qcat5:[2], qherb5:[2],
   qcat6:[0,2], qherb6:[0,2], qletter5:[0,2], qletter6:[0,1,2] };
 
-/* 「離開」只是離開：不拿獎勵、不擲骰（原本會被當成某個要擲骰或有獎勵的選項） */
+/* 「離開」只是離開：不拿獎勵、不擲骰 */
 var FLEE_LEAVE = { chain_faction3:1, chain_grateful:1, chain_liar2:1, chain_faction2:1, chain_echo2:1, ferry:1, bridge:1 };
 
 function leaveOutcome(sk){
   var s = sk.id === "bridge"
-    ? (S && S.sup > 0 ? { sup:-1, text:"你沒有上橋，沿著谷邊找了一條遠路，多走了大半天，吃掉一份乾糧。" }
-                      : { hp:-5, text:"你沒有上橋，沿著谷邊找了一條遠路。路很難走，你餓著肚子撐完了大半天。" })
-    : (sk.id === "ferry" ? { text:"你沒有上船，沿著湖岸繞了一大圈。倒影沒有跟過來。" }
-                        : { text:"你沒有多停留，轉身走進霧裡。這一段路，就讓它留在身後。" });
+    ? (S && S.sup > 0 ? { sup:-1, text:"你沒有上斷橋，沿著邊坡找了條遠路，多走了大半段，吃掉一份乾糧。" }
+                      : { hp:-5, text:"你沒有上斷橋，沿著邊坡找了條遠路，餓著肚子硬撐完這段路。" })
+    : (sk.id === "ferry" ? { text:"你朝江萊和小滿點了點頭，走出雨棚。身後的細雨聲還安靜地響著。" }
+                        : { text:"你沒有多停留，轉身走進白霧。這一段路，就讓它留在身後。" });
   return { attr:null, dc:0, sEff:s, fEff:s, label:sk.name + " · 離開" };
 }
 
@@ -1142,7 +1263,7 @@ var SUP_REFUSE = { pilgrims:1, qcat5:1, qherb5:1 };
 function cantAfford(sk, opt){
   var s = (opt && opt.s) || {};
   if ((s.gold || 0) < 0 && S.gold < -s.gold)
-    return "你摸了摸錢袋，還差 " + (-s.gold - S.gold) + " 枚金幣。這件事得先放一放，或換個做法。";
+    return "你摸了摸口袋，還差 " + (-s.gold - S.gold) + (S && S.mode === "tavern" ? " 枚金幣。" : " 塊零錢。") + "先放一放，或換個做法。";
   if ((s.sup || 0) < 0 && S.sup < -s.sup && SUP_REFUSE[sk.id])
     return "你翻遍背包，已經沒有能分出去的補給了。得換個做法。";
   return null;
@@ -1181,11 +1302,10 @@ function handleYield(text, parse){
 
 /* 卡片與提示：照實標示免判定 */
 var YIELD_HINT = {
-  bandits:"照他們說的留下錢袋，可免判定（會被拿走一部分金幣）。",
-  chain_revenge:"把搜刮來的東西還一部分，可免判定。",
-  wolves:"丟下一份食物引開狼群，可免判定。",
-  ambush:"丟出一份食物引開牠，可免判定。",
-  revenant:"放下武器退開，可免判定（會被推出去）。",
-  merchant:"不講價、照價買（18 枚金幣換 2 份補給）可免判定。"
+  bandits:"把部分零錢交出去，可免判定。",
+  chain_revenge:"把拿走的零錢還一部分，可免判定。",
+  revenant:"退後繞開，可免判定（心神 -5，累積逃避）。",
+  merchant:"不講價、照價買（18 塊換 2 份補給）可免判定。",
+  ferry:"花三文託小滿寫信可免判定，不會遇見任何魘。"
 };
 export { rollCheck, Verdict, Stance, buildSchedule };

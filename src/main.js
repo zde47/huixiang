@@ -52,30 +52,11 @@ function init(){
   $("btn-travelers").addEventListener("click", openTravelers);
   $("btn-grace").addEventListener("click", openGraceShop);
   $("btn-authority").addEventListener("click", function(){ AUTH_V = null; openAuthority(); });
-  $("avatar-label").textContent = "選一張牌面（你的形象，共 " + IDENTITIES.length + " 張，可捲動）";
-  var picker = $("avatar-picker");
-  picker.innerHTML = IDENTITIES.map(function(it){
-    var best = ATTRS.slice().sort(function(a,b){ return it.stats[b] - it.stats[a]; })[0];
-    return '<button type="button" class="avatar-opt' + (it.id === selectedAvatar ? " selected" : "") +
-      '" data-avatar="' + it.id + '" aria-pressed="' + (it.id === selectedAvatar) + '">' +
-      '<span class="fig" style="display:block">' + playerArt(it.id) + "</span>" + esc(it.name) +
-      "<small>擅長" + ATTR_NAME[best] + '<span class="ao-k"> · 起始道具</span><span class="ao-it">〈' + esc(it.item) + "〉</span></small></button>";
-  }).join("");
-  Array.prototype.forEach.call(picker.querySelectorAll("[data-avatar]"), function(btn){
-    btn.addEventListener("click", function(){
-      selectedAvatar = btn.getAttribute("data-avatar");
-      var picked = null;
-      IDENTITIES.forEach(function(it){ if (it.id === selectedAvatar) picked = it; });
-      /* 牌面數值接上屬性分配；玩家自己動過配點就保留，不再蓋掉 */
-      if (picked && !ALLOC_TOUCHED) setAllocFromStats(picked.stats);
-      else if (picked) toast("你自己分配的屬性點保留不變。");
-      Array.prototype.forEach.call(picker.querySelectorAll("[data-avatar]"), function(b){
-        var on = b.getAttribute("data-avatar") === selectedAvatar;
-        b.classList.toggle("selected", on);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-    });
-  });
+  $("avatar-label").textContent = "一、選擇你的現代身分（共 " + IDENTITIES.length + " 種，屬性自動配置）";
+  renderAvatarPicker();
+  renderGenderPicker();
+  renderIdentityPreview();
+  renderSoulQuestions();
   $("btn-enter").addEventListener("click", function(){
     showView("game");
     presentInterlude(true);
@@ -96,14 +77,6 @@ function init(){
   if (initTraveler) prefillFromTraveler(initTraveler);
   refreshHallSystems();
   $("btn-summon").addEventListener("click", function(){
-    var nameEl = $("char-name"), bgEl = $("char-bg");
-    if (((nameEl && !nameEl.value.trim()) || (bgEl && !bgEl.value.trim())) && !$("btn-summon").dataset.emptyOk){
-      $("btn-summon").dataset.emptyOk = "1";
-      toast("名字或來歷留空，將以「無名旅人」出發。再按一次接受召喚確認。");
-      if (nameEl && !nameEl.value.trim()) nameEl.focus({ preventScroll:true });
-      return;
-    }
-    delete $("btn-summon").dataset.emptyOk;
     var v = $("seed-input").value.trim();
     var isNew = pendingNewTraveler;
     pendingNewTraveler = false;
@@ -158,11 +131,11 @@ function init(){
     pendingNewTraveler = true;
     goHome();
     $("char-name").value = "";
-    $("char-bg").value = "";
+    if ($("char-bg")) $("char-bg").value = "";
     $("seed-input").value = "";
-    ALLOC = { "力":11, "敏":11, "智":12, "魅":11, "感":11 }; ALLOC_TOUCHED = false;
-    renderAlloc();
-    openHallCreate(true);
+    soulAnswers = { q1:"a", q2:"a", q3:"a" };
+    renderGenderPicker(); renderIdentityPreview(); renderSoulQuestions();
+    openHallCreate(false);
   });
   $("recap-prev").addEventListener("click", function(){ recapGo(-1); });
   $("recap-next").addEventListener("click", function(){ recapGo(1); });

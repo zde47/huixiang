@@ -23,18 +23,25 @@ function codexHtml(){
   var h = "<h3>霧之所記</h3><p class='sans' style='font-size:.86rem;color:var(--ink-soft);margin:0 0 4px'>跨越每一趟路保存 · 總進度 <b style='color:var(--gold)'>" +
     pr.got + " / " + pr.total + "</b>" + (c.bestGrade ? " · 天平最高的判語 <b style='color:var(--gold)'>" + c.bestGrade + "（" + c.bestScore + "）</b>" : "") +
     (c.runs ? " · 已走完 " + c.runs + " 趟路" : "") + "</p>";
-  var endArt = { "return-calm":ART.ev.door, "return-memory":ART.ev.door, "stay":ART.cover, "lost-hp":ART.endLost, "lost-time":ART.endLost };
+  var endArt = {
+    "face":ART.ev.door, "letgo":ART.ev.door, "mend":ART.ev.door,
+    "rewrite":ART.cover, "immerse":ART.cover, "evade":ART.endLost,
+    "true-wake":ART.ev.door, "true-dream":ART.cover,
+    "early-settle":ART.cover, "early-accident":ART.endLost,
+    "lost-hp":ART.endLost, "lost-mind":ART.endLost, "lost-time":ART.endLost,
+    "return-calm":ART.ev.door, "return-memory":ART.ev.door, "stay":ART.cover
+  };
   h += '<div class="codex-cat">結局<span class="prog">' + Object.keys(c.endings).length + " / " + Object.keys(ENDINGS).length + '</span></div><div class="codex-grid">' +
     Object.keys(ENDINGS).map(function(id){
-      return codexCard(!!c.endings[id], artImg(endArt[id]), ENDINGS[id].title.replace("結局 · ","").replace("隱藏結局 · ",""), "路的盡頭");
+      return codexCard(!!c.endings[id], artImg(endArt[id] || ART.cover), ENDINGS[id].title.replace(/^(真|提早|隱藏)?結局 · /,""), "旅程終點");
     }).join("") + "</div>";
   h += '<div class="codex-cat">霧中之人<span class="prog">' + Object.keys(c.npcs).length + " / " + Object.keys(NPCS).length + '</span></div><div class="codex-grid">' +
     Object.keys(NPCS).map(function(id){
       return codexCard(!!c.npcs[id], npcArt(id), NPCS[id].name, NPCS[id].title);
     }).join("") + "</div>";
-  h += '<div class="codex-cat">守護者<span class="prog">' + Object.keys(c.guardians).length + " / " + REGIONS.length + '</span></div><div class="codex-grid">' +
+  h += '<div class="codex-cat">地區之魘<span class="prog">' + Object.keys(c.guardians).length + " / " + REGIONS.length + '</span></div><div class="codex-grid">' +
     REGIONS.map(function(r){
-      return codexCard(!!c.guardians[r.id], guardianArt(r.id), r.guardian, r.name + "的守護者");
+      return codexCard(!!c.guardians[r.id], guardianArt(r.id), r.guardian, r.name + "的魘");
     }).join("") + "</div>";
   h += '<div class="codex-cat">區域<span class="prog">' + Object.keys(c.regions).length + " / " + REGIONS.length + '</span></div><div class="codex-grid">' +
     REGIONS.map(function(r){
@@ -53,7 +60,7 @@ function skillBarHtml(){
       esc(sk.icon || "✦") + " " + esc(sk.name) + "（" + skillAttrName(sk) + " +" + sk.bonus +
       " · 剩 " + sk.uses + " 次" + (cd ? " · 冷卻 " + cd + " 幕" : "") + (armed ? " · 已啟用" : "") + "）</button>";
   }).join("");
-  return '<div class="skill-bar"><span class="sb-k">權 柄 技 能</span>' + chips +
+  return '<div class="skill-bar"><span class="sb-k">記 憶 烙 印</span>' + chips +
     '<span class="sans" style="font-size:.78rem;color:var(--ink-soft)">點一下啟用，下一次判定生效</span></div>';
 }
 
@@ -64,7 +71,7 @@ function bindSkillBar(area){
       var i = Number(btn.getAttribute("data-skill"));
       var sk = S.skills[i];
       if (S.armedSkill === i){ S.armedSkill = null; toast("已取消啟用〈" + sk.name + "〉。"); }
-      else if (skillUsable(sk)){ S.armedSkill = i; toast("權柄〈" + sk.name + "〉已啟用，下一次判定 +" + sk.bonus + "。"); }
+      else if (skillUsable(sk)){ S.armedSkill = i; toast("記憶烙印〈" + sk.name + "〉已啟用，下一次判定 +" + sk.bonus + "。"); }
       renderAll();
       if (S.phase === "guardian") renderGuardianChoices();
       else if (S.phase === "event") renderEventChoices();
@@ -79,8 +86,8 @@ function presentSkillLearn(){
     var owned = (S.skills || []).map(function(x){ return x.id; });
     var pool = SKILL_LIBRARY.filter(function(x){ return owned.indexOf(x.id) < 0; });
     S.skillOptions = RNG.shuffle(pool).slice(0, 3).map(function(x){ return x.id; });
-    pushStory("h", "主神權柄 · Lv." + S.level);
-    pushStory("n", "主神的聲音從霧上方落下：「你走得夠遠了。挑一份權柄吧——從我給的裡面選，或親口說出你想要的，我會用天平秤它的重量。」");
+    pushStory("h", "記憶烙印 · Lv." + S.level);
+    pushStory("n", "白霧在你身側靜下來。這一路累積下來的經驗凝成新的記憶烙印——你可以從清單裡挑一種，或自己寫下想保留的本事，交給規則天平平衡強度。");
   }
   renderAll();
   var area = $("choices");
@@ -90,13 +97,13 @@ function presentSkillLearn(){
       '<span class="mark">' + esc(sk.icon) + '</span><span class="name">' + esc(sk.name) + '</span>' +
       '<span class="desc">' + esc(sk.desc) + "<br />" + sk.uses + " 次 · 冷卻 " + sk.cooldown + " 幕</span></button>";
   }).join("");
-  area.innerHTML = '<div class="hint-card"><span class="h-label">主神權柄 · 每 2 級可學技能</span>從技能庫選一個，或在下方自創——自創技能會經規則天平評估（不經說書人判讀），超模會被削弱、封印或限制次數。</div>' +
+  area.innerHTML = '<div class="hint-card"><span class="h-label">記憶烙印 · 每 2 級可學技能</span>從技能庫選一個，或在下方自創——自創技能會經規則天平評估，過強的效果會被平衡或限制次數。</div>' +
     '<div class="lvl-grid">' + cards + "</div>" +
-    '<div class="skill-form"><b>自創技能（主神賦予權柄）</b>' +
-    '<label for="skill-name">技能名稱</label><input id="skill-name" type="text" maxlength="16" autocomplete="off" placeholder="例如：讀心術" />' +
-    '<label for="skill-desc">技能描述（寫清楚它能做什麼）</label><textarea id="skill-desc" maxlength="120" placeholder="例如：能讀取所有人的心思，隨時使用"></textarea>' +
+    '<div class="skill-form"><b>自創記憶烙印</b>' +
+    '<label for="skill-name">技能名稱</label><input id="skill-name" type="text" maxlength="16" autocomplete="off" placeholder="例如：臨危冷靜" />' +
+    '<label for="skill-desc">技能描述（寫清楚它能做什麼）</label><textarea id="skill-desc" maxlength="120" placeholder="例如：在緊張場面深呼吸穩住心神，敏銳觀察破綻"></textarea>' +
     '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="skill-submit">提交規則天平裁定</button></div>' +
-    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">天平稱的是你的請求有多重；太重的願望，會被祂輕輕按住。</p></div>';
+    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">天平稱的是這份能力的重量；太過誇張的寫法會自動平衡。</p></div>';
   Array.prototype.forEach.call(area.querySelectorAll("[data-libskill]"), function(btn){
     btn.addEventListener("click", function(){
       var id = btn.getAttribute("data-libskill"), lib = null;
@@ -108,7 +115,7 @@ function presentSkillLearn(){
   $("skill-submit").addEventListener("click", function(){
     var name = stripTags($("skill-name").value || "");
     var desc = stripTags($("skill-desc").value || "");
-    if (!name || !desc){ toast("先寫下技能名稱與描述，主神才能裁定。"); return; }
+    if (!name || !desc){ toast("先寫下技能名稱與描述，才能交給規則天平裁定。"); return; }
     var v = SkillEvaluator.evaluate(name, desc, S.level);
     S._skillVerdict = v;
     renderSkillVerdict(v);
@@ -120,21 +127,21 @@ function presentSkillLearn(){
 function renderSkillVerdict(v){
   var area = $("choices");
   var rows = "";
-  rows += '<div class="vc-row">你寫下的願望：〈' + esc(v.originalName) + "〉" + esc(v.desc) + "</div>";
+  rows += '<div class="vc-row">你寫下的本事：〈' + esc(v.originalName) + "〉" + esc(v.desc) + "</div>";
   rows += '<div class="vc-row">' + esc(v.benchmark) + "</div>";
   rows += '<div class="vc-row">天平判語：請求威力 <b>+' + v.requested + "</b>，上限 <b>+" + v.maxBonus + "</b>" +
-    (v.hits.length ? "（強度詞：" + esc(v.hits.join("、")) + "）" : "") + (v.over ? "——超模，權柄被削弱。" : "——在天平之內，照准。") + "</div>";
-  v.seals.forEach(function(n){ rows += '<div class="vc-row">封印：' + esc(n) + "</div>"; });
+    (v.hits.length ? "（強度詞：" + esc(v.hits.join("、")) + "）" : "") + (v.over ? "——超出上限，已自動平衡。" : "——在天平之內，照准。") + "</div>";
+  v.seals.forEach(function(n){ rows += '<div class="vc-row">限制：' + esc(n) + "</div>"; });
   if (v.effect) rows += '<div class="vc-row">特色保留：' + esc(v.effect.label) + "——" +
-    (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。</div>";
-  rows += '<div class="vc-row">賦予權柄：<b>〈' + esc(v.name) + "〉</b>" + (v.attr === "all" && !(v.attrs && v.attrs.length) ? "任意判定" : skillAttrName(v) + "判定") +
+    (v.effect.kind === "heal" ? "判定成功時回復 8 體力" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。</div>";
+  rows += '<div class="vc-row">記憶烙印：<b>〈' + esc(v.name) + "〉</b>" + (v.attr === "all" && !(v.attrs && v.attrs.length) ? "任意判定" : skillAttrName(v) + "判定") +
     " <b>+" + v.bonus + "</b> · 共 " + v.uses + " 次 · 冷卻 " + v.cooldown + " 幕" +
     (v.debuff ? " · " + esc(v.debuff) : "") + (v.unlock ? " · " + esc(v.unlock) : "") + "</div>";
-  area.innerHTML = '<div class="verdict-card"><span class="vc-k">主 神 裁 定</span>' +
+  area.innerHTML = '<div class="verdict-card"><span class="vc-k">天 平 裁 定</span>' +
     '<div class="vc-name">〈' + esc(v.name) + "〉</div>" + rows +
     '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
-    '<button type="button" class="btn" id="skill-accept">接受這份權柄</button>' +
-    '<button type="button" class="btn ghost" id="skill-reedit">改寫願望</button>' +
+    '<button type="button" class="btn" id="skill-accept">收下這份記憶烙印</button>' +
+    '<button type="button" class="btn ghost" id="skill-reedit">改寫描述</button>' +
     '<button type="button" class="btn ghost" id="skill-cancel">取消</button></div></div>';
   $("skill-accept").addEventListener("click", function(){
     learnSkill({ id:"custom-" + Date.now(), name:v.name, icon:"✦", attr:v.attr, bonus:v.bonus,
@@ -164,7 +171,7 @@ EXTRA_SKELS.forEach(function(e){
   EXTRA_SKEL_IDS.push(e.id);
   if (e.d2) EVENT_DESC2[e.id] = e.d2;
   EVENT_HINTS[e.id] = e.h;
-  SUGGESTION_SETS[e.id] = e.g.map(function(g){ return { tag:g[0], text:g[1] }; });
+  SUGGESTION_SETS[e.id] = e.g.map(function(g){ var c = { tag:g[0], text:g[1] }; if (g[2] != null) c.optIdx = g[2]; return c; });
   INTENT_OPTION_MAP[e.id] = e.m;
   TEXT_ROUTES[e.id] = e.r;
   EVENT_ACTOR[e.id] = e.a;
@@ -176,15 +183,18 @@ EXTRA_SKELS.forEach(function(e){
 
 (function(){
   var slotOf = {
+    "折疊雨傘":"weapon","折疊扳手":"weapon","冰涼的門把":"weapon",
     "缺口長劍":"weapon","細長劍":"weapon","鍛錘":"weapon","長弓":"weapon","殘缺法杖":"weapon","灰燼短刀":"weapon",
+    "厚外套":"armor","護身符":"armor","舊枕頭":"armor",
     "護符":"armor","舊皮甲":"armor","鏡鱗披肩":"armor","石紋護腕":"armor",
+    "沒訊號的手機":"charm","識別證夾":"charm","隨身急救包":"charm","防風手套":"charm","紅筆與教案夾":"charm","隨身素描本":"charm","家門鑰匙":"charm","老式底片相機":"charm",
     "石藥缽":"charm","魯特琴":"charm","舊鑰匙串":"charm","長燭":"charm","提燈":"charm","苔光墜子":"charm"
   };
-  ITEMS["灰燼短刀"] = { passive:{ attr:"敏", val:1 }, desc:"" };
-  ITEMS["舊皮甲"] = { passive:{ reduceFail:3, mods:{ "敏":-1 } }, desc:"" };
-  ITEMS["鏡鱗披肩"] = { passive:{ attr:"感", val:1, reduceFail:1 }, desc:"" };
-  ITEMS["石紋護腕"] = { passive:{ attr:"力", val:1, reduceFail:1 }, desc:"" };
-  ITEMS["苔光墜子"] = { passive:{ attr:"魅", val:1 }, desc:"" };
+  ITEMS["灰燼短刀"] = { passive:{ attr:"敏", val:1 }, legacy:true, desc:"" };
+  ITEMS["舊皮甲"] = { passive:{ reduceFail:3, mods:{ "敏":-1 } }, legacy:true, desc:"" };
+  ITEMS["鏡鱗披肩"] = { passive:{ attr:"感", val:1, reduceFail:1 }, legacy:true, desc:"" };
+  ITEMS["石紋護腕"] = { passive:{ attr:"力", val:1, reduceFail:1 }, legacy:true, desc:"" };
+  ITEMS["苔光墜子"] = { passive:{ attr:"魅", val:1 }, legacy:true, desc:"" };
   Object.keys(slotOf).forEach(function(n){
     var it = ITEMS[n]; if (!it) return;
     it.slot = slotOf[n];
@@ -192,11 +202,9 @@ EXTRA_SKELS.forEach(function(e){
     if (p.attr) bits.push(ATTR_NAME[p.attr] + "判定 +" + p.val);
     if (p.reduceFail) bits.push("判定失敗傷害 -" + p.reduceFail);
     if (p.mods) Object.keys(p.mods).forEach(function(a){ bits.push(ATTR_NAME[a] + "判定 " + fmtSigned(p.mods[a])); });
-    it.desc = EQUIP_SLOTS[it.slot] + "：" + bits.join("，");
+    if (bits.length && !it.desc) it.desc = EQUIP_SLOTS[it.slot] + "：" + bits.join("，");
   });
-  SHOP_ITEMS.forEach(function(x){ if (x.name === "護符") x.desc = "護具：判定失敗傷害 -2（限一件）"; });
-  SHOP_ITEMS.push({ name:"舊皮甲", price:40, desc:"護具：判定失敗傷害 -3，敏捷判定 -1（限一件）", unique:true });
-  GRACE_SHOP.forEach(function(x){ if (x.name === "護符") x.desc = "開局帶入 · 護具：判定失敗傷害 -2（限一件）"; });
+  SHOP_ITEMS.push({ name:"舊皮甲", price:40, desc:"護具：判定失敗傷害 -3，敏捷判定 -1（限一件）", unique:true, legacy:true });
   ITEM_ICONS["灰燼短刀"] = '<path d="M6 18L15 9M15 9l4-5-1 5-3 0M6 14l4 4M4 20l2-2"/>';
   ITEM_ICONS["舊皮甲"] = '<path d="M8 3l4 2 4-2 4 4-3 3v11H7V10L4 7z"/><path d="M9 13h6M9 17h6"/>';
   ITEM_ICONS["鏡鱗披肩"] = '<path d="M5 5q7-3 14 0l-2 15H7z"/><path d="M9 9l2 2 2-2 2 2M9 14l2 2 2-2 2 2"/>';
@@ -507,19 +515,23 @@ function switchDrawerTab(tab){
 
 function renderManual(){
 var ta = talentObj(), an = anomalyObj();
+var idDef = typeof identityById === "function" ? identityById(S.identity) : {};
+var card = typeof echoCardById === "function" ? echoCardById(S.echoCard) : null;
 var attrs = ATTRS.map(function(a){
 var bonus = attrMod(S.stats[a]) + talentBonus(a) + anomalyBonus(a) + passiveBonus(a);
 return "<div><span class='an'>" + ATTR_NAME[a] + "</span><span class='av'>" + S.stats[a] + "</span><span class='am'>屬性 " + fmtSigned(attrMod(S.stats[a])) + (bonus !== attrMod(S.stats[a]) ? " · 常駐合計 " + fmtSigned(bonus) : "") + "</span></div>";
 }).join("");
-/* 天賦與世界效果圖示化，點擊看效果 */
-var chips = [
-  { icon:"✦", name:"天賦 · " + ta.name, desc:ta.desc, weak:false },
-  { icon:"☾", name:"世界異象 · " + an.name, desc:an.desc, weak:false }
-];
-S.traits.forEach(function(t){ chips.push({ icon:"◆", name:"特質〈" + t.name + "〉", desc:t.desc + "（相關" + ATTR_NAME[t.attr] + "判定 +1）", weak:false }); });
+var chips = [];
+if (idDef && idDef.skill) chips.push({ icon:"★", name:"身分技能 · " + idDef.skill.name, desc:idDef.skill.desc, weak:false });
+if (card) chips.push({ icon:"◈", name:"回響卡 · " + card.name, desc:(card.desc || "") + (card.quote ? "（" + card.quote + "）" : ""), weak:false });
+chips.push({ icon:"☾", name:"霧象 · " + an.name, desc:an.desc, weak:false });
+S.traits.forEach(function(t){
+  if (idDef && idDef.skill && t.name === idDef.skill.name) return;
+  chips.push({ icon:"◆", name:"特質〈" + t.name + "〉", desc:t.desc + "（相關" + ATTR_NAME[t.attr] + "判定 +1）", weak:false });
+});
 chips.push({ icon:"◇", name:"弱點〈" + S.weakness.name + "〉", desc:S.weakness.desc + "（相關" + ATTR_NAME[S.weakness.attr] + "判定 -1）", weak:true });
 (S.skills || []).forEach(function(sk){
-  chips.push({ icon:sk.icon || "✦", name:"權柄〈" + sk.name + "〉",
+  chips.push({ icon:sk.icon || "✦", name:"記憶烙印〈" + sk.name + "〉",
     desc:(sk.desc || "") + "（" + skillAttrName(sk) + "判定 +" + sk.bonus +
       " · 剩 " + sk.uses + "/" + sk.maxUses + " 次 · 冷卻 " + sk.cooldown + " 幕" +
       (sk.debuff ? " · " + sk.debuff : "") + "）判定前在技能列點一下啟用。", weak:false });
@@ -527,10 +539,17 @@ chips.push({ icon:"◇", name:"弱點〈" + S.weakness.name + "〉", desc:S.weak
 var chipHtml = '<div class="icon-chips">' + chips.map(function(c, i){
   return '<button type="button" class="icon-chip' + (c.weak ? " weak" : "") + '" data-chip="' + i + '"><span class="ic">' +
     esc(c.icon) + "</span>" + esc(c.name) + "</button>";
-}).join("") + '</div><div class="chip-detail" id="chip-detail">點上方圖示看效果。羈絆與好感不會寫成數字，只在判定明細與變更日誌出現。</div>';
+}).join("") + '</div><div class="chip-detail" id="chip-detail">點上方圖示看效果。羈絆與好感不寫成數字，體現在對話與反應裡。</div>';
+var reactRow = "";
+if (S.mode !== "tavern" && S.reactions && typeof REACTIONS !== "undefined"){
+  reactRow = '<div class="row"><span class="k">六種反應</span><span class="v">' +
+    Object.keys(REACTIONS).map(function(k){ var r = REACTIONS[k]; return r.name + " " + (S.reactions[k] || 0); }).join(" · ") + "</span></div>";
+}
 $("panel-traveler").innerHTML = "<h3>旅人訊息</h3>" +
-'<div class="row"><span class="k">名字</span><span class="v">' + esc(S.charName) + " · Lv." + S.level + "</span></div>" +
-'<div class="row"><span class="k">背景</span><span class="v">' + esc(S.charBg) + "</span></div>" +
+'<div class="row"><span class="k">旅人</span><span class="v">' + esc(S.charName) + " · " + esc(idDef.name || "旅人") + " · Lv." + S.level + "</span></div>" +
+(card ? '<div class="row"><span class="k">回響卡</span><span class="v">' + esc(card.name) + "</span></div>" : "") +
+(S.mode !== "tavern" && S.maxMind ? '<div class="row"><span class="k">心神</span><span class="v">' + S.mind + " / " + S.maxMind + "</span></div>" : "") +
+reactRow +
 '<div class="row"><span class="k">經驗</span><span class="v">' + S.xp + " / " + xpNeed(S.level) + "</span></div>" +
 chipHtml +
 '<div class="attrs">' + attrs + "</div>";
@@ -540,7 +559,6 @@ Array.prototype.forEach.call($("panel-traveler").querySelectorAll("[data-chip]")
     $("chip-detail").innerHTML = "<b>" + esc(c.name) + "</b>：" + esc(c.desc);
   });
 });
-/* 背包 GUI：4×4 圖案格，只顯示圖案與數量，點擊才顯示說明與使用按鈕 */
 var counts = {};
 S.inventory.forEach(function(n){ counts[n] = (counts[n] || 0) + 1;});
 var names = Object.keys(counts);
@@ -557,7 +575,7 @@ for (var i = 0; i < Math.max(4, Math.ceil(names.length / 4) * 4); i++){
   }
 }
 var detail = '<div class="pack-detail"><span class="pd-desc">點一個格子看道具說明。' +
-  (S.rerollArmed ? "命運骰子已啟用：下一次判定失敗自動重擲。" : "使用道具不花時間。") + "</span></div>";
+  (S.rerollArmed ? "保命重骰已啟用：下一次判定失敗將自動重擲。" : "使用道具不花時間。") + "</span></div>";
 if (S._packSel){
   var it = ITEMS[S._packSel] || {};
   var capFull = (it.use === "bonus" || it.use === "bonusAll" || it.use === "echoBell") &&
@@ -565,16 +583,23 @@ if (S._packSel){
   detail = '<div class="pack-detail"><span class="pd-name">' + esc(S._packSel) + " ×" + counts[S._packSel] + "</span><br />" +
     '<span class="pd-desc">' + esc(it.desc || "") + "</span>" +
     (it.use === "hp" && S.hp < S.maxHp
-      ? '<br /><span class="pd-desc">預計回復 ' + Math.min(it.val, S.maxHp - S.hp) + " HP。</span>" : "") +
+      ? '<br /><span class="pd-desc">預計回復 ' + Math.min(it.val, S.maxHp - S.hp) + " 點體力。</span>" : "") +
+    (it.use === "mind" && S.maxMind && S.mind < S.maxMind
+      ? '<br /><span class="pd-desc">預計回復 ' + Math.min(it.val, S.maxMind - S.mind) + " 點心神。</span>" : "") +
     (it.use ? (it.use === "hp" && S.hp >= S.maxHp
-        ? '<br /><span class="pd-desc">HP 已滿，先留著不浪費。</span>'
+        ? '<br /><span class="pd-desc">體力已滿，先留著不浪費。</span>'
+        : it.use === "mind" && S.maxMind && S.mind >= S.maxMind
+        ? '<br /><span class="pd-desc">心神已滿，先留著不浪費。</span>'
         : capFull
         ? '<br /><span class="pd-desc">判定加成已達上限 +' + BONUS_CAP + "，先留著不浪費。</span>"
         : '<br /><button type="button" data-use="' + esc(S._packSel) + '">使用</button>')
             : equipDetailHtml(S._packSel)) + "</div>";
 }
 $("panel-pack").innerHTML = "<h3>背包</h3>" + equipRowHtml() + '<div class="pack-grid">' + slots + "</div>" + detail +
-'<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">守護者戰前先用星塵粉，判定失敗可用命運骰子重擲。補給 ' + S.sup + " 份 · 金幣 " + S.gold + "。</p>";
+'<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">' +
+(S.mode === "tavern"
+  ? "補給 " + S.sup + " 份 · 金幣 " + S.gold + "。"
+  : "醫療繃帶／止痛藥回復體力，熱薑茶回復心神，幸運硬幣可於失敗或致命大失敗時重擲。補給 " + S.sup + " 份 · 零錢 " + S.gold + "。") + "</p>";
 Array.prototype.forEach.call($("panel-pack").querySelectorAll("[data-pack]"), function(btn){
   btn.addEventListener("click", function(){
     S._packSel = btn.getAttribute("data-pack");
@@ -584,21 +609,31 @@ Array.prototype.forEach.call($("panel-pack").querySelectorAll("[data-pack]"), fu
 Array.prototype.forEach.call($("panel-pack").querySelectorAll("[data-use]"), function(btn){
   btn.addEventListener("click", function(){ useItem(btn.getAttribute("data-use"));});
 });
-/* NPC：好感隱藏，不顯示數值 */
 var npcs = Object.keys(NPCS).map(function(nid){
 var n = NPCS[nid];
 if (!S.metNpc[nid]) return '<div class="npc-row"><span class="unmet">？？？ · 尚未相遇</span></div>';
 return '<div class="npc-row">' + esc(n.name) + " · " + esc(n.title) +
-'<br /><span class="sans" style="font-size:.8rem;color:var(--ink-soft)">' + esc(n.note) + "（好感不寫成數字，看對方的話與態度變化）</span></div>";
+'<br /><span class="sans" style="font-size:.8rem;color:var(--ink-soft)">' + esc(n.note) + "</span></div>";
 }).join("");
 $("panel-npc").innerHTML = "<h3>霧中之人</h3>" + npcs;
 var echoes = S.echoes.length? S.echoes.map(function(e){
 return '<div class="echo-row"><span class="etype">' + ECHO_LABEL[e.type] + "</span>「" + esc(e.text) + '」<br /><span class="ewhere">' + esc(e.region) + " · 第 " + e.turn + " 幕</span></div>";
-}).join(""): '<p class="sans" style="font-size:.88rem;color:var(--ink-soft)">還沒有回響。你對這個世界說的承諾、謊言、威脅與善意，都會記在這裡——NPC 和守護者也會記得。</p>';
+}).join(""): '<p class="sans" style="font-size:.88rem;color:var(--ink-soft)">還沒有回響。你在白霧裡說過的話與做出的選擇，都會留在這裡。</p>';
 var clues = S.regionClues.map(function(rid, i){
-return '<div class="echo-row"><span class="etype">區域殘響 ' + (i + 1) + "</span>" + esc(REGION_CLUES[rid]) + '<br /><span class="ewhere">' + esc(regionName(rid)) + "</span></div>";
+return '<div class="echo-row"><span class="etype">地區線索 ' + (i + 1) + "</span>" + esc(REGION_CLUES[rid]) + '<br /><span class="ewhere">' + esc(regionName(rid)) + "</span></div>";
 }).join("");
-$("panel-echoes").innerHTML = "<h3>回響與殘影線索</h3>" + echoes + clues;
+var hazyClues = Object.keys(S.regionHazyClues || {}).filter(function(rid){
+  return S.regionClues.indexOf(rid) < 0 && S.regionHazyClues[rid];
+}).map(function(rid){
+  return '<div class="echo-row"><span class="etype">模糊線索</span>' + esc(S.regionHazyClues[rid]) + '<br /><span class="ewhere">' + esc(regionName(rid)) + " · 後續仍可再細查</span></div>";
+}).join("");
+var ledgerHintHtml = (S.clues && S.clues.ledgerHint && !S.clues.ledger)
+  ? '<div class="echo-row"><span class="etype">模糊線索</span>渡口攤底舊木箱裡壓著一本灰色舊帳本，最後一行隱約寫著「不用還……等過了」。<br /><span class="ewhere">下雨的渡口 · 後續仍可再細查</span></div>'
+  : "";
+var memHtml = (S.nightmareMemory && S.nightmareMemory.details && S.nightmareMemory.details.length)
+  ? S.nightmareMemory.details.map(function(d){ return '<div class="echo-row"><span class="etype">夢魘記憶</span>「' + esc(d) + "」</div>"; }).join("")
+  : "";
+$("panel-echoes").innerHTML = "<h3>回響與記憶線索</h3>" + memHtml + echoes + clues + hazyClues + ledgerHintHtml;
 var route = QuestActions.active(S)
   ? '<span class="now">▶ ' + esc(S.current.skel.name) + '</span><span>⧗ ' + esc(QuestActions.clock(S.questRun)) + '</span>'
   : S.mode === "tavern"
@@ -607,19 +642,23 @@ var route = QuestActions.active(S)
     '<span>⧗ ' + tavernClock() + "，" + tavernDaysLeftText() + "（期限" + NUM_ZH[questDays(S.quest)] + "天）</span>"
   : S.regions.map(function(rid, i){
 var nm = regionName(rid);
-if (i < S.regionIdx || S.phase === "gate" || S.phase === "ended") return '<span class="done">✔ ' + esc(nm) + "（碎片）</span>";
+if (i < S.regionIdx || S.phase === "gate" || S.phase === "ended") return '<span class="done">✔ ' + esc(nm) + "（已穿過）</span>";
 if (i === S.regionIdx){
-var prog = (S.phase === "guardian" || S.pendingNext === "guardian")? "守護者試煉": "事件 " + Math.min(regionEventCount(), S.eventInRegion + 1) + "/" + regionEventCount();
+var prog = (S.phase === "guardian" || S.pendingNext === "guardian")? "地區之魘": "事件 " + Math.min(regionEventCount(), S.eventInRegion + 1) + "/" + regionEventCount();
 return '<span class="now">▶ ' + esc(nm) + "（" + prog + "）</span>";
 }
-return "<span>○ " + esc(nm) + "</span>";
+return "<span>○ 待分岔選擇</span>";
 }).join("<br />");
 $("panel-route").innerHTML = S.mode === "tavern"
   ? "<h3>委託進度</h3><div class='route-line'>" + route + "</div>" +
     '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">酒館委託約 6 幕，完成幕數決定結算判語與恩賜點數。結局時可把背包道具存入封存之匣，跨局保存。</p>'
   : "<h3>霧中之路</h3><div class='route-line'>" + route + "</div>" +
-    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">集齊 3 枚碎片後，歸還之門就會開啟。已走 ' + S.turnsUsed + "/" + turnCap() + " 幕（事件花掉一幕，守護者失敗不扣幕但威壓遞增）。這條路可以再走——每一次，霧都會記得更多。</p>" +
-    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:6px 0 0">隱藏結局「留下」進度：羈絆 ' + Math.min(S.bond, 6) + "/6 · 殘影線索 " + (S.clues && S.clues.echo ? "已取得" : "未取得（錯過可在區域開頭、守護者前或門邊補齊）") + "。</p>";
+    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">三段旅程共 ' + turnCap() + ' 幕（第 5、10、15 幕為個人夢魘三階段：看見、認清、選擇）。已走 ' + S.turnsUsed + "/" + turnCap() + " 幕。</p>" +
+    (S.clues && S.clues.ledger
+      ? '<p class="sans" style="font-size:.8rem;color:var(--gold);margin:6px 0 0">★ 已在渡口見過「灰色舊帳本」：走到霧的盡頭時將開啟真結局分歧。</p>'
+      : (S.clues && S.clues.ledgerHint
+        ? '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:6px 0 0">？曾在渡口木箱縫瞥見灰色舊帳本的模糊字跡：若再經過渡口或細查仍有機會看清全貌。</p>'
+        : ""));
 var _cxSig = JSON.stringify(loadCodex());
 if (window._codexSig !== _cxSig){ window._codexSig = _cxSig; $("panel-codex").innerHTML = codexHtml(); }
 }

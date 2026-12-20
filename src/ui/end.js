@@ -134,7 +134,7 @@ function endRunCore(type){
 S.phase = "ended"; S.ending = type;
 var score = computeScore(type);
 S.score = score;
-var clr = clearFactor("main", /^(return|stay)/.test(type));
+var clr = clearFactor("main", /^(face|letgo|mend|rewrite|immerse|evade|true-|return|stay)/.test(type));
 var gracePts = Math.max(0, Math.floor(score.total / 25 * clr.mult));
 awardGrace(gracePts);
 syncTravelerFromRun();
@@ -145,8 +145,8 @@ Object.keys(NPCS).forEach(function(id){ if (S.metNpc[id]) codex.npcs[id] = true;
 codex.runs = (codex.runs || 0) + 1;
 if (score.total > (codex.bestScore || 0)){ codex.bestScore = score.total; codex.bestGrade = score.grade; }
 saveCodex(codex);
-var E = ENDINGS[type];
-var prev = { identity:S.charName, ending:E.title.replace("結局 · ","").replace("隱藏結局 · ",""), seed:S.seed, turns:S.turnsUsed};
+var E = ENDINGS[type] || ENDINGS.face;
+var prev = { identity:S.charName, ending:E.title.replace(/^(真|提早|隱藏)?結局 · /,""), seed:S.seed, turns:S.turnsUsed};
 if (!S.devDirty){ /* dev 局不覆寫上一局紀錄、不刪正式存檔 */
   try { StorageAdapter.set(PREV_KEY, JSON.stringify(prev));} catch(e){}
   try { StorageAdapter.remove(SAVE_KEY);} catch(e){}
@@ -154,39 +154,48 @@ if (!S.devDirty){ /* dev 局不覆寫上一局紀錄、不刪正式存檔 */
 onRunEnded(buildRunRecord(S));
 S.log.push({ turn:S.turnsUsed, type:"ending", ending:type, bond:S.bond, shards:S.shards, echoes:S.echoes, level:S.level});
 var endBg, endActors;
-if (type === "stay"){ endBg = artImg(ART.cover, "scene-img"); endActors = '<div class="actor player happy"><div class="fig">' + playerArt(S.identity) + '</div></div><div class="actor foe"><div class="fig">' + npcArt("nova") + "</div></div>";}
-else if (type.indexOf("lost") === 0){ endBg = artImg(ART.endLost, "scene-img");
-endActors = anomalyOverlay("fog") + '<div class="actor player defeated"><div class="fig">' + playerArt(S.identity) + "</div></div>";}
-else { endBg = artImg(ART.ev.door, "scene-img"); endActors = '<div class="actor player happy"><div class="fig">' + playerArt(S.identity) + "</div></div>";}
+if (type === "true-wake" || type === "true-dream"){
+  endBg = artImg(ART.cover, "scene-img");
+  endActors = '<div class="actor player happy"><div class="fig">' + playerArt(S.identity) + '</div></div><div class="actor foe"><div class="fig">' + npcArt("jianglai") + "</div></div>";
+} else if (type === "immerse" || type === "rewrite" || type === "early-settle" || type === "stay"){
+  endBg = artImg(ART.cover, "scene-img");
+  endActors = '<div class="actor player happy"><div class="fig">' + playerArt(S.identity) + "</div></div>";
+} else if (type.indexOf("lost") === 0 || type === "early-accident" || type === "evade"){
+  endBg = artImg(ART.endLost, "scene-img");
+  endActors = anomalyOverlay("fog") + '<div class="actor player defeated"><div class="fig">' + playerArt(S.identity) + "</div></div>";
+} else {
+  endBg = artImg(ART.ev.door, "scene-img");
+  endActors = '<div class="actor player happy"><div class="fig">' + playerArt(S.identity) + "</div></div>";
+}
 $("end-stage").innerHTML = endBg + regionParticles(regionNow().id) + endActors;
 $("end-title").textContent = E.title;
 var pr = codexProgress(codex);
 $("end-score").innerHTML = '<div class="grade-card"><div class="grade">' + score.grade + '</div><div class="g-info">' +
-'<span class="g-k">主 神 的 判 語</span><br /><b>' + score.total + ' 分</b> · ' +
+'<span class="g-k">旅 程 判 語</span><br /><b>' + score.total + ' 分</b> · ' +
 score.parts.filter(function(x){ return x[1] !== 0; }).map(function(x){ return '<span class="nw">' + esc(x[0] + "＝" + x[1]) + "</span>"; }).join("\u00a0· ") +
 '<br />判語換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
 '），可在大廳「恩賜天平」換開局道具。' + clearNote() +
-'<br />殘響圖鑑 ' + pr.got + " / " + pr.total + "——霧會替你記著。回到大廳，門還開著。" + authEndHint() + "</div></div>";
+'<br />殘響圖鑑 ' + pr.got + " / " + pr.total + "——白霧會替你記著。" + authEndHint() + "</div></div>";
 var echoText = "";
 var promises = S.echoes.filter(function(e){ return e.type === "promise";}).length;
 var lies = S.echoes.filter(function(e){ return e.type === "lie";}).length;
 var helps = S.echoes.filter(function(e){ return e.type === "help";}).length;
-if (type.indexOf("return") === 0 && promises) echoText = "\n你兌現了旅途中的承諾——至少，世界是這樣記得的。";
-if (type.indexOf("return") === 0 && lies >= 2) echoText += "\n只是偶爾，你會聽見霧裡傳來自己說過的謊。";
-if (type === "stay" && helps) echoText = "\n你幫過的人，一個個在霧裡向你點頭。";
-if (type.indexOf("lost") === 0 && S.echoes.length) echoText = "\n你說過的話還留在霧裡，下一位旅人經過時，會聽見。";
-echoText += "\n這趟路，是" + S.charName + "走完的——" + traitNames() + "的本事，和〈" + S.weakness.name + "〉，都陪你走到了最後。";
-$("end-story").textContent = E.text.replace("{route}", S.regions.map(regionName).join("、")) + echoText +
-  (type.indexOf("lost") === 0 ? RETURN_CODA.replace("再來。", "殘影留在霧裡，你被拉了回來。再來。") : "");
+if (/^(face|letgo|mend|true-wake|return)/.test(type) && promises) echoText = "\n你記住了這一路說過的話，也把它帶回了現實那一秒。";
+if (type.indexOf("lost") === 0 && S.echoes.length) echoText = "\n你說過的話還留在白霧裡，下一位旅人經過時或許會聽見。";
+var idDef = typeof identityById === "function" ? identityById(S.identity) : {};
+echoText += "\n這趟路，是" + S.charName + "（" + (idDef.name || "旅人") + "）親手走完的。";
+$("end-story").textContent = E.text.replace("{route}", S.regions.map(regionName).join("、")) + echoText;
+var card = typeof echoCardById === "function" ? echoCardById(S.echoCard) : null;
 var rows = [
-["命運刻印", S.seed], ["旅人", S.charName + "（" + S.charBg + "）"],
-["特質", S.traits.map(function(t){ return t.name;}).join("、") + " · 弱點：" + S.weakness.name],
-["等級", "Lv." + S.level], ["天賦", talentObj().name], ["世界異象", anomalyObj().name],
-["路線", S.regions.map(regionName).join(" → ")], ["走過的路", S.turnsUsed + " / " + turnCap() + " 幕"], ["碎片", S.shards + " / 3"], ["羈絆", S.bond + "（和這片土地的牽絆，決定能不能留下）"],
-["殘影線索", (S.clues && S.clues.echo ? "已取得" : "未取得") + " · 區域殘響 " + S.regionClues.length + " / 3"], ["回響", S.echoes.length + " 道（承諾 " + promises + " · 謊言 " + lies + " · 善意 " + helps + "）"],
-["最終狀態", "HP " + Math.max(0, S.hp) + " · 金幣 " + S.gold + " · 補給 " + S.sup],
-["技能權柄", (S.skills && S.skills.length) ? S.skills.map(function(x){ return x.name; }).join("、") : "尚未領取"],
-["主神的判語", score.grade + " · " + score.total + " 分"]
+["命運刻印", S.seed], ["旅人", S.charName + "（" + (idDef.name || "旅人") + "）"],
+["身分技能", (idDef.skill ? idDef.skill.name : "—") + " · 弱點：" + S.weakness.name],
+["回響卡", card ? card.name : "—"],
+["等級", "Lv." + S.level], ["霧象", anomalyObj().name],
+["走過的地區", S.regions.map(regionName).join(" → ")], ["幕數", S.turnsUsed + " / " + turnCap() + " 幕"],
+["最終狀態", "體力 " + Math.max(0, S.hp) + "/" + S.maxHp + (S.maxMind ? " · 心神 " + Math.max(0, S.mind) + "/" + S.maxMind : "") + " · 零錢 " + S.gold + " · 補給 " + S.sup],
+["回響", S.echoes.length + " 道（承諾 " + promises + " · 謊言 " + lies + " · 善意 " + helps + "）"],
+["記憶烙印", (S.skills && S.skills.length) ? S.skills.map(function(x){ return x.name; }).join("、") : "尚未領取"],
+["旅程判語", score.grade + " · " + score.total + " 分"]
 ];
 var html = rows.map(function(r){ return '<div class="row"><span class="k">' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>';}).join("");
 if (S.echoes.length) html += '<div class="row"><span class="k">回響紀錄</span><span>' + S.echoes.filter(function(e, i, a){
@@ -194,7 +203,7 @@ if (S.echoes.length) html += '<div class="row"><span class="k">回響紀錄</spa
 return "〈" + ECHO_LABEL[e.type] + "〉「" + esc(e.text) + "」（" + esc(e.region) + "）";}).reduce(capEchoes, []).join("<br />") + "</span></div>";
 if (S.keyChoices.length) html += '<div class="row"><span class="k">關鍵抉擇</span><span>' + endKeyChoicesHtml(S.keyChoices, storyChoiceLine) + "</span></div>";
 var att = Object.keys(NPCS).map(function(id){ return NPCS[id].name + " " + fmtSigned(S.attitudes[id]);}).join(" · ");
-html += '<div class="row"><span class="k">好感</span><span>' + esc(att) + "</span></div>";
+html += '<div class="row"><span class="k">霧中之人</span><span>' + esc(att) + "</span></div>";
 $("end-summary").innerHTML = endSummaryWrap(html);
 renderEndSafebox();
 updateEndButtons();
@@ -241,7 +250,7 @@ function endSummaryWrap(html){
 /* 背包裡沒有的道具：說完之後把眼前的局面再交代一次，下一個行動擲骰時畫面不會停在「不在身上」 */
 function missHint(){
   try {
-    if (S.phase === "guardian") return "說出證據與結論，或用承諾、挑戰、試煉證明自己。";
+    if (S.phase === "guardian") return "正面對抗、用線索看穿執念、開口安撫，或轉身抽離。";
     if (S.phase === "event" && S.current && S.current.skel) return "眼前的局面還在等你：" + (EVENT_HINTS[S.current.skel.id] || "你可以試著交涉、逃跑，或做任何事。");
   } catch (e){}
   return "";

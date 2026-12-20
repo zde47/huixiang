@@ -12,49 +12,91 @@ function presentInterlude(first){
   S._bubbleSuppress = false;
   S._stageMode = null;
   S._stageOutcome = null;
-  pushStory("h", "第 " + (S.regionIdx + 1) + " 區 · " + R.name);
+  S.useMemoryAdvantage = false;
+  /* 段與段之間的分岔：讓旅人在兩座還沒去過的地區之間二選一 */
+  if (!first && S.mode !== "tavern" && S.regionIdx > 0 && S._regionPickedFor !== S.regionIdx){
+    var visited = S.regions.slice(0, S.regionIdx);
+    var unvisited = REGIONS.filter(function(r){ return visited.indexOf(r.id) < 0; });
+    var cur = unvisited.filter(function(r){ return r.id === S.regions[S.regionIdx]; })[0] || unvisited[0];
+    var alt = unvisited.filter(function(r){ return cur && r.id !== cur.id; })[0];
+    var pair = [cur, alt].filter(Boolean);
+    if (pair.length >= 2){
+      S._branchPair = pair.map(function(r){ return r.id; });
+      pushStory("h", "第 " + (S.regionIdx + 1) + " 段分岔 · 霧中岔路");
+      pushStory("n", "白霧在前方分成兩條通道，各自連向一段別人沉下來的記憶。你要往哪一座地區走？" +
+        (S.regionIdx === 1 ? "如果累了，這裡也隱約有可以安頓下來的屋簷。" : ""));
+      renderAll();
+      presentInterludeChoicesOnly();
+      saveGame();
+      return;
+    }
+  }
+  S._branchPair = null;
+  S._regionPickedFor = S.regionIdx;
+  pushStory("h", "第 " + (S.regionIdx + 1) + " 段 · " + R.name);
   var parts = [];
   var from = S._travelFrom;
   if (first || !from){
-    parts.push("霧在腳邊散開一條路，你站在" + R.name + "的邊緣。");
+    parts.push("白霧在腳邊退開一條通道，你站在" + R.name + "的邊緣。");
   } else if (from.kind === "retreat"){
-    parts.push("你繞開" + from.guardian + "，把那枚碎片留在身後。霧合攏時，路已經把你帶向" + R.name + "——" + R.sense + "，你知道自己到了。");
+    parts.push("你繞開" + from.guardian + "退進白霧深處。霧散開時，前方已經換成了" + R.name + "——" + R.sense + "。");
   } else {
-    parts.push("你離開" + regionName(from.regionId) + "，剛取得的碎片在背包裡微微發熱。路在霧裡拐了幾次彎，" + R.sense + "——" + R.name + "到了。");
+    parts.push("你穿過" + regionName(from.regionId) + "的執念出口，霧在前方重新拼湊出" + R.name + "——" + R.sense + "。");
   }
   S._travelFrom = null;
   parts.push(R.mood);
-  if (!first && S.regionIdx === 1 && S.traits[0])
-    parts.push("你摸了摸背包裡的碎片——〈" + S.traits[0].name + "〉的本事還在，腳步也還穩。");
-  if (!first && S.regionIdx === 2)
-    parts.push("你想起自己最怕的那一面。" + S.weakness.desc + "你深吸一口氣，還是往前走。");
+  if (!first && S.regionIdx === 1 && S.identitySkill)
+    parts.push("你確認了一下隨身物件——〈" + S.identitySkill.name + "〉的習慣與手感還在。");
+  if (!first && S.regionIdx === 2 && S.weakness)
+    parts.push("白霧越來越冷。" + S.weakness.desc + "你深吸一口氣，繼續往前。");
   if (S.regionClues.indexOf(R.id) < 0){
-    S.regionClues.push(R.id);
-    parts.push("走沒多遠，你停下腳步——" + REGION_CLUES[R.id] + "你把這句話記在心裡，繼續往深處走。");
-    S.log.push({ turn:S.turnsUsed, type:"region-clue", region:R.id, regionName:R.name, clue:REGION_CLUES[R.id] });
+    if (S.mode === "tavern"){
+      S.regionClues.push(R.id);
+      parts.push("走沒幾步，你注意到一段線索——" + REGION_CLUES[R.id]);
+      S.log.push({ turn:S.turnsUsed, type:"region-clue", region:R.id, regionName:R.name, clue:REGION_CLUES[R.id] });
+    } else {
+      parts.push("四周的霧光與角落裡似乎藏著某件與這座地區有關的物件。你可以點下方「🔍 尋找線索」放大細看現場畫面（不消耗行動），或先往前走再找機會調查。");
+    }
   }
-  parts.push("碎片的光在" + R.name + "深處若有若無，" + R.guardian + "就在那裡等著。");
+  parts.push(R.name + "深處盤踞著這座地區的魘——" + R.guardian + "。");
   pushStory("n", parts.join(""));
   codexUnlock("regions", R.id);
   renderAll();
   presentInterludeChoicesOnly();
   saveGame();
-  }
+}
 
-/* 殘影線索第二次機會：第一次在過往殘影事件失敗後，
-   之後每個區域開頭（以及歸還之門前）都能再追尋一次，失敗累積洞察。 */
+function chooseBranchRegion(regionId){
+  if (!S || S.busy) return;
+  var idx = S.regionIdx;
+  if (S.regions[idx] !== regionId){
+    var swapAt = S.regions.indexOf(regionId);
+    if (swapAt > idx){
+      var tmp = S.regions[idx]; S.regions[idx] = regionId; S.regions[swapAt] = tmp;
+    } else {
+      S.regions[idx] = regionId;
+    }
+    if (typeof adaptScheduleForRegion === "function") adaptScheduleForRegion(idx, regionId);
+  }
+  S._regionPickedFor = idx;
+  S._branchPair = null;
+  S.log.push({ turn:S.turnsUsed, type:"region-branch", segment:idx + 1, region:regionId });
+  presentInterlude(false);
+}
+
+/* 記憶殘響補追機制：保留舊相容並更新文案 */
 function finishClueRetry(p){
   S._pendingClueRetry = null;
   S.busy = false;
   var ok = p.ok;
   if (ok){
     S.clues.echo = true; S.echoFailed = false;
-    pushStory("res", "霧裡的殘響終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。你站了很久，才繼續往前走。",
-      { deltas:[{ t:"取得殘影線索", up:true }] });
+    pushStory("res", "白霧裡的低語終於拼成清楚的一句——你聽懂了那道屬於自己的記憶迴音。",
+      { deltas:[{ t:"取得記憶迴音線索", up:true }] });
   } else {
     S.clueRetryFails = (S.clueRetryFails || 0) + 1;
-    pushStory("res", "殘響在指尖散開，只留下半個音節。但你記住了它的方向——下一次，會更近。",
-      { deltas:[{ t:"殘影線索未取得 · 下次更容易（已追尋 " + S.clueRetryFails + " 次）", up:false }] });
+    pushStory("res", "聲音在霧裡散開，只剩半個模糊的尾音。但你記住了它的方向——下一次會更清楚。",
+      { deltas:[{ t:"線索未取得 · 下次更容易（已追尋 " + S.clueRetryFails + " 次）", up:false }] });
   }
   S.log.push({ turn:S.turnsUsed, type:"clue-retry", ok:ok, dc:p.dc, d20:p.d20, region:regionNow().id });
   S._stageOutcome = ok ? "success" : "fail";
@@ -130,30 +172,31 @@ function presentGuardian(){
 var R = regionNow();
 S.phase = "guardian"; S.awaiting = false;
   S._stageMode = null; S._stageOutcome = null; S._bubbleSuppress = false;
-S.current = { skel:{ id:"guardian", name:"守護者試煉"}, affix:null, npcId:null, region:R, guardian:true};
+  S.useMemoryAdvantage = false;
+S.current = { skel:{ id:"guardian", name:"地區之魘"}, affix:null, npcId:null, region:R, guardian:true};
 if (!S.guardianIntro){
 S.guardianIntro = true;
-pushStory("h", "守護者試煉 · " + R.guardian);
+pushStory("h", "地區之魘 · " + R.guardian);
 var cons = prevConsequence(S._lastScene, null, R);
-pushStory("n", (cons ? cons : "") + (typeof Bridge === "object" ? Bridge.toGuardian(R) : "") + "路在這裡收束了。" + R.guardianScene + R.guardian + "沒有催你，只等你用自己的方式證明——訴說、挑戰、承諾，或別的什麼。");
-pushStory("npc", GUARDIAN_RIDDLE[R.id] || "", { who:R.guardian + " · 試煉之問" });
+pushStory("n", (cons ? cons : "") + (typeof Bridge === "object" ? Bridge.toGuardian(R) : "") + R.guardianScene + "你可以選擇硬打、用線索看穿它、開口安撫，或轉身逃走。");
+pushStory("npc", GUARDIAN_RIDDLE[R.id] || "", { who:R.guardian + " · 執念低語" });
 if (!S._bgRefDone){
 S._bgRefDone = true;
-pushStory("npc", "「" + S.charName + "……」" + R.guardian + "的聲音像石頭在水底滾動，「你的本事，還有你怕的東西，我都看見了。證明給我看。」", { who:R.guardian});
+pushStory("npc", "「" + S.charName + "……」白霧裡的回聲輕輕重複你的名字，「這段記不得結束的記憶，你打算怎麼穿過去？」", { who:R.guardian});
 } else {
 var ref = echoReference(R.guardian);
 if (ref) pushStory("npc", ref, { who:R.guardian});
 var usedRefG = pendingItemReference();
 if (usedRefG){
 S._itemRefIdx = (S._itemRefIdx || 0) + 1;
-pushStory("n", itemTraceLine(usedRefG.name) + R.guardian + "的目光在你身上停了一瞬，像是早就看見了。");
+pushStory("n", itemTraceLine(usedRefG.name) + R.guardian + "周遭的白霧微微晃動了一下。");
 }
 }
 S._guardianShake = true;
 } else {
 var retryLines = [
-  "你重新站回門檻前。" + R.guardian + "靜靜看著你，周遭的空氣比剛才更沉——你看懂了一角，它還看著你。",
-  "第三次站到" + R.guardian + "面前，肩上的重量幾乎壓彎了膝蓋。「最後一次，」它說，「門檻不為同一個人開第四次。」"
+  "你退回門檻邊緣重新站穩。" + R.guardian + "仍在原處盤踞，但你已經看懂了一點它的破綻。",
+  "第三次面對" + R.guardian + "，白霧壓得胸口發悶。再退讓，這條出口就要合上了。"
 ];
 pushStory("n", retryLines[Math.min(S.guardianFails - 1, 1)] || retryLines[0]);
 }
@@ -162,9 +205,7 @@ renderGuardianChoices();
 saveGame();
 }
 
-/* 公開管線（唯一定義）：presentGateCore → SettlementStages
- * 門前同伴送行後處理。story 結局回收 hook 整合時插入 Core
- * 與 SettlementStages 之間。 */
+/* 公開管線（唯一定義）：presentGateCore → SettlementStages */
 function presentGate(){
   var r = HookPipeline.around("presentGate", presentGateCore, this, arguments);
   if (typeof SettlementStages !== "undefined" && SettlementStages) r = SettlementStages.presentGatePost(r);
@@ -173,11 +214,14 @@ function presentGate(){
 function presentGateCore(){
   S.phase = "gate"; S.awaiting = false;
   S._stageMode = null; S._stageOutcome = null;
-  pushStory("h", "歸還之門");
-  var gatePre = (S._lastScene && S._lastScene.kind === "skill") ? "權柄還在掌心發熱，你抬起頭——" : ((S._lastScene && S._lastScene.kind === "levelup") ? "新得的力量還在身體裡發熱，你抬起頭——" : "");
-  pushStory("n", gatePre + "第三枚碎片的光從指縫裡透出來，路在霧裡一寸寸收束。碎片彼此靠近，拼成一扇門——門後是你房間的燈光，溫暖得不真實；門這一側，霧裡的人影站著，沒有催你，只等你自己決定。" +
-    (S.bond >= 6 && S.clues.echo ? "這裡的人，你已經記得太多了。" :
-      (!S.clues.echo ? "只是諾瓦那句沒說完的話，還在門邊的霧裡打轉。" : "你和霧裡的人之間，還差一點什麼。")));
+  pushStory("h", "霧的盡頭");
+  var gatePre = (S._lastScene && S._lastScene.kind === "skill") ? "剛記下的烙印還在心口發熱，你抬起頭——" : ((S._lastScene && S._lastScene.kind === "levelup") ? "你調整好呼吸，抬起頭——" : "");
+  var hasLedger = !!((S.clues && S.clues.ledger) || (S.inventory && S.inventory.indexOf("灰色舊帳本") >= 0));
+  var dom = typeof dominantReaction === "function" ? dominantReaction() : "face";
+  var domDef = (typeof REACTIONS !== "undefined" && dom) ? REACTIONS[dom] : null;
+  pushStory("n", gatePre + "三段沉沒的地區都在身後安靜下來。白霧分開一條極窄的縫隙——縫隙外是你被拉進來的那一秒，燈火與聲音都停在原地；縫隙裡，這一路累積的記憶正等你給出最後的答案。" +
+    (domDef ? "你這趟旅程最常做出的反應是〈" + domDef.name + "〉。" : "") +
+    (hasLedger ? "口袋裡那本從渡口木箱裡看過的「灰色舊帳本」沉甸甸的——你還記得最後那一行字，也還聽得見遠處渡口的雨聲。" : ""));
   renderAll();
   renderChoices(gateChoices());
   saveGame();
@@ -333,13 +377,13 @@ function handleFreeInnerCore(textOverride, parseOverride){
   if (parse.modern){
     var mw = parse.modern.word, thing = parse.modern.thing;
     if (S.phase === "guardian"){
-      pushStory("n", regionNow().guardian + "緩緩眨眼，像聽見一個不屬於這裡的詞。霧把「" + mw + "」揉碎了——在這裡，沒有" + thing + "能替你證明自己。");
+      pushStory("n", "白霧沒有回應「" + mw + "」——這裡沒有劍與魔法，也沒有" + thing + "。你只能靠現代人的判斷、隨身物件與記憶穿過" + regionNow().guardian + "。");
     } else if (S.current && S.current.npcId){
       var mnpc = NPCS[S.current.npcId];
-      pushStory("npc", "「" + mw + "？」" + mnpc.name + "歪著頭，「那是你們那邊的" + thing + "嗎？在回響大陸，它叫不來任何人——你的聲音和腳步才管用。」",
+      pushStory("npc", "「" + mw + "？」" + mnpc.name + "愣了一下，「我們這兒可沒有什麼" + thing + "，別把故事書裡的招數當真了。」",
         { who: mnpc.name + " · " + mnpc.title });
     } else {
-      pushStory("n", "你說的那個詞落在霧裡，沒有回音。這裡沒有" + thing + "——只有你的聲音、腳步，和伸出去的手。");
+      pushStory("n", "「" + mw + "」在白霧裡沒有激起任何動靜。這裡沒有" + thing + "——只有你原本的身分、手邊的現代物件，以及你的選擇。");
     }
     S.log.push({ turn:S.turnsUsed, type:"out-of-world", input:text, word:mw });
     renderAll(); saveGame(); return;
@@ -409,11 +453,11 @@ function handleFreeInnerCore(textOverride, parseOverride){
     if (S.phase === "guardian"){
       renderAll();
       if (S.sup > 0) doRest("guardian");
-      else { pushStory("n", "你摸了摸背包，補給已經空了。守護者還在門檻後等著，藥水的瓶身在指尖微微發涼。"); renderAll(); saveGame(); }
+      else { pushStory("n", "你摸了摸口袋，補給已經空了。" + regionNow().guardian + "還在前方擋著，背包裡的隨身補給道具倒可以隨時使用。"); renderAll(); saveGame(); }
       return;
     }
-    if (S.phase === "event" && S.current.skel.id === "campfire" && S.hp >= S.maxHp){
-      pushStory("sys", "HP 已滿，今晚不需要靠休息療傷——守夜、煮點熱的，或做別的事都行，補給先留著。");
+    if (S.phase === "event" && S.current.skel.id === "campfire" && S.hp >= S.maxHp && (!S.maxMind || S.mind >= S.maxMind)){
+      pushStory("sys", "體力與心神都還飽滿，今晚不需要靠休息恢復——整理物件、烤點熱食或觀察四周都行，補給先留著。");
       renderAll(); saveGame(); return;
     }
     if (S.phase === "event" && S.current.skel.id === "campfire"){
@@ -421,11 +465,11 @@ function handleFreeInnerCore(textOverride, parseOverride){
       resolveAction({ attr:null, dc:0, label:"自由行動：" + text, input:text, parse:parse, intent:"rest",
         evName:ev0.skel.name, npcId:ev0.npcId, affix:ev0.affix, skelId:ev0.skel.id,
         autoCheckKind:"sup", autoCheck:function(){ return S.sup > 0; },
-        sEff:{ hp:24, sup:-1, text:"你吃飽喝足，沉沉睡了一覺，醒來時傷口都不那麼痛了。" },
-        fEff:{ hp:8, text:"沒有補給，你只能和衣而臥，睡得很淺，勉強恢復一點體力。" } });
+        sEff:{ hp:24, mind:15, sup:-1, text:"你吃飽喝足，安心歇了一覺，醒來時體力與心神都回穩不少。" },
+        fEff:{ hp:8, mind:6, text:"沒有補給，你只能和衣靠著牆閉眼歇了一會兒，勉強緩過一點精神。" } });
       return;
     }
-    pushStory("n", "眼前的事還沒處理完，你沒法安心閉上眼睛。背包裡的藥水，倒是隨時能喝。");
+    pushStory("n", "眼前的事還沒處理完，沒辦法安心坐下休息。背包裡的隨身道具倒是隨時能用。");
     renderAll(); saveGame(); return;
   }
   if (S.phase === "interlude"){
@@ -506,7 +550,7 @@ function handleFreeInnerCore(textOverride, parseOverride){
     resolveAction({ attr:"敏", dc:14, noTurn:S.phase === "guardian",
       special:S.phase === "guardian" ? "risky" : null,
       label:"自由行動：" + text, input:text, parse:parse, intent:"move",
-      evName:S.phase === "guardian" ? "守護者試煉·" + regionNow().guardian : S.current.skel.name,
+      evName:S.phase === "guardian" ? "地區之魘·" + regionNow().guardian : S.current.skel.name,
       npcId:S.current ? S.current.npcId : null, affix:S.current ? S.current.affix : null,
       skelId:S.phase === "guardian" ? "guardian" : S.current.skel.id,
       sEff:{ flag:"insight", text:"你賭對了。風在最後一刻托住你，你落在意想不到的地方，還看清了霧的走向——心跳快得像擂鼓。" },
@@ -584,10 +628,10 @@ function handleFreeInnerCore(textOverride, parseOverride){
         return;
       }
     }
-    /* 沒錢不能成交：商人討價買補給需至少 15 金幣，不足直接被拒、不花時間 */
+    /* 沒錢不能成交：林姐買補給需至少 15 塊零錢，不足直接被拒、不花時間 */
     if (sk.id === "merchant" && intent.id === "trade" && S.gold < 15 && !Stance.negative(parse.stance)){
-      pushStory("npc", "「這位客人，你錢袋的聲音我聽得很清楚。」莉姆把補給收回布包，「15 枚金幣，一枚都不能少。先去賺錢，或用別的方式幫我，我再考慮。」",
-        { who:"莉姆 · 貨攤主人" });
+      pushStory("npc", "「口袋空空我可不能賒帳。」林姐把東西收進整理箱，「15 塊零錢，一塊都不能少。先攢夠錢或幫我搭把手吧。」",
+        { who:"林姐 · 舊物攤主" });
       S.log.push({ turn:S.turnsUsed, type:"trade-refused", input:text, gold:S.gold, region:regionNow().id });
       renderAll(); saveGame(); return;
     }
@@ -597,8 +641,8 @@ function handleFreeInnerCore(textOverride, parseOverride){
       if (whyNo){ refuseNoTurn(whyNo, null, text); return; }
     }
     if (sk.id === "merchant" && oc.optionIdx === 1 && S.gold < 18){
-      pushStory("npc", "「眼光不錯，可惜錢袋不夠。」莉姆把那瓶真貨收回布包，「18 枚金幣，一枚都不能少。先去賺錢，或用別的方式幫我，我再考慮。」",
-        { who:"莉姆 · 貨攤主人" });
+      pushStory("npc", "「眼光不錯，可惜錢不夠。」林姐把那罐沒拆封的真貨收回去，「18 塊零錢，湊齊再來吧。」",
+        { who:"林姐 · 舊物攤主" });
       S.log.push({ turn:S.turnsUsed, type:"trade-refused", input:text, gold:S.gold, region:regionNow().id });
       renderAll(); saveGame(); return;
     }
@@ -620,8 +664,8 @@ function handleFreeInnerCore(textOverride, parseOverride){
     if (Stance.negative(parse.stance) && parse.stance !== "hostile" && intent.id !== "attack" && intent.id !== "threaten" && !(typeof GuardianPath !== "undefined" && GuardianPath.answering(text))){
       var GR = regionNow();
       pushStory("n", parse.stance === "mock"
-        ? "你的話裡帶著笑。" + GR.guardian + "聽完，一個字也沒回，碎片的光反而暗了一點。它還在等你真正開口。"
-        : "你搖了搖頭，沒有接下試煉。" + GR.guardian + "沒有動，碎片的光也沒有動。它在等你真正開口。");
+        ? "你的話裡帶著笑。" + GR.guardian + "聽完，一個字也沒回，周圍的霧氣反而更重了。它還在等你真正做出選擇。"
+        : "你搖了搖頭，沒有回應。" + GR.guardian + "沒有動，周圍的白霧也沒有散。它還在等你做出選擇。");
       S.log.push({ turn:S.turnsUsed, type:"guardian-declined", input:text, stance:parse.stance, region:GR.id });
       renderAll(); saveGame(); return;
     }

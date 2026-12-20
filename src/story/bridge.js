@@ -88,55 +88,55 @@ var REUNION_QUIET = "這件事沒能了結。那人勉強朝你點了點頭，�
 var Bridge = (function(){
   /* 每一種事件「怎麼走到這裡」：寫原因（路、需要、被什麼吸引），不重複事件描述裡的細節 */
   var LURE = {
-    ambush:["你想趁霧淡的時候多趕一段路，沒留意這一帶的草被什麼東西壓出了一條道。",
-            "你抄了一條看起來比較近的小路，走沒多久，四周安靜得不太對勁。"],
-    trap:["地上的車轍和腳印都往同一個方向去，你跟著走，最後停在一段被封住的路前。",
-          "這是往深處去的唯一一條路，走到一半，你發現前面有人動過手腳。"],
-    merchant:["霧裡飄來一陣香料味。在這種地方聞到人煙，你忍不住循著過去。"],
-    traveler:["路邊的草被人壓倒了一片，像有人在這裡跌倒過。你放慢腳步，往前多看了幾眼。",
-              "你聽見前面有人在喘氣，聲音斷斷續續。路只有這一條，你走了過去。"],
-    runes:["路的盡頭是一面石壁，左右都沒有別的出口，你只能走近看看。"],
-    disaster:["你正想找個地方歇腳，頭頂的天色卻忽然變了。"],
-    campfire:["腿開始發沉，你知道再不停下來，下一段路會走不動。你開始找背風的地方。",
-              "天色暗下來了。在霧裡摸黑趕路太危險，你決定找個地方過夜。"],
-    liar:["你在路口猶豫該往哪走，有人先看見了你。"],
-    faction:["前面傳來爭吵聲。路只有這一條，你繞不開，只能硬著頭皮走過去。"],
-    rift:["空氣裡忽然有一股不屬於這裡的味道，像你房間裡的舊書。你停下來，想找出它是從哪裡來的。"],
-    echo:["霧裡有人叫了你的名字。聲音很輕，可你確定沒有聽錯。"],
-    altar:["前面有一點很穩的光，不像霧裡會有的東西。你朝它走了過去。"],
-    crossroad:["你走得太快，回過神時已經不記得來時是哪一條路。"],
-    lostpack:["你差點被腳邊的東西絆倒，低頭一看，是一條背包帶。"],
-    hollow:["林子裡一直有個聲音在你耳邊低低地說話。你順著聲音，往樹最密的地方走。"],
-    armory:["斷牆後面露出半截鐵架。在這片廢墟裡，那是少數還完整的東西，你想過去看看能不能用。"],
-    dicestall:["灰燼堆之間有人在吆喝下注。你本來只想找人問路。"],
-    ferry:["湖岸走到這裡就斷了，要往前，只能想辦法過水。"],
-    eyrie:["頭頂傳來一聲細細的鳴叫，接著是翅膀拍在石頭上的聲音。你抬頭找它在哪裡。"],
-    belltower:["腳下的水裡傳來一聲悶悶的鐘響。你低頭，才發現這條街一路沉進了水裡。"],
-    courier:["前面有人一邊走一邊回頭，像在找路，又像在躲誰。你們的路剛好在這裡交會。"],
-    bridge:["要往深處去，得先過前面那道山谷，沒有別的路。"],
-    pilgrims:["霧裡傳來一串零零落落的鈴聲。有一群人走散了，正在互相叫喚。"],
-    hermit:["你聞到煎藥的苦味，混著柴火的煙。這附近有人住，你想去問問路，順便補點東西。"],
-    bandits:["路被倒下的樹幹擋住了。擋得太整齊，不像是風吹倒的。"],
-    wolves:["你停下來喝水的時候，霧裡亮起一雙眼睛，接著是第二雙。你已經走進牠們的地盤了。"],
-    revenant:["一路上的盔甲碎片越來越多。你順著它們，走到了一片舊戰場。"],
-    comp_bard:["霧裡傳來一段走了調的琴聲，彈一下、停一下。你想知道是誰在這種地方彈琴。"],
-    comp_hunter:["你在泥地上看見一串獸印，旁邊跟著一行人的腳印。你順著腳印走。"],
-    comp_thief:["你在路邊坐下來整理背包，才剛把東西攤開，就覺得背後有人在看。"],
-    comp_mason:["前面傳來敲石頭的聲音，一下一下，很固執。你想看看是誰。"],
-    act1:["你差點踩到腳邊的東西。低頭一看，是一本被霧打濕的小冊子。"],
-    act2:["路邊有一塊被人特意擺正的石頭，石頭下壓著東西。"],
-    act3:["走到這裡，你又看見那種熟悉的字跡。"]
+    ambush:["你想趁霧淡一點多走幾步，卻發現前頭的空氣忽然冷得發緊。",
+            "你拐進一條看起來能通出口的窄路，四周卻安靜得不太對勁。"],
+    trap:["地上的水漬與刮痕都往同一個方向去，走到半路你停在一道封死的出口前。",
+          "這是往深處去的唯一一條路，走到一半，前頭的地面傳來不穩的異響。"],
+    merchant:["霧裡透出一盞折疊工作燈的暖黃光，還飄來一點熱茶味。"],
+    traveler:["路邊傳來一聲壓抑的咳嗽，像有人靠在牆邊喘氣。",
+              "前方的長椅上縮著一個人影，背對著白霧發抖。"],
+    runes:["路的盡頭是一面貼滿便利貼與粉筆字跡的牆，沒有別的出口。"],
+    disaster:["你正想找個屋簷歇腳，四周的白霧卻忽然像捲浪般倒灌過來。"],
+    campfire:["腿開始發沉，你推開路邊一扇亮著微弱燈光的騎樓鐵門。",
+              "冷霧越壓越低，你找到一處背風且亮著暖光的小角落。"],
+    liar:["你在路口猶豫該往哪走，旁邊先有人朝你招了招手。"],
+    faction:["前面傳來壓低聲音的爭執，路只有這一條，繞不開。"],
+    rift:["空氣裡忽然飄來一股只屬於現實房間的氣味——像洗衣精與舊書頁。"],
+    echo:["霧裡有人輕輕叫了一聲你的名字，像極了記憶裡的嗓音。"],
+    altar:["前面亮著一盞穩定的暖光，不像霧裡隨意閃爍的舊燈管。"],
+    crossroad:["回過神時，四周的標示牌全指向同一個方向，你忘了剛才是怎麼轉進來的。"],
+    lostpack:["腳尖踢到一個軟沉沉的東西，低頭一看，是一只拉鍊半開的帆布背包。"],
+    hollow:["林道旁的舊公車亭裡傳來微弱的廣播電流聲，你順著聲音走近。"],
+    armory:["長廊盡頭的雜物間鐵門虛掩著，裡面露出整齊的儲物櫃。"],
+    dicestall:["夜市熄燈的角落裡亮著一盞小電池燈，有人在招呼路人試手氣。"],
+    ferry:["白霧裡忽然飄起細密雨絲，前方掛著「代寫書信 · 三文」木牌的小攤亮著一盞暖燈。"],
+    eyrie:["樓梯轉角傳來一聲細弱的貓叫，伴隨鐵欄杆輕輕晃動的聲響。"],
+    belltower:["教室走廊旁的廣播室亮著紅燈，擴音器斷斷續續響起下課鐘聲。"],
+    courier:["台階上坐著一個捧著明信片發呆的旅人，正反覆翻看郵戳。"],
+    bridge:["前方的舊人行天橋橫跨白霧，要往深處去，沒有別的路。"],
+    pilgrims:["霧裡傳來幾道零零落落的呼喊聲，像是一小群旅人彼此走散了。"],
+    hermit:["巷口亮著一盞檯燈，飄出淡淡的紅糖薑茶與藥膏氣味。"],
+    bandits:["幾名神色緊繃的旅人拿折疊椅和箱子把通道口堵住了。"],
+    wolves:["霧裡浮起幾個低頭喃喃自語的模糊身影，慢慢朝你靠攏。"],
+    revenant:["這段通道靜得發毛，一個停在原地的執念輪廓正反覆做著同一個動作。"],
+    comp_bard:["霧裡傳來一段走音的木吉他聲，彈一下、停一下。"],
+    comp_hunter:["前方的濃霧裡晃動著一束穩定的強光手電筒光柱。"],
+    comp_thief:["你正低頭整理隨身物品，忽然感覺牆角有人正悄悄打量你。"],
+    comp_mason:["前面傳來扳手敲打鐵門框的悶響，一下一下，很固執。"],
+    act1:["四周的白霧無聲退開，浮出一段你再熟悉不過的畫面。"],
+    act2:["眼前的景物驟然失焦，你再次被拉回那段還沒走完的重演裡。"],
+    act3:["白霧徹底停了下來，你的遺憾正安靜地等在一步之外。"]
   };
   var KIND_LURE = {
-    fight:["你想抄近路，卻一腳踏進了別人的地盤。"],
-    ally:["前面有點動靜，不像霧裡的東西，倒像個活人。你走過去看看。"],
-    choice:["前面的路被人擋住了。你沒有別的路好走，只好上前。"],
-    puzzle:["路在這裡斷了。你只能停下來，想辦法過去。"],
-    explore:["你在路邊注意到一點不尋常的東西，好奇心讓你多走了幾步。"],
-    trade:["霧裡透出一點燈火。走了這麼久，你想去問問路，也補點東西。"],
-    act:["你差點踩到腳邊的東西，低頭才看見它。"]
+    fight:["你想抄近路，卻一腳踏進了白霧最冷的那一塊。"],
+    ally:["前面有點動靜，不像霧裡的魘，倒像個活生生的旅人。"],
+    choice:["前面的路被人堵住了，你只好上前看看。"],
+    puzzle:["路在這裡斷了，你得先找出能過去的方法。"],
+    explore:["路邊有一處不太尋常的東西引起了你的注意。"],
+    trade:["霧裡透出一盞暖光，看起來有人在那裡擺攤歇腳。"],
+    act:["白霧往兩側退開，屬於你自己的畫面浮了出來。"]
   };
-  var CHAIN_LURE = ["路邊有一串舊腳印，鞋紋你認得。", "霧裡飄來一點熟悉的氣味，路在前面拐了個彎。"];
+  var CHAIN_LURE = ["路邊留著一串熟悉的腳印。", "霧裡飄來熟悉的人聲，路在前面拐了個彎。"];
   function pick(arr, salt){
     if (!arr || !arr.length) return "";
     var n = (S ? S.turnsUsed : 0) + (S ? S.regionIdx * 3 : 0) + (salt || 0);
@@ -149,12 +149,12 @@ var Bridge = (function(){
     var k = (typeof kindOf === "function" ? kindOf(id) : null) || ev.skel.kind || null;
     return fillText(pick(LURE[id]) || pick(KIND_LURE[k]) || "", ev);
   }
-  /* 守護者：不是「突然」出現——碎片一路指向這裡，這一區的路最後都通到它面前 */
+  /* 地區之魘：走完這座地區的路，執念的核心便浮在正前方 */
   function toGuardian(R){
     if (!S || S.mode === "tavern") return "";
     var lines = [
-      "背包裡的碎片從剛才就一直在發燙，越往" + R.name + "深處走越燙，像在替你指路。你順著它的方向走，路越來越窄，兩旁的岔路一條一條消失。",
-      "這一區的路走得差不多了。剩下的那一條往深處去，碎片的光在霧裡一明一暗。"
+      "走到" + R.name + "最深處，所有的岔路一條條消失，只剩這座地區最沉重的那團白霧擋在出口前。",
+      R.name + "的記憶重演快到盡頭了，攔住去路的地區之魘正靜靜守在最後那道門檻前。"
     ];
     return lines[(S.regionIdx || 0) % lines.length];
   }
@@ -421,64 +421,23 @@ function releaseHold(){
 })();
 
 
-/* ---------- 四、沒接說書人：固定路線與節點 ---------- */
+/* ---------- 四、排程結構：保留 Plot 物件介面，交由新版 [5,5,6] 動態排程運作 ---------- */
 var Plot = (function(){
   var ROUTE = ["forest", "ruins", "city"];
-  /* f：固定節點。r：留給連鎖事件（你先前的選擇會在這裡找上門），沒有連鎖時走預設的節點 */
-  var NODES = [
-    /* 低語森林：開場 */
-    { skel:"act1", slot:"act" }, { skel:"comp_bard", slot:"f" }, { skel:"liar", slot:"f", npc:"rim" },
-    { skel:"ambush", slot:"f" }, { skel:"campfire", slot:"sup" }, { skel:"hollow", slot:"f" },
-    /* 遺忘遺跡：展開與轉折 */
-    { skel:"act2", slot:"act" }, { skel:"armory", slot:"r" }, { skel:"faction", slot:"f", npc:"kain" },
-    { skel:"hermit", slot:"sup" }, { skel:"echo", slot:"echo", npc:"nova" },
-    /* 沉沒王城：收束 */
-    { skel:"belltower", slot:"r" }, { skel:"crossroad", slot:"r" }, { skel:"campfire", slot:"sup" },
-    { skel:"lostpack", slot:"r" }, { skel:"act3", slot:"act" }
-  ];
-  function wanted(){
-    if (/[?&]plot=random/.test(location.search)) return false;
-    if (/[?&]plot=fixed/.test(location.search)) return true;
-    return !(typeof Teller === "object" && Teller.on);
-  }
-  function usable(){
-    var ok = ROUTE.every(function(id){ return REGIONS.some(function(r){ return r.id === id; }); });
-    return ok && NODES.every(function(n){ return typeof skelById === "function" && skelById(n.skel); });
-  }
-  function schedule(){
-    return NODES.map(function(n){
-      var sk = skelById(n.skel), npc = n.npc || null;
-      if (!npc && sk.npc && sk.npc !== "any") npc = sk.npc;
-      return { skel:n.skel, affix:null, npc:npc, slot:n.slot, kind:kindOf(n.skel) };
-    });
-  }
+  function wanted(){ return false; }
+  function usable(){ return false; }
+  function schedule(){ return []; }
   return { ROUTE:ROUTE, wanted:wanted, usable:usable, schedule:schedule };
 })();
 
 (function(){
-  
-  registerHookStage("buildSchedule", "story/bridge:buildSchedule#11", 39.010, function(next){
-    return function(rng, regions){
-    try {
-      if (Plot.wanted() && Plot.usable() && regions && regions.length >= 3){
-        next.apply(this, arguments);        /* 照常走一遍亂數，種子的其餘部分（天賦、異象）不受影響 */
-        regions.splice(0, 3, Plot.ROUTE[0], Plot.ROUTE[1], Plot.ROUTE[2]);
-        Plot._built = true;
-        return Plot.schedule();
-      }
-    } catch (e){}
-    Plot._built = false;
-    return next.apply(this, arguments);
-  };
-  });
-  
   registerHookStage("newRun", "story/bridge:newRun#12", 39.011, function(next){
     return function(seedStr, charInput, opts){
     Plot._built = false;
     var r = next.apply(this, arguments);
     try {
       if (S && S.mode !== "tavern"){
-        S.plot = Plot._built ? "fixed" : "open";
+        S.plot = "branch16";
         S.log.push({ turn:0, type:"plot", plot:S.plot, route:S.regions.slice() });
         saveGame();
       }
@@ -489,34 +448,9 @@ var Plot = (function(){
 })();
 
 
-/* 主線三幕的文字：不再預設「你拿著手記、讀過手記」 */
+/* 威脅失敗時對象改用「對方」而非「它」 */
 (function(){
   try {
-    var a1 = skelById("act1"), a2 = skelById("act2"), a3 = skelById("act3");
-    if (a1 && a1.options && a1.options[2]){
-      a1.options[2].f = Object.assign({}, a1.options[2].f, { text:"霧什麼也沒回答，只有你的聲音被吞掉。手記還在你腳邊，封面上那枚記號被霧打得發亮。" });
-      a1.gSuc = Object.assign({}, a1.gSuc, { text:"這本手記的事，你記在心裡了。" });
-      a1.gFail = Object.assign({}, a1.gFail, { text:"霧把手記的墨跡泡得更開了。" });
-    }
-    if (a2 && a2.options && a2.options[1]){
-      var old2 = a2.options[1].t, lab2 = "比對界碑上的筆跡和記號";
-      a2.options[1].t = lab2;
-      a2.options[1].s = Object.assign({}, a2.options[1].s, { text:"你把界碑上的筆跡一筆一筆對過去：同一個人在這裡停過，把自己的名字刻上去又刮掉。刮痕底下還看得出一半：那是{g3}的稱號。" });
-      a2.options[1].f = Object.assign({}, a2.options[1].f, { text:"筆跡忽深忽淺，你只確定刻字的人在這裡停過很久，還刮掉過一個名字。" });
-      a2.desc = String(a2.desc).replace("讀名字、比對筆跡", "讀名字、比對筆跡");
-      (SUGGESTION_SETS.act2 || []).forEach(function(c){ if (c.text === old2) c.text = lab2; });
-    }
-    if (a3 && a3.options){
-      var oldL = a3.options.map(function(o){ return o.t; });
-      a3.options[0].t = "答應寫這一頁的人，把那個名字帶回家";
-      a3.options[1].t = "從字裡讀出寫這一頁的人真正的名字";
-      a3.name = "被撕下的最後一頁"; a3.actorLabel = "被撕下的最後一頁";
-      (SUGGESTION_SETS.act3 || []).forEach(function(c){ var k = oldL.indexOf(c.text); if (k >= 0) c.text = a3.options[k].t; });
-      if (EVENT_HINTS.act3) EVENT_HINTS.act3 = "這一頁說，守在門前的就是寫下它的人。答應帶那個名字回家、讀出真名，或燒掉這一頁。";
-      if (LOGIC_KEYS.act3) LOGIC_KEYS.act3.strong = LOGIC_KEYS.act3.strong.concat(["寫這一頁的人","寫下它的人"]);
-    }
-    if (ACT_GUARDIAN_KEYS[3]) ACT_GUARDIAN_KEYS[3] = ACT_GUARDIAN_KEYS[3].concat(["寫這一頁的人","寫下它的人","被撕下的"]);
-    /* 說謊的旅人不一定是男性；威脅失敗時對方是人，不是「它」 */
     var L = skelById("liar");
     if (L && L.options && L.options[0] && L.options[0].s)
       L.options[0].s = Object.assign({}, L.options[0].s, { text:String(L.options[0].s.text).replace("他只是想收", "{npcName}只是想收") });
@@ -525,7 +459,7 @@ var Plot = (function(){
 })();
 
 
-/* {writer}：誰寫的這一頁，照你實際看過的東西說 */
+/* {writer}：保底替換 */
 (function(){
   
   registerHookStage("storyFill", "story/bridge:storyFill#13", 39.012, function(next){
@@ -537,52 +471,38 @@ var Plot = (function(){
 })();
 
 
-/* 守護者對手記的那句話：照手記的實際下落說 */
+/* 地區之魘對個人夢魘的呼應 */
 (function(){
   
   registerHookStage("actGuardianLine", "story/bridge:actGuardianLine#14", 39.013, function(next){
     return function(){
-    var i = S.regionIdx, a = S.acts[i + 1], g = regionNow().guardian;
-    if (!a) return null;
-    if (i === 0){
-      var j = Facts.journal();
-      if (j === "gone") return "「那本手記，你丟在路上了。」" + g + "說，「寫的人也從這裡走過，問過我同一個問題。你不想知道他問了什麼，那就自己回答。」";
-      if (j === "left") return "「你從那本手記旁邊走過去了。」" + g + "說，「寫的人也從這裡走過。他留下的話，你沒有帶來。」";
-      if (j === "unread" || j === "called") return "「你懷裡那本手記，你沒有翻開。」" + g + "說，「寫的人也從這裡走過，問過我同一個問題。」";
-    }
-    if (i === 2 && a.idx == null) return "「那一頁你讀過了。」" + g + "說，「讀完之後怎麼對待它，你沒有說，霧也就不替你說。」";
     return next.apply(this, arguments);
   };
   });
 })();
 
 
-/* 幕間銜接：碎片還沒拿到時不說「碎片在發燙」；沒看過那種字跡就不說「熟悉的字跡」；失憶的旅人認不得自己的房間 */
+/* 幕間銜接 */
 (function(){
   
   registerHookStage("Bridge.lure", "story/bridge:Bridge.lure#15", 39.014, function(next){
     return function(ev){
     var id = ev && ev.skel ? ev.skel.id : "";
     if (S && S.mode !== "tavern"){
-      if (id === "act3" && !Facts.knowsHand()) return "石縫裡有一角紙片在風裡抖，像有人特意把它留在這裡。";
-      if (id === "rift" && Facts.amnesia()) return "空氣裡忽然有一股不屬於這裡的味道，像舊書。你說不上來在哪聞過，腳卻先停了下來。";
-      if (id === "act2" && Facts.journal() === "gone") return "路邊有一塊被人特意擺正的石頭，上面刻著你掌心那枚記號。";
+      if (id === "rift" && Facts.amnesia()) return "空氣裡忽然飄來一股熟悉卻說不上來源的氣味，你的腳步不自覺慢了下來。";
     }
     return next.apply(this, arguments);
   };
   });
   registerHookStage("Bridge.toGuardian", "story/bridge:Bridge.toGuardian#16", 39.015, function(next){
     return function(R){
-    var r = next.apply(this, arguments);
-    if (S && !S.shards && /背包裡的碎片從剛才就一直在發燙/.test(r))
-      r = "你身上還沒有碎片，可越往" + R.name + "深處走，掌心那枚記號越燙，像在回應深處的什麼。你順著它走，路越來越窄，兩旁的岔路一條一條消失。";
-    return r;
+    return next.apply(this, arguments);
   };
   });
 })();
 
 
-/* 上一幕的後果：照實際的去留寫（誰跑了、誰被晾在身後、手記在哪） */
+/* 上一幕的後果：照實際的去留寫 */
 (function(){
   
   registerHookStage("rememberScene", "story/bridge:rememberScene#17", 39.016, function(next){
@@ -604,21 +524,17 @@ var Plot = (function(){
     try {
       if (prev && !(prev.npcId && nextNpcId && prev.npcId === nextNpcId)){
         var away = /^disengage|cold-farewell/.test(prev.route || "");
-        if (prev.npcId === "rim" && prev.skelId !== "merchant"){
+        if (prev.npcId === "lin" && prev.skelId !== "merchant"){
           var settled = prev.skelId === "chain_liar3" && (prev.outcome === "success" || prev.outcome === "crit");
-          if (prev.fled) return "莉姆早就跑得不見人影，霧裡只剩你一個人的腳步聲。";
-          if (!settled) return away ? "你沒再理會莉姆。走出好一段路，身後也沒有人追上來。"
-                                   : "莉姆的身影在身後縮成一個小點，很快被霧蓋住了。";
+          if (prev.fled) return "林姐早就溜得不見人影，霧裡只剩你一個人的腳步聲。";
+          if (!settled) return away ? "你沒再理會林姐。走出好一段路，身後也沒有人追上來。"
+                                   : "林姐的身影在身後縮成一個小點，很快被白霧蓋住了。";
         }
-        if (prev.npcId === "nova" && (away || prev.intent === "flee"))
-          return "你沒有回頭。諾瓦的殘影在身後散成細塵，那句沒說完的話也一起散了。";
+        if (prev.skelId === "ferry")
+          return "渡口屋簷下的細雨聲漸漸遠去，走出十步外，地面又乾了起來。";
         if (prev.fled && prev.npcId && NPCS[prev.npcId]) return NPCS[prev.npcId].name + "趁亂溜走了，你沒有追。霧很快把那條路蓋住。";
-        if (prev.skelId === "act1"){
-          var j = Facts.journal();
-          if (j === "gone") return "被你毀掉的手記留在身後，霧很快把它蓋住了。";
-          if (j === "left") return "那本手記被你留在原地，你沒有回頭。";
-          if (j === "unread" || j === "called") return "那本沒翻開的手記壓在懷裡，比看起來還要沉。";
-        }
+        if (prev.skelId === "act1" || prev.skelId === "act2")
+          return "剛才屬於你自己的夢魘畫面退回白霧深處，空氣重新變得冰涼。";
       }
     } catch (err){}
     return next.apply(this, arguments);
@@ -635,8 +551,8 @@ var Plot = (function(){
   };
   CHAIN_NEXT.echo = function(ok, idx, e){
     var r = (e && e.verdict && e.verdict.route) || "";
-    var foe = /^disengage|cold-farewell/.test(r) ? "上次被你丟在身後的" : (ok ? "上次聽你說完話的" : "上次沒能把話說完的");
-    queueChain("chain_echo2", foe, "echo", 2, "nova");
+    var foe = /^disengage|cold-farewell/.test(r) ? "上次被你甩在身後的那道" : (ok ? "上次你停下來聽過的那道" : "上次沒能聽完的那道");
+    queueChain("chain_echo2", foe, "echo", 2, null);
   };
 })();
 
@@ -645,10 +561,10 @@ var Plot = (function(){
 function failAfterLine(e, person, curText){
   try {
     var r = (e && e.verdict && e.verdict.route) || "";
-    if (/^disengage|cold-farewell|trust|journal-destroy|joke/.test(r) || e.intent === "flee") return "";
+    if (/^disengage|cold-farewell|trust|joke/.test(r) || e.intent === "flee") return "";
     if (typeof Narration === "object" && Narration.sentences(curText) >= 3) return "";
-    var echoLike = e.npcId === "nova" || e.skel === "echo" || /^chain_echo/.test(e.skel || "");
-    var pool = echoLike ? ["殘影沒有怪你，只是又淡了一點。", "那句話停在半空，霧慢慢把它收了回去。"]
+    var echoLike = e.skel === "echo" || /^chain_echo/.test(e.skel || "");
+    var pool = echoLike ? ["那道輪廓沒有逼近，只是又淡了一點。", "那句話停在半空，白霧慢慢把它收了回去。"]
       : person ? ["這件事沒能了結。對方勉強朝你點了點頭，眼神卻暗了下去——你有種感覺，你們還會再碰上。",
                   "對方沒再多說什麼。你走開時回頭看了一眼，那人還站在原地，像在想下一步該怎麼辦。",
                   "事情沒有照你想的走。對方別開臉，你也沒再多說。"]
@@ -661,21 +577,13 @@ function failAfterLine(e, person, curText){
 }
 
 
-/* 被毀掉的手記、相信說謊的人：這兩種做法以前會被硬塞進別的選項 */
+/* 玩笑話與相信說謊的人：直接路由處理 */
 (function(){
   var TRUST = /(信你|相信你|跟你走|走你說的|照你說的走|聽你的|帶路吧|帶我走)/;
   /* VerdictPipeline 插槽，順序鍵 39（guard 之內）；回傳 null 交給 routeCore */
   VerdictPipeline.routeBridge = function(sk, intentId, text, parse){
     try {
       if (sk && S && S.mode !== "tavern"){
-        if (sk.id === "act1" && Facts.destroyed(text)){
-          var tx = String(text || "");
-          var t1 = "你沒有翻開它。" + (/(燒|火)/.test(tx) ? "手記在火裡捲起邊，封面上那枚記號被燒成一團黑。"
-                 : /撕/.test(tx) ? "紙頁在你手裡撕成碎片，落進泥裡，封面上那枚記號也跟著碎了。"
-                 : /(丟|扔|拋)/.test(tx) && !/(劈|砍|踩|踢)/.test(tx) ? "手記落進霧裡，連落地的聲音都沒有。"
-                 : "手記在你手下散成一團濕紙，封面上那枚記號被泥水蓋住了。") + "四周的霧靜了一瞬，又照常流動。";
-          return { attr:null, dc:0, sEff:{ text:t1 }, fEff:{ text:t1 }, label:sk.name + " · 毀掉手記", optionIdx:null, verdictRoute:"journal-destroy" };
-        }
         /* 玩笑話裡說要做的事不是真的去做：不擲骰、不照關鍵字套進場景選項 */
         if (parse && (parse._understood || []).indexOf("joke") >= 0){
           var tj = "你說完自己先笑了。笑聲在霧裡散開，肩膀跟著鬆了一點。";
@@ -684,8 +592,8 @@ function failAfterLine(e, person, curText){
         if (sk.id === "liar" && TRUST.test(String(text || "")) && !IntentParser._negated(String(text), String(text).search(TRUST))){
           var o0 = sk.options[0] || {};
           return { attr:"感", dc:12,
-            sEff:{ gold:-5, att:1, text:"你跟著{npcName}走進一條窄路。近路是真的，走到盡頭時，{npcName}攤開手：「引路費，五枚就好。」你付了錢，省下了半天腳程。" },
-            fEff:o0.f || { hp:-7, text:"你信了對方的話，走進一條死路。" },
+            sEff:{ gold:-5, att:1, text:"你跟著{npcName}鑽進一條窄巷。近路是真的，走到出口時，{npcName}攤開手：「帶路費，五塊就好。」你付了錢，省下不少力氣。" },
+            fEff:o0.f || { hp:-7, text:"你信了對方的話，結果拐進一條積滿雜物的死巷。" },
             label:"相信對方，走那條近路", optionIdx:null, verdictRoute:"trust" };
         }
       }
@@ -747,18 +655,17 @@ function failAfterLine(e, person, curText){
 })();
 
 
-/* 不是商人那一幕時，莉姆不再用賣貨的口氣回答 */
-/* 同一個 NPC 在不同事件裡扮演不同角色：台詞、稱號、回答都跟著這一幕的角色走（莉姆在「說謊的旅人」裡不是貨攤主人） */
+/* 同一個 NPC 在不同事件裡扮演不同角色：林姐在「說謊的旅人」裡不是舊物攤主 */
 var NpcRole = (function(){
   var ROLES = {
-    rim:{ liar:{ title:"路口的說客",
-      lines:{ low:["「不信就算了。霧裡迷了路，可別說我沒提醒你。」","「你這眼神，像在查帳。放心，我今天不收錢——大概。」"],
-              mid:["「近路就在那邊，走不走隨你，我只是好心。」","「靴子乾？我走得快，水沒來得及沾上。」","「信我一次，你能省下半天腳程。」"],
-              high:["「好吧，跟你說句實話：那條路我也只走過一半。」","「你看得出我在說謊，還願意聽我說完。這種人不多。」"] },
-      answers:["莉姆眨眨眼：「這問題問得好，可惜我現在只想知道你要不要走那條近路。」",
-               "莉姆把帳本往懷裡一收：「知道的我都說了。剩下的，你自己看。」",
-               "莉姆笑了笑，沒有正面回答：「霧裡的事，問一個人是不夠的。」"],
-      off:/(貨單|有貨|藥水有貨|價格|付不起|要不要看看別的|童叟無欺|看貨|天平|錢袋|做生意|賒)/ } }
+    lin:{ liar:{ title:"路口的說客",
+      lines:{ low:["「不信就算了。霧裡迷了路，可別說我沒提醒你。」","「你這眼神，像在審問。放心，我今天不推銷東西。」"],
+              mid:["「近路就在那邊，走不走隨你，我只是順口提醒。」","「鞋底乾？我走得快，水沒沾上而已。」","「信我一次，省得你多繞半小時。」"],
+              high:["「好吧，跟你說句實話：那條巷子我也只走過一半。」","「你看得出我在繞彎子，還願意聽我說完。這種人不多。」"] },
+      answers:["林姐眨眨眼：「這問題問得好，可惜我現在只想知道你要不要走那條近路。」",
+               "林姐把手插進外套口袋：「知道的我都說了。剩下的，你自己看。」",
+               "林姐笑了笑，沒有正面回答：「霧裡的事，問一個人是不夠的。」"],
+      off:/(貨單|有貨|賣貨|價格|付不起|要不要看看別的|看貨|舊物攤|做生意|賒)/ } }
   };
   function roleOf(npcId){
     if (!S || !S.current || !S.current.skel || !ROLES[npcId]) return null;

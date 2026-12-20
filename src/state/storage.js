@@ -80,28 +80,45 @@ function loadGameCore(){
     var raw = StorageAdapter.get(SAVE_KEY);
     if (!raw) return false;
     var state = JSON.parse(raw);
-    if (!state || [2,3,4].indexOf(state.version) < 0) return false;
+    if (!state || [2,3,4,5].indexOf(state.version) < 0) return false;
     if (state.questRun) return QuestActions.restore(state, raw);
     S = state;
     try { scrubMemory(S); } catch (_e){}
     if (S.version === 2){
-      /* 舊版 12 事件存檔遷移：補滿 18 事件，肖像 id 不變直接相容 */
+      /* 舊版 12 事件存檔遷移：補滿 16 事件 */
       var pad = ["ambush","campfire","merchant","traveler","trap","crossroad"];
       var pi = 0;
-      while (S.schedule.length < 18) S.schedule.push({ skel:pad[pi++ % pad.length], affix:null, npc:pad[(pi-1)%pad.length] === "merchant" ? "rim" : null });
-      S.version = 3;
+      while (S.schedule.length < 16) S.schedule.push({ skel:pad[pi++ % pad.length], affix:null, npc:pad[(pi-1)%pad.length] === "merchant" ? "lin" : null });
+      S.version = 5;
     }
-    S.version = 4;
+    S.version = 5;
     if (!S.runId) S.runId = newClientRunId(); /* Phase 2：舊存檔補通關紀錄去重鍵，下次存檔寫回 */
     S.mode = S.mode || "main";
     S.quest = S.quest || null;
     S.questWins = S.questWins || 0;
+    if (S.mind == null) S.mind = S.maxMind || 100;
+    if (S.maxMind == null) S.maxMind = 100;
+    if (!S.echoCard) S.echoCard = "missed_call";
+    if (!S.crossing) S.crossing = "sleep_phone";
+    if (!S.gender) S.gender = "m";
+    if (!S.reactions) S.reactions = { face:0, letgo:0, evade:0, immerse:0, rewrite:0, mend:0 };
+    if (!S.nightmareMemory) S.nightmareMemory = { who:"", place:"", obj:"", details:[], answered:0, foggy:0 };
+    if (S.ferryVisits == null) S.ferryVisits = 0;
+    if (!S.ferryAnomaliesShown) S.ferryAnomaliesShown = [];
+    if (!S.echoCardUsed) S.echoCardUsed = { shieldUsed:false, talkRerollUsed:false, warnedRegions:{} };
+    if (!S.paintedClues) S.paintedClues = [];
+    if (!S.regionHazyClues) S.regionHazyClues = {};
+    if (!S.regionRelicFails) S.regionRelicFails = {};
+    if (!S.hotspotsDone) S.hotspotsDone = {};
+    if (!S.attitudes) S.attitudes = { jianglai:0, xiaoman:0, lin:0 };
+    ["jianglai","xiaoman","lin"].forEach(function(k){ if (S.attitudes[k] == null) S.attitudes[k] = 0; });
+    if (!S.metNpc) S.metNpc = { jianglai:false, xiaoman:false, lin:false };
     if (!S.travelerId){
       var migMeta = loadMeta(), migT = activeTraveler(migMeta);
       if (migT) S.travelerId = migT.id;
     }
     S.skills = S.skills || [];
-    /* 舊存檔：旅途中未領的技能改到大廳「權柄之座」領（份數由等級推算） */
+    /* 舊存檔：旅途中未領的技能改到「記憶烙印」領（份數由等級推算） */
     S.pendingSkill = 0;
     S.skillLearnOpen = false;
     S.skillOptions = null; S._skillVerdict = null;
@@ -129,7 +146,7 @@ function loadGameCore(){
     S.guessWrongTotal = S.guessWrongTotal || 0;
     if ((S.guardianFails || 0) >= GUARDIAN_TRIES && S.pendingNext !== "guardian-bargain") S.guardianFails = GUARDIAN_TRIES - 1;
     S.bloodPacts = S.bloodPacts || 0;
-    if (!S.regionCounts) S.regionCounts = (S.schedule && S.schedule.length > 16) ? [6,6,6] : [6,5,5];
+    if (!S.regionCounts) S.regionCounts = (S.mode === "tavern") ? [6] : [5,5,6];
     S._askCount = S._askCount || 0;
     S._cheatCount = S._cheatCount || 0;
     lastStageKey = ""; lastStageBaseKey = "";
