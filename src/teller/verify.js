@@ -113,31 +113,44 @@
     return false;
   };
   /* 入座真測試 */
-  function verifySeat(provider, model, key, status){
-    var old = (typeof ByokTeller === "object") ? ByokTeller._load() : null;
+  async function verifySeat(provider, model, key, status){
+    var finishInvite = TellerPipeline.beginByokInvite?.();
+    setVerified(null);
+    Teller.on = false;
     ByokTeller.set({ provider:provider, model:model, key:key });
-    status("正在驗證說書人判讀與敘事……");
+    var stage = "判讀";
+    status("正在驗證說書人判讀……");
     var ctx = { phase:"explore", inventory:[], all_items:[], other_guardians:[], story:{ revealed:[], price:false } };
-    return ByokTeller.call("intent", { text:"我仔細觀察四周的霧", ctx:ctx }, 30000).then(function(j){
-      if (!j || !j.ok || !j.result || !j.result.kind) throw Object.assign(new Error("format"), { code:"format" });
-      return ByokTeller.call("narrate", { ctx:ctx, input:"我仔細觀察四周的霧",
+    try {
+      var intent = await ByokTeller.call("intent", { text:"我仔細觀察四周的霧", ctx:ctx }, 30000);
+      if (finishInvite?.() === false) return false;
+      if (!intent?.ok || !intent.result?.kind) throw Object.assign(new Error("format"), { code:"format" });
+      stage = "敘事";
+      status("判讀已通過，正在驗證敘事……");
+      var narration = await ByokTeller.call("narrate", { ctx:ctx, input:"我仔細觀察四周的霧",
         template:"你蹲下來，霧貼著地面慢慢流，遠處有水聲。你把手按在濕冷的石頭上，等霧散開一點。",
         outcome:"成功", gained:[], lost:[], changes:[] }, 30000);
-    }).then(function(j){
-      if (!j || !j.ok || typeof j.text !== "string" || j.text.length < 8)
+      if (!narration?.ok || typeof narration.text !== "string" || narration.text.length < 8)
         throw Object.assign(new Error("format"), { code:"format" });
+      if (finishInvite?.(true) === false) return false;
       setVerified({ provider:provider, model:model });
       Teller._misses = 0; Teller.missesByKind = {}; Teller.lastError = null;
       Teller._disabled55 = false; Teller._disabledToast55 = false; Teller.init();
       status("已驗證，說書人已入座（" + ByokTeller.PROVIDERS[provider].label + "・" + model + "），接下來的旅程由他來說。找貓委託只判讀自由輸入，場景敘事仍照書中寫好的文字。");
       return true;
-    }).catch(function(e){
+    } catch(e){
+      if (finishInvite?.() === false) return false;
       var code = (e && e.code) || "bad";
-      Teller.lastError = { kind:"verify", code:code, at:Date.now() };
+      var diagnostic = [stage + "驗證失敗"];
+      if (e?.httpStatus) diagnostic.push("HTTP " + e.httpStatus);
+      if (e?.providerStatus) diagnostic.push(e.providerStatus);
+      Teller.lastError = { kind:"verify",code:code,stage:stage,httpStatus:e?.httpStatus,providerStatus:e?.providerStatus,at:Date.now() };
       setVerified(null); Teller.on = false;
-      status("已設定但未驗證：" + (ERR55[code] || code) + "。說書人尚未入座，旅程由規則之書講述；換名號或換一家再請一次。");
+      var retry = e?.retryAfter > 0 ? "。供應商建議等待 " + e.retryAfter + " 秒" : "";
+      status("已設定但未驗證（" + diagnostic.join(" · ") + "）。" +
+        (e?.hint || ERR55[code] || code) + retry + "。旅程由規則之書講述。");
       return false;
-    });
+    }
   }
   window.__verifySeat55 = verifySeat;
   /* 設定介面守衛：換供應商清金鑰、入座攔截真測試、狀態分級文案 */
@@ -172,7 +185,10 @@
         save.disabled = true;
         verifySeat(provider, model, key, function(t){ if (statusEl) statusEl.textContent = t;
             if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); })
-          .then(function(){ save.disabled = false; if (keyEl){ keyEl.value = ""; keyEl.placeholder = "已有一把金鑰，留空沿用"; }
+          .then(function(){ save.disabled = false; if (keyEl && keyEl.value.trim() === key){
+              keyEl.value = "";
+              if (ByokTeller.configured()) keyEl.placeholder = "已有一把金鑰，留空沿用";
+            }
             if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(); });
       }, true);
     }

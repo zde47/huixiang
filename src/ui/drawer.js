@@ -46,6 +46,7 @@ function codexHtml(){
 function skillBarHtml(){
   if (!S.skills || !S.skills.length) return "";
   var chips = S.skills.map(function(sk, i){
+    if (sk.authority) return "";
     var armed = S.armedSkill === i;
     var cd = Math.max(0, (sk.cdUntil || 0) - S.turnsUsed);
     var dis = !skillUsable(sk) && !armed;
@@ -53,7 +54,7 @@ function skillBarHtml(){
       esc(sk.icon || "✦") + " " + esc(sk.name) + "（" + skillAttrName(sk) + " +" + sk.bonus +
       " · 剩 " + sk.uses + " 次" + (cd ? " · 冷卻 " + cd + " 幕" : "") + (armed ? " · 已啟用" : "") + "）</button>";
   }).join("");
-  return '<div class="skill-bar"><span class="sb-k">權 柄 技 能</span>' + chips +
+  return !chips ? "" : '<div class="skill-bar"><span class="sb-k">權 柄 技 能</span>' + chips +
     '<span class="sans" style="font-size:.78rem;color:var(--ink-soft)">點一下啟用，下一次判定生效</span></div>';
 }
 
@@ -129,7 +130,7 @@ function renderSkillVerdict(v){
     (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。</div>";
   rows += '<div class="vc-row">賦予權柄：<b>〈' + esc(v.name) + "〉</b>" + (v.attr === "all" && !(v.attrs && v.attrs.length) ? "任意判定" : skillAttrName(v) + "判定") +
     " <b>+" + v.bonus + "</b> · 共 " + v.uses + " 次 · 冷卻 " + v.cooldown + " 幕" +
-    (v.debuff ? " · " + esc(v.debuff) : "") + (v.unlock ? " · " + esc(v.unlock) : "") + "</div>";
+    (v.debuff ? " · " + esc(v.debuff) : "") + "</div>";
   area.innerHTML = '<div class="verdict-card"><span class="vc-k">主 神 裁 定</span>' +
     '<div class="vc-name">〈' + esc(v.name) + "〉</div>" + rows +
     '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
@@ -519,6 +520,12 @@ var chips = [
 S.traits.forEach(function(t){ chips.push({ icon:"◆", name:"特質〈" + t.name + "〉", desc:t.desc + "（相關" + ATTR_NAME[t.attr] + "判定 +1）", weak:false }); });
 chips.push({ icon:"◇", name:"弱點〈" + S.weakness.name + "〉", desc:S.weakness.desc + "（相關" + ATTR_NAME[S.weakness.attr] + "判定 -1）", weak:true });
 (S.skills || []).forEach(function(sk){
+  var status = customSkillStatus(S,sk);
+  if (status){
+    chips.push({ icon:sk.icon || "✦",name:"權柄〈" + sk.name + "〉",
+      desc:"Lv." + status.stage.level + " · " + customStageText(status.stage) + "剩 " + status.uses + " 次。可在新版找貓發動。",weak:false });
+    return;
+  }
   chips.push({ icon:sk.icon || "✦", name:"權柄〈" + sk.name + "〉",
     desc:(sk.desc || "") + "（" + skillAttrName(sk) + "判定 +" + sk.bonus +
       " · 剩 " + sk.uses + "/" + sk.maxUses + " 次 · 冷卻 " + sk.cooldown + " 幕" +

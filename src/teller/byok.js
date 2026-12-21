@@ -46,7 +46,13 @@ var ByokTeller = (function(){
   function configured(){ return !!load(); }
   function publicCfg(){ var c = load(); return c ? { provider:c.provider, model:c.model, hasKey:true } : null; }
   function err(code){ var e = new Error(code); e.code = code; return e; }
-  function statusCode(st, j){ return classifyHttp55(st, j); }
+  function requestError(response){
+    var failure = TellerPrompts.providerFailure55(response.status,response.j,response.retryAfter);
+    return Object.assign(err(failure.code),failure);
+  }
+  function canRetryFormat(response){
+    return [400,422].includes(response.status) && classifyHttp55(response.status,response.j) === "http";
+  }
   function httpJson(url, opt, ms, signal){
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = setTimeout(function(){ if (ctl) ctl.abort(); }, ms || 20000);
@@ -55,7 +61,9 @@ var ByokTeller = (function(){
     if (signal && ctl){ if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", function(){ ctl.abort(); }, { once:true }); }
     return fetch(url, o).then(function(r){
       clearTimeout(timer);
-      return r.json().catch(function(){ return null; }).then(function(j){ return { status:r.status, ok:r.ok, j:j }; });
+      return r.json().catch(function(){ return null; }).then(function(j){
+        return { status:r.status,ok:r.ok,j:j,retryAfter:r.headers?.get("Retry-After") };
+      });
     }, function(e){
       clearTimeout(timer);
       /* 瀏覽器把 CORS 擋下與斷網都丟 TypeError，無法可靠分辨，統一標 net-cors 讓 UI 提示換一家 */
@@ -64,7 +72,10 @@ var ByokTeller = (function(){
   }
 async function handleApi(kind, body, signal){
   const ctx = (body && typeof body.ctx === "object" && body.ctx) || {};
+  const run = (k,j,p) => runJob(k,j,p,signal);
+  if (kind === "authority") return handleCustomAuthority(body.request,run);
   if (kind === "intent"){
+    if (ctx.task?.protocol === RULING_VERSION) return handleRuling(ctx.task,body.text,run);
     const text = clean(body.text, 240);
     if (!text) return { ok:false };
     if (ctx.task && ctx.task.protocol === QuestIntentProtocol.protocol)
@@ -109,34 +120,41 @@ async function handleApi(kind, body, signal){
     var p = PROVIDERS[c.provider], model = c.model || p.model;
     var ms = job.timeout || 20000;
     if (p.kind === "anthropic"){
-      var r = await httpJson(p.base + "/messages", {
-        method:"POST",
-        headers:{ "content-type":"application/json", "x-api-key":c.key,
+      var anthropicHeaders = { "content-type":"application/json", "x-api-key":c.key,
           "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
-        body:JSON.stringify({ model:model, max_tokens:job.maxTokens || 2000, system:job.system, output_config:{ format:{ type:"json_schema", schema:job.schema } },
-          messages:[{ role:"user", content:job.user + "\n\n只輸出一個 JSON 物件，不要其他文字。" }] })
-      }, ms, signal);
-      if (!r.ok) throw err(statusCode(r.status, r.j));
+          params = { model:model, max_tokens:job.maxTokens || 2000, system:job.system, output_config:{ format:{ type:"json_schema", schema:job.schema } },
+            messages:[{ role:"user", content:job.user + "\n\n只輸出一個 JSON 物件，不要其他文字。" }] };
+      var sendAnthropic = () => httpJson(p.base + "/messages", {
+        method:"POST",headers:anthropicHeaders,body:JSON.stringify(params)
+      },ms,signal);
+      var r = await sendAnthropic();
+      if (job.strictRuling && canRetryFormat(r)){
+        delete params.output_config;
+        r = await sendAnthropic();
+      }
+      if (!r.ok) throw requestError(r);
       if (r.j && r.j.stop_reason === "refusal") throw err("format");
       var text = contentText55({ content: r.j && r.j.content });
+      if (job.strictRuling) return text;
       try { return parseJsonLoose(text); } catch (e){ throw err("format"); }
     }
     var messages = [{ role:"system", content:job.system }, { role:"user", content:job.user }];
-    var full = { model:model, messages:messages, temperature:0.2, max_tokens: job.maxOut || job.maxTokens || 2000 };
+    var full = { model:model, messages:messages, temperature:job.temperature ?? 0.2, max_tokens: job.maxOut || job.maxTokens || 2000 };
     full.response_format = { type:"json_schema", json_schema:{ name:"teller", strict:false, schema:job.schema } };
     if (p.effort || /qwen3|deepseek|gpt-5|^o[134]/i.test(model)) full.reasoning_effort = "low";
     var headers = { "content-type":"application/json", authorization:"Bearer " + c.key };
     if (c.provider === "openrouter") headers["x-title"] = "huixiang";
     var rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify(full) }, ms, signal);
-    if (rr.status === 400 || rr.status === 422){
+    if (canRetryFormat(rr)){
       var full2 = Object.assign({}, full, { response_format:{ type:"json_object" } });
       rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify(full2) }, ms, signal);
     }
-    if (rr.status === 400 || rr.status === 422)
+    if (canRetryFormat(rr))
       rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify({ model:model, messages:messages, max_tokens:full.max_tokens }) }, ms, signal);
-    if (!rr.ok) throw err(statusCode(rr.status, rr.j));
+    if (!rr.ok) throw requestError(rr);
     var msg = rr.j && rr.j.choices && rr.j.choices[0] && rr.j.choices[0].message;
     var content = contentText55(msg);
+    if (job.strictRuling) return content;
     if (!content) throw err("format");
     try { return parseJsonLoose(content); } catch (e){ throw err("format"); }
   }
@@ -165,9 +183,11 @@ async function handleApi(kind, body, signal){
   TellerPipeline.byokPost = function(teller, kind, body, ms){
     var self = teller;
     return ByokTeller.call(kind, body, Math.max(ms || 12000, 12000) + 8000).then(function(j){
+      if (kind === "authority" || body.ctx?.task?.protocol === RULING_VERSION) return j;
       if (j && j.ok){ self._misses = 0; return j; }
       throw new Error("teller-miss");
     }).catch(function(e){
+      if (kind === "authority" || body.ctx?.task?.protocol === RULING_VERSION) throw e;
       self._misses++;
       if (self._misses >= 4 && ByokTeller.configured()){ /* 連續失手先退規則引擎，金鑰保留可再試 */ self.on = false; }
       throw e;
@@ -303,9 +323,14 @@ async function handleApi(kind, body, signal){
       if (!key){ status("先貼上金鑰，再按「測試連線」。沒金鑰時，旅程由規則之書講述。"); return; }
       if (/\s/.test(key) || key.length < 8){ status("金鑰格式看起來不對（太短，或含空白）。"); return; }
       var btn = el("by-test"); btn.disabled = true;
-      status("說書人清了清喉嚨……");
-      ByokTeller.listModels(provider(), key).then(function(models){
+      var testedProvider = provider();
+      function sameTest(){
         btn.disabled = false;
+        return el("by-test") === btn && provider() === testedProvider && readKey() === key;
+      }
+      status("說書人清了清喉嚨……");
+      ByokTeller.listModels(testedProvider, key).then(function(models){
+        if (!sameTest()) return;
         tested = true; testFailed = false; warned = false;
         var def = ByokTeller.PROVIDERS[provider()].model;
         var cur = ByokTeller._load();
@@ -320,7 +345,7 @@ async function handleApi(kind, body, signal){
         el("by-model-manual").disabled = false;
         status("連上了，這家有 " + models.length + " 位名號可挑。選好後按「請這位說書人」。");
       }, function(e){
-        btn.disabled = false;
+        if (!sameTest()) return;
         tested = false; testFailed = true; warned = false;
         var def = ByokTeller.PROVIDERS[provider()].model;
         var sel = el("by-model");
@@ -360,7 +385,7 @@ async function handleApi(kind, body, signal){
     var cur = ByokTeller.publicCfg();
     if (cur) status("說書人已就座（" + ByokTeller.PROVIDERS[cur.provider].label + "・" + cur.model + "）。想換人，照上面順序重新請一次。");
     if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
-    if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave();
+    if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(true);
   }
   window.openTellerSeat = openSeat;
   /* 大廳圖示：seat.js（server 設定可用時）或這裡建立，點擊一律開公開入口；

@@ -339,7 +339,7 @@ async function checkInBrowser(){
     verify(!q().dog.helped, "discovery is not assistance");
     act("把肉乾留給野狗");
     equal(q().questInventory.jerky, 0, "aid consumes owned food");
-    act("繞小巷");
+    verify(q().dog.resolved, "feeding the family opens the return path");
     act("帶煤球回酒館");
     act("交還煤球");
     equal(loadMeta().travelers[0].questAchievements.mist_family, true, "aid achievement persisted once");
@@ -349,10 +349,11 @@ async function checkInBrowser(){
     rescue();
     S.traits.push({ name:"鐵骨", attr:"力", desc:"強健的體魄" });
     S.inventory.push("缺口長劍");
+    if (!S.inventory.includes("星塵粉")) S.inventory.push("星塵粉");
     S.skills.push({ name:"測試權柄", icon:"✦", attr:"力", bonus:2, uses:2, cooldown:2 });
     saveGame();
     useItem("缺口長劍");
-    useItem("星塵粉");
+    useItemCore("星塵粉");
     click('[data-skill="' + (S.skills.length - 1) + '"]');
     verify(S.armedSkill != null, "shared skill UI arms power");
     act("察看木架旁");
@@ -556,7 +557,7 @@ async function checkInBrowser(){
         equal(S.current.skel.id, "q" + id + (i + 1), "legacy active scene");
         const priorRoll = rollCheck;
         rollCheck = (attr, dc, opts) => { rolls.push(20); return priorRoll(attr, dc, opts); };
-        try { click('[data-suggest="0"]'); }
+        try { click('[data-suggest="0"]'); click("#free-send"); }
         finally { rollCheck = priorRoll; }
         verify(S.awaiting, "legacy first card resolves");
         if (i === 1 && id === "cat"){
@@ -581,7 +582,7 @@ async function checkInBrowser(){
     equal(S.phase, "event", "main trial enters first scene");
     const priorRoll = rollCheck;
     rollCheck = (attr, dc, opts) => { rolls.push(20); return priorRoll(attr, dc, opts); };
-    try { click('[data-suggest="0"]'); }
+    try { click('[data-suggest="0"]'); click("#free-send"); }
     finally { rollCheck = priorRoll; }
     verify(S.awaiting && S.log.some(e=>e.type==="check"), "main event resolves");
     verify(loadGame(), "main save resumes");
@@ -637,7 +638,7 @@ async function checkInBrowser(){
     Teller.on = true;
     Teller._post = (kind, body) => {
       equal(kind, "intent", "intent endpoint");
-      equal(body.ctx.task.protocol, "quest-intent-v1", "new protocol");
+      equal(body.ctx.task.protocol, "free-action-v2", "new protocol");
       return Promise.resolve(respond(body));
     };
   }
@@ -859,7 +860,7 @@ async function checkInBrowser(){
     const before = snap();
     simulated(() => Promise.reject(new Error("service unavailable")));
     equal(await say("小心撬開木架"), false, "provider failure");
-    verify($("quest-core-feedback").textContent.includes("未能判讀"), "failure feedback");
+    verify($("quest-core-feedback").textContent.includes("API 暫時無法連線"), "failure feedback distinguishes the API");
     simulated(() => new Promise(()=>{}));
     const schedule = window.setTimeout;
     window.setTimeout = (fn, ms, ...args) => schedule(fn, ms >= 22000 ? 0 : ms, ...args);
@@ -871,14 +872,18 @@ async function checkInBrowser(){
     equal(q().sceneId, "trust", "card works after failure");
   });
 
-  await checkAI("simulated BYOK: existing provider transport issues a structured request", async () => {
+  await checkAI("V2 M13 simulated BYOK: existing provider transport issues a structured request", async () => {
     rescue();
     act("察看木架旁");
     const fetchOriginal = window.fetch;
     const config = ByokTeller._load();
-    const result = proposal([step("brace_and_lever", "shelf", ["iron_bar","brace_box"])]);
+    const verificationKey = "huixiang_byok_verified_v1";
+    const verification = SessionAdapter.get(verificationKey);
+    const result = { ...proposal([authorityStep("brace_and_lever","shelf",{ toolIds:["iron_bar","brace_box"] })]),
+      protocol:RULING_VERSION,remainder:"" };
     try {
       ByokTeller.set({ provider:"gemini", model:"fixture-model", key:"fixture-only" });
+      SessionAdapter.set(verificationKey,JSON.stringify({ provider:"gemini",model:"fixture-model" }));
       Teller.init();
       let called = 0;
       window.fetch = async (url, options) => {
@@ -887,7 +892,7 @@ async function checkInBrowser(){
         const body = JSON.parse(options.body);
         equal(body.model, "fixture-model", "uses selected model");
         verify(JSON.stringify(body.response_format).includes("suggestedCheck"), "request contains the solver schema");
-        equal(JSON.parse(body.messages[1].content).scene.protocol, "quest-intent-v1", "new contract forwarded");
+        equal(JSON.parse(body.messages[1].content).scene.protocol, "free-action-v2", "new contract forwarded");
         return { ok:true, status:200, json:async()=>({ choices:[{ message:{ content:JSON.stringify(result) } }] }) };
       };
       verify(await say("把木箱塞到架腳下，再用鐵棍抬起煤球那端"), "BYOK proposed command committed");
@@ -896,18 +901,21 @@ async function checkInBrowser(){
     } finally {
       window.fetch = fetchOriginal;
       ByokTeller.set(config);
+      if (verification) SessionAdapter.set(verificationKey,verification);
+      else SessionAdapter.remove(verificationKey);
     }
   });
 
-  if (typeof WebTeller !== "undefined") await checkAI("simulated web Claude: artifact sample output validated by the same contract", async () => {
+  if (typeof WebTeller !== "undefined") await checkAI("V2 M13 simulated web Claude: artifact sample output uses the same contract", async () => {
     rescue();
     act("察看木架旁");
     const wanted = WebTeller.wanted();
-    const result = proposal([step("brace_and_lever", "shelf", ["brace_box","iron_bar"])]);
+    const result = { ...proposal([authorityStep("brace_and_lever","shelf",{ toolIds:["brace_box","iron_bar"] })]),
+      protocol:RULING_VERSION,remainder:"" };
     try {
       WebTeller.setPref("claude");
       WebTeller.setSample(async (prompt, params) => {
-        verify(prompt.includes("quest-intent-v1") && prompt.includes("假定成功"), "new intent prompt used");
+        verify(prompt.includes("free-action-v2") && prompt.includes("不可虛構"), "new intent prompt used");
         equal(params.modelTier, "quick", "existing artifact model setting");
         return { text:JSON.stringify(result) };
       });
@@ -917,6 +925,127 @@ async function checkInBrowser(){
     } finally {
       WebTeller.setSample(null);
       WebTeller.setPref(wanted ? "claude" : "off");
+    }
+  });
+
+  await checkAI("BYOK verification reports the failed Gemini generation and sanitized quota details", async () => {
+    const originalFetch = window.fetch;
+    const originalConfig = ByokTeller._load();
+    const originalError = Teller.lastError;
+    const verificationKey = "huixiang_byok_verified_v1";
+    const verification = SessionAdapter.get(verificationKey);
+    const fixtureKey = "fixture-do-not-display";
+    const messages = [];
+    let calls = 0;
+    try {
+      window.fetch = async () => {
+        calls++;
+        if (calls === 1) return { ok:true,status:200,json:async()=>({ choices:[{ message:{ content:JSON.stringify({
+          kind:"action",intent:"search",attr:"感",echo:null,items:[],background:"none",
+          stance:"neutral",risky:false,clarify:[],summary:"查看四周"
+        }) } }] }) };
+        return { ok:false,status:429,json:async()=>[{ error:{
+          status:"RESOURCE_EXHAUSTED",message:"Quota exceeded. " + fixtureKey,
+          details:[{ violations:[{ quotaId:"GenerateRequestsPerMinutePerProjectPerModel" }] },
+            { "@type":"type.googleapis.com/google.rpc.RetryInfo",retryDelay:"10.2s" }]
+        } }] };
+      };
+      equal(await window.__verifySeat55("gemini","gemini-3.8-flash",fixtureKey,t=>messages.push(t)),false,"generation must fail");
+      equal(calls,2,"one successful intent and one rejected narration");
+      const status=messages.at(-1);
+      verify(status.includes("敘事驗證失敗") && status.includes("HTTP 429") &&
+        status.includes("RESOURCE_EXHAUSTED") && status.includes("每分鐘請求") && status.includes("11 秒"),"quota source is actionable");
+      verify(!status.includes(fixtureKey) && !JSON.stringify(Teller.lastError).includes(fixtureKey),"credentials are not copied to diagnostics");
+      equal(Teller.on,false,"no verified seat after failed narration");
+
+      calls = 0;
+      window.fetch = async () => {
+        calls++;
+        return { ok:false,status:400,json:async()=>({ error:{ status:"FAILED_PRECONDITION",message:"Billing is not enabled for this project." } }) };
+      };
+      equal(await window.__verifySeat55("gemini","gemini-3.8-flash",fixtureKey,t=>messages.push(t)),false,"billing failure");
+      equal(calls,1,"billing errors are not retried as format errors");
+      verify(messages.at(-1).includes("判讀驗證失敗") && messages.at(-1).includes("帳單"),"first step billing failure is distinguished");
+      equal(TellerPrompts.classifyHttp55(403,{ error:{ message:"Insufficient permissions to write quota data" } }),"key","permissions take precedence");
+    } finally {
+      window.fetch = originalFetch;
+      ByokTeller.set(originalConfig);
+      Teller.lastError = originalError;
+      if (verification) SessionAdapter.set(verificationKey,verification);
+      else SessionAdapter.remove(verificationKey);
+    }
+  });
+
+  await checkAI("BYOK leave preserves connection results and only a completed invitation reopens the seat", async () => {
+    const originalFetch = window.fetch;
+    const originalConfig = ByokTeller._load();
+    const originalError = Teller.lastError;
+    const offKey = "huixiang_teller_off_v1";
+    const verificationKey = "huixiang_byok_verified_v1";
+    const previousOff = SessionAdapter.get(offKey);
+    const previousVerification = SessionAdapter.get(verificationKey);
+    const previousWebPreference = typeof WebTeller !== "undefined" && WebTeller.wanted();
+    const model = "gemini-3.8-flash";
+    const ok = body=>({ ok:true,status:200,json:async()=>body });
+    const completion = reply=>ok({ choices:[{ message:{ content:JSON.stringify(reply) } }] });
+    const intent = { kind:"action",intent:"search",attr:"感",echo:null,items:[],background:"none",
+      stance:"neutral",risky:false,clarify:[],summary:"查看四周" };
+    const flush = ()=>new Promise(resolve=>setTimeout(resolve,0));
+    let generations = 0;
+    let failNarration = true;
+    try {
+      window.openTellerSeat();
+      click("#by-leave");
+      verify(Teller.isOff56() && !Teller.on,"leaving closes the seat");
+      $("by-provider").value = "gemini";
+      $("by-provider").dispatchEvent(new Event("change"));
+      $("by-key").value = "fixture-gemini-key";
+      window.fetch = async (url,options) => {
+        if (url.endsWith("/models")) return ok({ data:[{ id:"models/" + model }] });
+        verify(url.endsWith("/chat/completions") && options.method === "POST","use the generation endpoint for verification");
+        generations++;
+        if (generations % 2) return completion(intent);
+        if (failNarration) return { ok:false,status:429,json:async()=>({ error:{ status:"RESOURCE_EXHAUSTED",message:"Daily quota exceeded" } }) };
+        return completion({ text:"你停下腳步，霧貼著地面緩緩流過，遠處傳來細細的水聲。" });
+      };
+      click("#by-test");
+      await flush();
+      equal($("by-model").value,model,"the successful model list is selectable");
+      verify($("by-status").textContent.includes("名號列表連上了"),"leave status does not overwrite a successful model list");
+      verify(Teller.isOff56() && !Teller.on,"listing models alone leaves the seat closed");
+      equal(generations,0,"testing the model list does not generate text");
+
+      click("#by-save");
+      await flush();
+      equal(generations,2,"intent then narration");
+      verify($("by-status").textContent.includes("敘事驗證失敗") && $("by-status").textContent.includes("HTTP 429"),"leave does not hide failed invitation details");
+      verify(Teller.isOff56() && !Teller.on,"failed verification does not reopen the seat");
+
+      failNarration = false;
+      click("#by-save");
+      await flush();
+      equal(generations,4,"both generation checks ran on retry");
+      verify(!Teller.isOff56() && Teller.on && $("by-status").textContent.includes("已驗證，說書人已入座"),"successful verification reopens the seat");
+
+      let respond;
+      window.fetch = ()=>new Promise(resolve=>{ respond = resolve; });
+      click("#by-save");
+      verify(!!respond,"verification started");
+      click("#by-leave");
+      respond(completion(intent));
+      await flush();
+      verify(Teller.isOff56() && !Teller.on && $("by-status").textContent.startsWith("說書人已離席"),"late verification cannot cancel an explicit departure");
+      verify(!ByokTeller.configured(),"late verification cannot restore credentials");
+    } finally {
+      window.fetch = originalFetch;
+      ByokTeller.set(originalConfig);
+      Teller.lastError = originalError;
+      if (previousOff) SessionAdapter.set(offKey,previousOff);
+      else SessionAdapter.remove(offKey);
+      if (previousVerification) SessionAdapter.set(verificationKey,previousVerification);
+      else SessionAdapter.remove(verificationKey);
+      if (typeof WebTeller !== "undefined") WebTeller.setPref(previousWebPreference ? "claude" : "off");
+      closeHomeModal();
     }
   });
 
@@ -1136,7 +1265,8 @@ async function checkInBrowser(){
     equal(await say("我直接去查看排水溝"), false, "observing the dog remains a prerequisite");
     equal(snap(), before, "blocked action has no effects");
     simulated(({ ctx }) => {
-      verify(ctx.task.actions.some(action=>action.actionType==="inspect_drain"), "visible object and possible order are available to the model");
+      verify(Object.hasOwn(ctx.task.targets,"drain"), "the drain is visible");
+      verify(!ctx.task.actions.some(action=>action.actionType==="inspect_drain"), "the guarded action is absent until observation");
       verify(!JSON.stringify(ctx.task).includes("幼犬") && !JSON.stringify(ctx.task).includes("puppies"), "the undiscovered result stays private");
       return answer(proposal([step("observe_dog","dog"), step("inspect_drain","drain")]));
     });
@@ -1463,6 +1593,271 @@ async function checkInBrowser(){
     click(".cat-flow-close");
   });
 
+  function v2(action, remainder=""){
+    return answer({ protocol:RULING_VERSION,kind:"action",goal:"測試旅人行動",reason:"",steps:[action],remainder });
+  }
+  async function settleV2(){
+    for (let i=0;i<10;i++){
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if (S.pendingLevels && !q().pendingAction) continueAfterLevel();
+      if (!QuestActions.waiting() && !q().intentPlan) return;
+    }
+    throw Error("V2 continuation did not settle");
+  }
+  await checkAI("V2 A02 接案後用新場景詢問魚販",async()=>{
+    start();
+    const records=[];
+    simulated(body=>{
+      records.push([body.ctx.task.sceneId,body.text]);
+      return records.length===1 ? v2(authorityStep("accept","client"),"問魚販") :
+        v2(authorityStep("vendor","fishmonger"));
+    });
+    verify(await say("接受委託，再問魚販"),"first step submitted");
+    await settleV2();
+    equal(JSON.stringify(records),JSON.stringify([["offer","接受委託，再問魚販"],["investigate","問魚販"]]),"second context is freshly built");
+    verify(q().cluesById.vendor && q().warehouse.discovered,"witness spoke after acceptance");
+  });
+  await checkAI("V2 C07 門框失敗即停止剩餘行動",async()=>{
+    outside();
+    S.inventory=S.inventory.filter(item=>item!=="命運骰子");S.rerollArmed=false;saveGame();
+    let calls=0;
+    simulated(()=>{
+      calls++;
+      return v2(authorityStep("break_frame","door"),"走進倉庫");
+    });
+    rolls.push(3);
+    verify(await say("先推開腐朽的門，再走進倉庫"),"roll attempted");
+    await settleV2();
+    equal(calls,1,"failed step made no second call");
+    verify(!q().warehouse.entered && !q().intentPlan,"failed step preserved warehouse gate");
+    const failed=snap();
+    simulated(()=>v2(authorityStep("break_frame","door")));
+    equal(await say("換個說法，還是用力推這個門框"),false,"same failed method is refused");
+    equal(snap(),failed,"no repeat die or debit");
+  });
+  await checkAI("V2 T13 先議價再以同一報價付費，最後問證詞",async()=>{
+    investigate();
+    simulated(()=>v2(authorityStep("visit_market","fishmonger")));
+    verify(await say("只去魚攤看看"),"market visit");
+    verify(!q().cluesById.vendor,"visit does not ask for the clue");
+    const before=S.gold, dialogs=[];
+    const confirm=window.confirm;
+    try {
+      window.confirm=prompt=>{ dialogs.push(prompt);return true; };
+      simulated(body=>{
+        const action=body.text;
+        if(action==="付兩金買一份，最後問魚販目擊消息"){
+          verify(body.ctx.task.stock.quote.price===2 && body.ctx.task.gold===before,"fresh quote without charge");
+          return v2(authorityStep("purchase","fishmonger",{ itemId:"fish",quantity:1,price:2 }),"問魚販目擊消息");
+        }
+        if(action==="問魚販目擊消息"){
+          equal(body.ctx.task.gold,before-2,"price committed exactly once before asking");
+          return v2(authorityStep("vendor","fishmonger"));
+        }
+        return v2(authorityStep("negotiate","fishmonger",{ method:"discount",itemId:"fish",quantity:1 }),
+          "付兩金買一份，最後問魚販目擊消息");
+      });
+      rolls.push(19);
+      verify(await say("議價後付兩金買一份，最後問魚販目擊消息"),"negotiation submitted");
+      await settleV2();
+      equal(dialogs.length,1,"purchase confirmation appeared once");
+      equal(q().questInventory.fish,1,"single unit delivered");
+      verify(q().cluesById.vendor,"witness step completed after purchase");
+    } finally { window.confirm=confirm; }
+  });
+  await checkAI("V2 F22 三品項只有在議價成功、確認後扣款一次",async()=>{
+    const order=["fish","jerky","rope"].map(itemId=>({itemId,quantity:1}));
+    const text="我是替老婆婆找貓的，我想一起買魚和肉乾和麻繩，能算便宜一些嗎？如果談成就買下。";
+    const confirm=window.confirm;
+    try {
+      for (const [die,input,approved] of [[3,text,true],[19,text,true],
+        [19,"若魚販肯算便宜，我就一起結帳。我要魚、肉乾、麻繩。",true],[19,text,false]]){
+        investigate();act("詢問魚販");
+        S.gold=20;S.inventory=S.inventory.filter(item=>item!=="命運骰子");S.rerollArmed=false;saveGame();
+        let approvals=0,requests=0;
+        window.confirm=label=>{
+          approvals++;
+          verify(label.includes("10 金幣") && label.includes("麻繩"),"confirm the complete discounted order");
+          equal(S.gold,20,"nothing is charged before confirmation");
+          return approved;
+        };
+        simulated(()=>{
+          requests++;
+          return v2(authorityStep("negotiate","fishmonger",{method:"mission",order}));
+        });
+        rolls.push(die);
+        verify(await say(input),"submitted");
+        await settleV2();
+        equal(requests,1,"no second model call for conditional checkout");
+        equal(approvals,die===19?1:0,"only success reaches checkout");
+        equal(S.gold,die===19 && approved?10:20,"one atomic debit only with approval");
+        equal(q().questInventory.rope || 0,die===19 && approved?1:0,"one unit delivered with the other lines");
+        if(die===19 && approved){
+          verify(loadGame(),"reload saved settlement");
+          equal(await say(input),false,"repeat does not purchase again");
+          equal(S.gold,10,"reload cannot repeat payment");
+        }
+      }
+    } finally { window.confirm=confirm; }
+  });
+  await checkAI("V3 F02 借物用途不會變成第二次借物",async()=>{
+    start();
+    let requests=0;
+    simulated(()=>++requests===1 ? v2(authorityStep("borrow_blanket_offer","client"),"我想用它讓牠安心。") :
+      v2(authorityStep("borrow_basket_offer","client")));
+    verify(await say("有沒有沾著煤球熟悉氣味的毯子？我想用它讓牠安心。"),"valid loan");
+    await settleV2();
+    equal(requests,1,"a stated purpose does not create a new request");
+    equal(q().questInventory.blanket,1,"one requested blanket");
+    verify(!q().questInventory.basket,"no unrelated loan");
+  });
+  await checkAI("V3 F11 複合卡完成的續句不會再次送出",async()=>{
+    rescue();act("察看木架旁");
+    const before=q().timeUsed, trust=q().cat.trust;
+    let requests=0;
+    simulated(({ctx})=>{
+      requests++;
+      verify(ctx.task.actions.find(action=>action.actionType==="brace_and_lever")?.completes.includes("讓受困煤球脫困"),"context describes the full card effect");
+      return v2(authorityStep("brace_and_lever","shelf",{toolIds:["brace_box","iron_bar"]}),"再用鐵棍抬起架腳，最後救出煤球。");
+    });
+    verify(await say("以空箱支撐木架，再用鐵棍抬起架腳，最後救出煤球。"),"compound action submitted");
+    await settleV2();
+    equal(requests,1,"covered rescue clauses make no new request");
+    equal(q().timeUsed,before+1,"one rescue debit");
+    equal(q().cat.trust,trust,"no unauthorized soothing");
+    verify(q().warehouse.shelfSupported && !q().cat.trapped,"original action fully completes");
+    simulated(()=>v2(authorityStep("soothe","cat")));
+    equal(await say("再用鐵棍撬起木架，把煤球救出來。"),false,"cannot substitute a fresh soothing action");
+    equal(q().timeUsed,before+1,"same rescue after completion spends nothing");
+  });
+  await checkAI("V3 F22 委託議價理由來自原文且必須已有委託",async()=>{
+    investigate();act("詢問魚販");S.gold=20;saveGame();
+    const text="我是替老婆婆找貓的，魚和肉乾可以便宜一點嗎？";
+    const response={ steps:[authorityStep("negotiate","fishmonger",{method:"discount",
+      order:[{itemId:"fish",quantity:1},{itemId:"jerky",quantity:1}]})],remainder:"" };
+    const step=QuestActions.prepareFreeProposal(response,text,S).step;
+    const rule=QuestActions.resolveFreeAction(step,S);
+    equal(rule.tradeReason,"mission","reason comes from player even when model omitted it");
+    equal(rule.check[1],11,"actual commission and quantity lower DC within the existing rules");
+    q().accepted=false;saveGame();
+    simulated(()=>v2(response.steps[0]));
+    equal(await say(text),false,"unverified claim cannot negotiate as the client's agent");
+    equal(S.gold,20,"unverified claim cannot debit gold");
+    verify(!q().market?.quote,"unverified claim creates no quote");
+  });
+  await checkAI("V2 F25 已安頓野狗的舊存檔可直接返程",async()=>{
+    rescue();act("察看木架旁");act("用空箱撐住");act("用呼喚鈴");act("用舊毛毯");act("輕輕抱起");
+    act("觀察野狗");act("看看牆角");
+    q().questInventory.jerky=1;saveGame();
+    act("把肉乾留給野狗");
+    verify(q().dog.resolved && q().questInventory.jerky===0,"feeding really consumes the meat and clears the path");
+    // Simulate a save written before aid_dogs set the flag.
+    q().dog.resolved=false;saveGame();
+    verify(loadGame(),"prior save loads");
+    const before=q().timeUsed;
+    const text="我已經安頓好野狗和幼犬，可不可以直接過去了。";
+    simulated(({ctx})=>{
+      verify(ctx.task.world.dogRouteClear,"earned path is a visible world fact");
+      verify(!ctx.task.actions.some(action=>["face_dog","distract_dog","bypass_dog"].includes(action.actionType)),"closed approaches are absent");
+      verify(ctx.task.actions.some(action=>action.actionType==="return_tavern"),"normal return is offered");
+      return v2(authorityStep("face_dog","dog"));
+    });
+    equal(await say(text),false,"old proposal is rejected even if the model ignores context");
+    equal(q().timeUsed,before,"disabled action spends nothing");
+    simulated(()=>v2(authorityStep("return_tavern","tavern")));
+    verify(await say(text),"route is unlocked");
+    equal(q().locationId,"tavern","returned with the cat");
+    equal(q().timeUsed,before+1,"only ordinary travel time is charged");
+  });
+  await checkAI("V2 F24 單純詢價時擋下說書人的購買提案",async()=>{
+    investigate();act("詢問魚販");S.gold=20;saveGame();
+    simulated(()=>v2(authorityStep("purchase","fishmonger",{itemId:"fish",quantity:1})));
+    equal(await say("我只想詢價，先不要買。魚能便宜一些嗎？"),false,"only asks the price");
+    equal(S.gold,20,"no charge for asking the price");
+    verify(!q().questInventory.fish,"no stock delivered for asking the price");
+  });
+  await checkAI("V2 B05 暫時支撐、解救與保存定身代價",async()=>{
+    rescue();
+    S.level=2;
+    const design={ protocol:CUSTOM_VERSION,kind:"proposal",name:"背負岩脊",core:"承重",verdict:"以身體承重。",
+      stages:[{ level:2,uses:1,cooldown:3,effects:[{ type:"brace",power:6,attr:"none",scope:"standard" }],costs:[{ type:"rooted",amount:2 }] }] };
+    S.skills=[createCustomAuthority(design,"cat-fixture-brace")];
+    saveGame();
+    simulated(()=>v2(authorityStep("invoke","shelf",{ method:"brace",skillId:"skill_0" }),"用鐵棍撬開這端"));
+    const post=Teller._post;
+    Teller._post=(kind,body)=>body.text==="用鐵棍撬開這端" ?
+      Promise.resolve(v2(authorityStep("leverage","shelf",{ toolIds:["iron_bar"] }))) : post(kind,body);
+    verify(await say("石化抵住木架再用鐵棍撬開這端"),"brace starts");
+    await settleV2();
+    verify(!q().cat.trapped && !q().warehouse.shelfSupported,"temporary support releases without becoming a permanent brace");
+    verify(loadGame(),"resume after skill use");
+    verify(catStatusBlock(S,"lift_cat"),"remaining root condition restored");
+    equal(S.skills[0].spent,1,"activation spent once");
+  });
+  await checkAI("V2 N06, N07, N08 未接受取消、正式核定與重複提交",async()=>{
+    start();
+    const meta=loadMeta(), traveler=activeTraveler(meta);
+    traveler.level=2;
+    saveMeta(meta);
+    showView("start");showHallHome();openAuthority();
+    const design={ protocol:CUSTOM_VERSION,kind:"proposal",name:"示威雷光",core:"單體威嚇",verdict:"可逼退單一對手。",
+      stages:[{ level:2,uses:1,cooldown:3,effects:[{ type:"strike",power:4,attr:"none",scope:"threat" }],costs:[{ type:"numb",amount:2 }] }] };
+    const approved={ design,intent:screenedAuthorityIntent("以雷光威嚇"),balanceVersion:AUTH_BALANCE_VERSION,review:{ protocol:CUSTOM_VERSION,decision:"pass",
+      verdict:"單體評估已通過。",findings:[{ level:2,eventId:"E24",reference:"whisper",issue:"單目標加成與麻痺。" }] } };
+    Teller.on=true;
+    let calls=0, rejectReview=false;
+    Teller._post=(kind,body)=>{
+      equal(kind,"authority","authority endpoint");
+      if(rejectReview) verify(body.request.previous && body.request.terms,"renegotiation carries previous design and new terms");
+      calls++;
+      return Promise.resolve(rejectReview ? { ok:false,error:"authority-review" } : { ok:true,result:approved });
+    };
+    async function draft(){
+      $("auth-name").value="示威雷光";
+      $("auth-desc").value="以雷光威嚇";
+      click('[data-sys="auth-create"]');
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    await draft();
+    click('[data-sys="auth-cancel"]');
+    equal(activeTraveler(loadMeta()).customLib.length,0,"cancel leaves no accepted authority");
+    await draft();
+    rejectReview=true;
+    $("auth-terms").value="降低威力換短麻痺。";
+    click('[data-sys="auth-negotiate"]');
+    await new Promise(resolve=>setTimeout(resolve,0));
+    verify($("auth-model-status").textContent.includes("獨立評審要求調整"),"failed review is visible");
+    const accept=document.querySelector('[data-sys="auth-accept"]');
+    accept.click();accept.click();
+    const after=activeTraveler(loadMeta()).customLib;
+    equal(after.length,1,"exactly one accepted authority");
+    verify(after[0].authority && !$("home-modal-body").querySelector('[data-sys="auth-edit"]'),"accepted design uses saved data and cannot be edited");
+    equal(calls,3,"two initial proposals and one failed renegotiation");
+    closeHomeModal();
+  });
+  await checkAI("V4 替代效果需要玩家先選擇再送審",async()=>{
+    start();
+    const meta=loadMeta(), traveler=activeTraveler(meta);
+    traveler.level=2;saveMeta(meta);
+    showView("start");showHallHome();openAuthority();Teller.on=true;
+    const requests=[];
+    const unsupported="讓石碑重播聽過的話", alternative="試探在場魚販知道的任務線索";
+    Teller._post=(kind,{request})=>{
+      equal(kind,"authority","only the authority flow is used");
+      requests.push(request.wish);
+      return Promise.resolve(request.wish===unsupported ? {ok:true,result:{design:{kind:"unsupported",verdict:"石碑無法回放聲音。"},alternative}} :
+        {ok:false,error:"authority-review"});
+    };
+    $("auth-name").value="留聲";$("auth-desc").value=unsupported;
+    click('[data-sys="auth-create"]');await new Promise(resolve=>setTimeout(resolve,0));
+    equal(requests.length,1,"no automatic substitution");
+    verify(!document.querySelector('[data-sys="auth-accept"]'),"unsupported wish cannot be accepted");
+    click('[data-sys="auth-alternative"]');await new Promise(resolve=>setTimeout(resolve,0));
+    equal(requests.join("/"),unsupported+"/"+alternative,"player consent creates a new review of the visible wish");
+    equal(activeTraveler(loadMeta()).customLib.length,0,"consent alone does not grant the new skill");
+    closeHomeModal();
+  });
+
   const output = document.createElement("pre");
   output.id = "quest-core-test-results";
   output.textContent = JSON.stringify(results);
@@ -1501,12 +1896,14 @@ try {
       if (!result.ok) process.exitCode = 1;
     }
   }
-  const block = html => html.split("/* ---------- 共用任務意圖契約 ---------- */")[1].trim().split("</script>")[0];
-  assert.equal(...htmlPaths.map(file => block(fs.readFileSync(path.join(root,file),"utf8"))), "Versioned quest code differs between entries");
-
-  const protocol = code => code.split("/* ---------- 共用任務意圖契約 ---------- */")[1].split("  return { protocol:protocol")[0];
-  const htmlProtocol = protocol(fs.readFileSync(path.join(root,"index.html"),"utf8"));
-  assert.equal(htmlProtocol, protocol(fs.readFileSync(path.join(root,"server.js"),"utf8")));
+  for (const file of ["teller/legacyQuestIntent.js","teller/rulingProtocol.js","engine/customAuthority.js","engine/authorityIntent.js","engine/authorityBalance.js","quests/catFreedom.js"]){
+    const source = fs.readFileSync(path.join(root,"src",file),"utf8").replace(/^\s*(?:import|export).*$/gm,"");
+    for (const html of htmlPaths) {
+      const built = fs.readFileSync(path.join(root,html),"utf8").split("/* ===== src/" + file + " ===== */")[1].split("/* ===== src/")[0];
+      assert.equal(built.trim().replaceAll("\r","").replace(/\n{2,}/g,"\n"),
+        source.trim().replaceAll("\r","").replace(/\n{2,}/g,"\n"), file + " shares source with " + html);
+    }
+  }
   process.stdout.write("PASS identical quest code and protocol across the HTML entries and proxy\n");
 } finally {
   if (path.dirname(fs.realpathSync(scratch)) === tempRoot && path.basename(scratch).startsWith("huixiang-cat-core-"))

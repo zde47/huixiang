@@ -1,4 +1,7 @@
 /* 找貓支線行動層（QuestActions，保留既有重製）。 */
+import { RULING_VERSION, RULING_BLOCKED, RULING_COMPLETIONS, uncompletedText, completedRulingReason, validateRuling, safeRulingNote, rulingDiagnostic, rulingHasConditionalPurchase, rulingDeclinesPurchase, rulingContextError } from '../teller/rulingProtocol.js';
+import { catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows } from './catFreedom.js';
+import { customSkillStatus, customFee, payCustomAuthority } from '../engine/customAuthority.js';
 
 
 /* ---------- 條件式任務：固定行動、判定與續玩 ---------- */
@@ -293,6 +296,7 @@ var flowEndings = [
   function project(state, entered){
     var def = definition(state);
     var q = state.questRun;
+    if (def.dogRouteClear(q)) q.dog.resolved = true;
     q.sceneId = def.next(q);
     var scene = def.describe ? def.describe(q) : def.scenes[q.sceneId];
     var id = def.id + "-core-" + q.sceneId;
@@ -382,9 +386,11 @@ var flowEndings = [
     if (q.timeUsed >= 9) return "第 3 天 · 入夜結束";
     return tavernClock(q.timeUsed);
   }
-  function guard(action, state){
+  function guard(action, state, id){
     var q = state.questRun;
     if (!action || action.scene !== q.sceneId) return "這裡不能做這個行動。";
+    var restricted = catStatusBlock(state, id, action);
+    if (restricted) return restricted;
     var why = action.guard && action.guard(q, state);
     if (why) return why;
     if (action.item && !q.questInventory[action.item])
@@ -417,8 +423,9 @@ var flowEndings = [
     return action.apply(q, state, ok);
   }
   function skillId(index){ return "skill_" + index; }
-  function buildQuestIntentContext(state){
+  function buildQuestIntentContext(state,legacy){
     var def = definition(state), q = state.questRun, targets = {}, actions = {};
+    var facts = catFreeFacts(state);
     var tools = Object.assign({}, def.items, def.intentTools);
     var available = {}, clues = {}, skills = {};
     Object.keys(tools).forEach(function(id){
@@ -428,29 +435,45 @@ var flowEndings = [
       if (def.clues[id]) clues[id] = def.clues[id];
     });
     state.skills.forEach(function(skill, i){
-      if (skill.uses > 0 && state.turnsUsed >= (skill.cdUntil || 0))
+      var status = customSkillStatus(state,skill);
+      if (status)
+        skills[skillId(i)] = { name:skill.name, ...status };
+      else if (skill.uses > 0 && state.turnsUsed >= (skill.cdUntil || 0))
         skills[skillId(i)] = { name:skill.name, attributes:skill.attrs || [skill.attr], armed:state.armedSkill === i };
     });
     Object.keys(def.actions).forEach(function(id){
       var action = def.actions[id];
-      var followCat = q.sceneId === "rescue" && action.scene === "trust" && action.intent.targetId === "cat";
+      var followCat=legacy && q.sceneId==="rescue" && action.scene==="trust" && action.intent.targetId==="cat";
       if ((!followCat && action.scene !== q.sceneId) || !def.intentVisible(action, q)) return;
       var meta = action.intent;
       targets[meta.targetId] = def.intentTargets[meta.targetId];
+      var unavailable=guard(action,state,id);
+      if (!legacy && (unavailable || action.visible && !action.visible(q,state))) return;
+      var read = readAction(action,q,state);
+      if (!legacy && read && !/^(?:ask_|vendor$|inspect_|observe_)/.test(id)) return;
+      if (!legacy && (!meta.toolSets.some(set=>set.every(tool=>Object.hasOwn(available,tool) || Object.hasOwn(facts.tools,tool))) ||
+          meta.minimumEvidence > meta.matchingEvidence.filter(key=>Object.hasOwn(clues,key)).length +
+            (Object.hasOwn(available,"collar") && meta.toolSets.some(set=>set.includes("collar")) ? 1 : 0))) return;
+      if (!legacy && !read && (q.timeUsed + actionCost(action,q) > def.limit ||
+          actionCheck(action,q) && catRepeatedFailure(state,{ check:actionCheck(action,q),failureKey:catFixedAttemptKey(state,id) }))) return;
       var publicId = id === "observe_puppies" ? "inspect_drain" : id;
       var offered = actions[publicId] = Object.assign({ label:action.label }, meta);
-      var why = guard(action, state);
-      if (why) offered.condition = why;
-      else if (!readAction(action, q, state)) {
+      offered.label = def.actionLabel(id,action,q);
+      if (action.completes) offered.completes = action.completes.map(key=>RULING_COMPLETIONS[key].label);
+      if (unavailable) offered.condition=unavailable;
+      else if (!read) {
         var check = actionCheck(action, q);
         offered.cost = actionCost(action, q);
         if (check) offered.check = check;
       }
     });
-    return { protocol:QuestIntentProtocol.protocol, sceneId:q.sceneId, locationId:q.locationId,
+    if (q.sceneId === "investigate" && (q.warehouse.discovered || q.cluesById.alleyDirection))
+      targets.warehouse = def.intentTargets.warehouse;
+    targets.self = "旅人自己";
+    return { ...facts, sceneId:q.sceneId, locationId:q.locationId,
       scene:state.current.skel.desc, goal:"找到煤球、安全帶回酒館交給老婆婆",
       timeLeft:def.limit - q.timeUsed, gold:state.gold, situation:def.intentSituation(q),
-      targets:targets, clues:clues, tools:available, skills:skills,
+      targets:targets, clues:clues, tools:{ ...available, ...facts.tools }, skills:skills,
       actions:Object.keys(actions).map(function(id){ return Object.assign({ actionType:id }, actions[id]); }) };
   }
   function matchStep(step, state, knownActions){
@@ -460,7 +483,7 @@ var flowEndings = [
     if (!meta || (knownActions && !knownActions.has(step.actionType)) || step.targetId !== meta.targetId ||
         !def.intentVisible(action, q))
       return "目前的場景沒有這個行動或對象。";
-    var why = guard(action, state);
+    var why = guard(action, state, step.actionType);
     if (why) return why;
     if (!meta.toolSets.some(function(set){
       return set.length === step.toolIds.length && set.every(function(id){ return step.toolIds.includes(id); });
@@ -478,6 +501,69 @@ var flowEndings = [
         return "請先啟用目前可用、符合判定屬性的權柄。";
     }
     return "";
+  }
+  function resolveFreeAction(step, state){
+    var q = state.questRun, def = definition(state), id = step.actionType;
+    var action = catOperation(state,step);
+    if (!action){
+      var mapped = id === "inspect_drain" ? "observe_puppies" : id;
+      var fixed = def.actions[mapped], index = /^skill_(\d+)$/.exec(step.skillId)?.[1];
+      if (!fixed) return { error:"目前沒有這個行動。可以改用現場已知的工具或行動卡。" };
+      var toolSets = fixed.intent.toolSets;
+      var mentioned = fixed.item || mapped.match(/^(?:borrow|trust)_([a-z]+)(?:_(?:offer|investigate))?$/)?.[1];
+      var misdirected = /(?:steal|deceive|搶走|偷竊|說謊)/i.test(step.method) ||
+        /(?:threat|威脅)/i.test(step.method) && mapped!=="intimidate_dog" ||
+        /(?:attack|force)/i.test(step.method) && !["break_frame","face_dog","grab_cat","pull_cat"].includes(mapped);
+      var itemIsRelevant = !step.itemId || step.itemId===mentioned || toolSets.some(set=>set.includes(step.itemId)) ||
+        mapped==="distract_dog" && step.itemId==="jerky";
+      if (step.order?.length || step.followUp || step.tradeReason || step.price || step.quantity>1 || step.quantity && !step.itemId ||
+          !itemIsRelevant || misdirected)
+        return { error:"這張行動卡無法執行指定的手段、商品或價錢。請選對應操作。" };
+      if (!step.toolIds.length){
+        var usable = toolSets.filter(set=>set.every(tool=>def.hasIntentTool(tool,q,state)));
+        var hasEmpty = usable.some(set=>!set.length);
+        if (!hasEmpty && usable.length===1) step={ ...step,toolIds:usable[0] };
+      }
+      var status = index == null ? null : customSkillStatus(state,state.skills[index]);
+      var why = matchStep({ ...step, actionType:mapped, skillId:status ? "" : step.skillId },state);
+      if (why) return { error:why };
+      var check = readAction(fixed,q,state) ? null : actionCheck(fixed,q);
+      if (mapped === "lever" && catFreeState(q).supportUntil > state.turnsUsed) check = null;
+      action = { ...fixed, check, label:def.actionLabel(mapped,fixed,q), confirm:mapped.startsWith("buy_") };
+      if (status){
+        var effect = check && status.stage.effects.find(e => e.type === "check" &&
+          (e.attr === "all" || e.attr === check[0]) && catScopeAllows(e,step));
+        if (!effect || !status.uses || status.cooldown || readAction(fixed,q,state))
+          return { error:"權柄未就緒，或不適用於這個檢定。" };
+        var fee = customFee(status.stage,state,def.limit);
+        if (fee.error) return fee;
+        action.activation = { index:Number(index), stage:status.stage, effect, fee };
+        action.bonus = effect.power;
+        action.cost = actionCost(fixed,q) + (fee.time || 0);
+      }
+      if (check)
+        action.failureKey = catFixedAttemptKey(state,mapped,step.skillId &&
+          (step.skillId + (status ? ":" + status.stage.level : "")));
+    }
+    var blocked = catStatusBlock(state,id,action);
+    if (blocked || action.error) return { error:blocked || action.error };
+    if (catRepeatedFailure(state,action))
+      return { error:"這種做法已經失手。請帶來真正的新條件，或換個做法。" };
+    return action;
+  }
+  function plannedAction(state,id,plan){
+    if (plan?.protocol === RULING_VERSION) return resolveFreeAction(plan.step,state);
+    var def=definition(state), action=def.actions[id];
+    return action && id.startsWith("buy_") ? { ...action,label:def.actionLabel(id,action,state.questRun) } : action;
+  }
+  function catRoll(action,pending){
+    var armed = S.armedSkill;
+    if (action.activation) S.armedSkill = null;
+    try {
+      return rollCheck(pending.attr,pending.dc,{ ctx:{
+        skelId:S.current.skel.id,text:action.label,intent:action.rollIntent || null
+      }, extraBonus:action.bonus, bonusLabel:action.activation && S.skills[action.activation.index].name });
+    } finally { S.armedSkill = armed; }
   }
   function preflight(steps, state, knownActions){
     var draft = clone(state), q = draft.questRun, def = definition(draft);
@@ -511,20 +597,67 @@ var flowEndings = [
     state.questRun.revision++;
   }
   function stopPlan(message){
+    var remaining = S.questRun.intentPlan;
     if (S.questRun.intentPlan){
       var draft = clone(S);
       changePlan(draft, null);
       if (!persist(draft)) return false;
       renderActions();
     }
-    feedback(message);
+    feedback(remaining ? "已完成的前置行動會保留。" + message : message);
     return false;
   }
-  function nextPlan(plan){
+  function prepareFreeProposal(proposal,text,state){
+    var step=proposal.steps[0], remainder=proposal.remainder;
+    var completed=completedRulingReason({ world:catFreeFacts(state).world,sceneId:state.questRun.sceneId },text);
+    if (completed) return { error:completed };
+    if (step.actionType==="negotiate" && ["discount","mission"].includes(step.method)){
+      var claim=/(?:委託|受託|托我|託我|替.{1,10}(?:找|尋|救).{0,5}(?:貓|煤球)|幫.{1,10}(?:找|尋|救).{0,5}(?:貓|煤球))/.test(text) &&
+        !/(?:沒有|並未|還沒|尚未)(?:接|接受|受託)/.test(text);
+      step={ ...step,method:"discount",tradeReason:claim ? "mission" : "",
+        followUp:rulingHasConditionalPurchase(text) ? "buy_if_agreed" : "" };
+      if (step.followUp && /^(?:如果|若|談成|同意|買下|就買|成交)/.test(remainder)) remainder="";
+    }
+    if (proposal.steps[0].followUp && !step.followUp || step.followUp &&
+        (step.actionType!=="negotiate" || step.method!=="discount"))
+      return { error:"結帳需要你明確授權，這次不會成交。" };
+    if (step.actionType==="purchase" || step.actionType.startsWith("buy_")){
+      if (rulingDeclinesPurchase(text)) return { error:"你這次只詢價。沒有成交，可再問魚販能否給折扣。" };
+      if (rulingHasConditionalPurchase(text)) return { error:"你要求談成才買。必須先取得這筆訂單的折扣報價。" };
+    }
+    if (/(?:搶走|硬搶|偷走|偷拿|竊取|強奪)/.test(text) && /^(?:borrow_|buy_|trust_|purchase$)/.test(step.actionType))
+      return { error:"你描述的是偷竊或強奪。這個對象不能用借用或購買規則結算。" };
+    // A purpose for borrowing belongs to the loan. If the cat is elsewhere, it does not authorize another loan.
+    if (/^borrow_/.test(step.actionType) && ["offer","investigate"].includes(state.questRun.sceneId) &&
+        /^(?:再|接著|然後)?(?:我)?(?:(?:打算|想|會|要|希望)(?:將)?|好|以便|為了)?(?:用|拿)\s*(?:它|牠|這(?:個|件|條|張)|那(?:個|件|條|張)).{0,14}(?:安心|安撫|靠近|放鬆)/.test(remainder) &&
+        !/[，。！？；,!?;].*\S/.test(remainder)) remainder="";
+    return { step,remainder:uncompletedText(remainder,completedActionParts(state,step)) };
+  }
+  function completedActionParts(state,step){
+    if (step?.actionType==="leverage") return ["pry","free",...(step.toolIds.some(id=>["brace_box","packing_wedge"].includes(id)) ? ["brace"] : [])];
+    return definition(state).actions[step?.actionType]?.completes;
+  }
+  function nextPlan(plan,state){
+    if (plan?.protocol === RULING_VERSION){
+      if (plan.step?.actionType==="negotiate" && plan.step.followUp==="buy_if_agreed" && plan.index<2 && state){
+        var purchase=catConditionalPurchase(plan.step,state);
+        if (purchase) return { protocol:RULING_VERSION,id:plan.id,index:plan.index+1,step:purchase,remainder:"" };
+      }
+      var remainder=uncompletedText(plan.remainder,state && completedActionParts(state,plan.step));
+      return remainder && plan.index < 2 ?
+        { protocol:RULING_VERSION, id:plan.id, index:plan.index + 1, text:remainder } : null;
+    }
     return plan && plan.index + 1 < plan.steps.length ?
       { id:plan.id, index:plan.index + 1, steps:plan.steps } : null;
   }
   function validPlan(plan, def){
+    if (plan?.protocol === RULING_VERSION){
+      return typeof plan.id === "string" && Number.isInteger(plan.index) && plan.index >= 0 && plan.index <= 2 &&
+        (typeof plan.text === "string" ? !!plan.text.trim() && plan.text.length <= 240 :
+          typeof plan.remainder === "string" && plan.remainder.length <= 240 &&
+          !!validateRuling({ protocol:RULING_VERSION, kind:"action", goal:"續玩", reason:"",
+            steps:[plan.step], remainder:"" }));
+    }
     return plan && typeof plan.id === "string" && Number.isInteger(plan.index) && plan.index >= 0 &&
       Array.isArray(plan.steps) && plan.index < plan.steps.length &&
       QuestIntentProtocol.validate({ protocol:QuestIntentProtocol.protocol, kind:"action",
@@ -534,6 +667,17 @@ var flowEndings = [
   function continuePlan(plan){
     if (!plan || planLocked()) return false;
     var q = S.questRun;
+    if (plan.protocol === RULING_VERSION){
+      if (plan.text) return freeInput(plan.text, plan);
+      var ruled = resolveFreeAction(plan.step, S);
+      if (ruled.error) return stopPlan(ruled.error);
+      var def = definition(S);
+      var singleCard = plan.index === 0 && !plan.remainder && !ruled.activation && !!def.actions[plan.step.actionType];
+      if (!singleCard && q.timeUsed + actionCost(ruled,q) > def.limit) return stopPlan("剩餘時光不足。");
+      if (ruled.confirm && !window.confirm("確定" + ruled.label + "？")) return stopPlan("已取消交易。");
+      return submit({ actionId:plan.step.actionType, runId:q.runId, revision:q.revision,
+        id:plan.id + ":" + plan.index }, plan);
+    }
     var step = plan.steps[plan.index];
     var why = matchStep(step, S);
     var action = definition(S).actions[step.actionType];
@@ -544,21 +688,22 @@ var flowEndings = [
       id:plan.id + ":" + plan.index }, plan);
   }
 
-  function inputLocked(){
-    return planLocked() || !!(S.questRun.result || S.questRun.pendingAction || S.questRun.intentPlan);
+  function inputLocked(continuation){
+    return planLocked() || !!(S.questRun.result || S.questRun.pendingAction ||
+      (S.questRun.intentPlan && S.questRun.intentPlan !== continuation));
   }
   function waiting(){ return !!(intentRequest && intentRequest.state === S); }
   function currentRequest(request){
     if (intentRequest !== request || S !== request.state || !active(S) || $("view-game").hidden ||
-        S.questRun.revision !== request.revision || inputLocked()) return false;
-    try { return sameSlot(); } catch (err){ return false; }
+        S.questRun.revision !== request.revision || inputLocked(request.continuation)) return false;
+    try { return S.devDirty === true || sameSlot(); } catch (err){ return false; }
   }
   function offlineInput(text){
     var q = S.questRun, def = definition(S);
     var exact = Object.keys(def.actions).filter(function(id){
       var a = def.actions[id];
       return a.scene === q.sceneId && (!a.visible || a.visible(q, S)) && def.showAction(id, q) &&
-        (a.label === text || def.actionLabel(id, a) === text);
+        (a.label === text || def.actionLabel(id, a, q) === text);
     });
     if (exact.length === 1){
       var id = exact[0];
@@ -567,30 +712,33 @@ var flowEndings = [
     feedback("目前由規則之書講述。可以點選或輸入目前的行動卡名稱。");
     return false;
   }
-  async function freeInput(textOverride){
-    if (inputLocked() || waiting()) return false;
+  async function freeInput(textOverride, continuation){
+    if (inputLocked(continuation) || waiting()) return false;
     var input = $("free-input");
     var text = (typeof textOverride === "string" ? textOverride : input.value).trim();
     if (!text) return false;
     if (text.length > 240){ feedback("請將行動縮短到 240 個字元內。"); return false; }
     input.value = "";
-    if (QuestIntentProtocol.blocked.test(text)){
-      feedback("請描述旅人打算在場景裡做什麼。");
+    if (QuestIntentProtocol.blocked.test(text) || RULING_BLOCKED.test(text)){
+      feedback("自由行動不能直接改寫金幣、骰值或任務結果。請描述旅人在現場的做法。");
       return false;
     }
+    var completed=completedRulingReason({world:catFreeFacts(S).world,sceneId:S.questRun.sceneId},text);
+    if (completed) return stopPlan(completed);
     if (!Teller.on){
+      if (continuation) { feedback("說書人目前離線，已完成的步驟仍保留。可以稍後繼續。"); return false; }
       var sent = offlineInput(text);
       if (!sent && !input.value) input.value = text;
       return sent;
     }
-    var request = { state:S, runId:S.questRun.runId, revision:S.questRun.revision };
+    var request = { state:S, runId:S.questRun.runId, revision:S.questRun.revision, continuation:continuation };
     if ($("view-game").hidden) return false;
-    try { if (!sameSlot()){ feedback("存檔已變更，請重新讀取。"); return false; } }
+    try { if (!S.devDirty && !sameSlot()){ feedback("存檔已變更，請重新讀取。"); return false; } }
     catch (err){ feedback("目前無法讀取存檔。"); return false; }
     var task = buildQuestIntentContext(S);
     intentRequest = request;
     updateInputState();
-    var timer, response, expired = false;
+    var timer, response, failureCode, expired = false;
     var timeout = (Teller.slow ? 32000 : 22000);
     try {
       response = await Promise.race([
@@ -600,6 +748,7 @@ var flowEndings = [
         Teller._post("intent", { ctx:{ task:task }, text:text }, 12000)
       ]);
     } catch (err) {
+      failureCode = err?.code || "api";
       expired = !!(err && (/timeout/i.test(err.message || "") || err.name === "AbortError"));
     } finally {
       clearTimeout(timer);
@@ -617,10 +766,40 @@ var flowEndings = [
       }
       return false;
     }
+    if (response?.ok && response.result?.protocol === RULING_VERSION){
+      var proposal = validateRuling(response.result,text);
+      if (!proposal || proposal.kind !== "action" || rulingContextError(proposal,task)){
+        if (!continuation && !input.value) input.value = text;
+        var notes = { reject:"目前無法執行這個做法。請使用現場可用的對象和工具。",
+          unsupported:"這個做法目前沒有可執行的規則。可以換一種手段。",
+          clarify:"請再說清楚你要對什麼做什麼，或選擇固定行動。" };
+        var explanation = proposal?.kind !== "action" && safeRulingNote(proposal?.reason);
+        return stopPlan(explanation || notes[proposal?.kind] || "說書人提供的操作、物件或格式無法驗證。");
+      }
+      var index = continuation?.index || 0;
+      var prepared=prepareFreeProposal(proposal,text,S);
+      if (prepared.error) return stopPlan(prepared.error);
+      var proposedStep=prepared.step;
+      if (index === 2 && prepared.remainder) return stopPlan("一則行動最多三步，請將後續行動分開輸入。");
+      if (index===2 && proposedStep.followUp) return stopPlan("這筆條件交易需留下成交步驟。請另行議價。");
+      var checked = resolveFreeAction(proposedStep, S);
+      rulingDiagnostic("cat", "rule", checked.error ? "rejected" : "accepted",
+        { scene:task.sceneId,action:proposedStep.actionType,check:checked.check || null,tradeReason:checked.tradeReason || "",protocol:RULING_VERSION });
+      if (checked.error && !continuation && !input.value) input.value = text;
+      return continuePlan({ protocol:RULING_VERSION, id:continuation?.id || request.runId + ":free:" + request.revision,
+        index:index, step:proposedStep, remainder:prepared.remainder, continuation:continuation });
+    }
     var result = response && response.ok && QuestIntentProtocol.validate(response.result);
     if (!result){
       if (!input.value) input.value = text;
-      feedback(expired ? "說書人判讀逾時，可以重試或使用固定選項。" : "說書人未能判讀，可以重試或使用固定選項。");
+      var code=response?.error || failureCode;
+      rulingDiagnostic("cat","response",code || (expired?"timeout":"empty"),{ scene:task.sceneId,protocol:RULING_VERSION });
+      var notice={ format:"說書人回覆格式不合格。可將動作分開輸入，或用固定選項。",
+        reference:"說書人引用了目前不可用的對象、工具或線索。請選現場已知的手段。",
+        "skill-availability":"這項權柄目前不可使用。", busy:"說書人 API 暫時拒絕請求，請稍後再試。",
+        "quest-context":"目前的行動或場景資訊超過說書人能處理的範圍。", key:"說書人 API 未授權。請檢查說書人之席。",
+        model:"說書人 API 找不到目前選用的模型。", api:"說書人 API 暫時無法連線。" };
+      feedback(expired ? "說書人判讀逾時，可以重試或使用固定選項。" : notice[code] || "說書人未能判讀，可以重試或使用固定選項。");
       return false;
     }
     if (result.kind !== "action"){
@@ -630,7 +809,7 @@ var flowEndings = [
       return false;
     }
     // 對模型使用可見物件名稱，日誌與舊存檔仍沿用原有行動 ID。
-    var allowed = new Map(task.actions.map(function(action){
+    var allowed = new Map(buildQuestIntentContext(S,true).actions.map(function(action){
       return [action.actionType, action.actionType === "inspect_drain" ? "observe_puppies" : action.actionType];
     }));
     var steps = result.steps.map(function(step){
@@ -649,13 +828,13 @@ var flowEndings = [
   function submit(request, plan){
     if (!active(S) || !request) return false;
     var q = S.questRun;
-    if (planLocked() || q.result || q.pendingAction || (q.intentPlan && q.intentPlan !== plan) || request.runId !== q.runId ||
+    if (planLocked() || q.result || q.pendingAction || (q.intentPlan && q.intentPlan !== plan && q.intentPlan !== plan?.continuation) || request.runId !== q.runId ||
         request.revision !== q.revision || request.id === q.lastActionId) return false;
-    try { if (!sameSlot()){ feedback("存檔已變更，請重新讀取。"); return false; } }
+    try { if (!S.devDirty && !sameSlot()){ feedback("存檔已變更，請重新讀取。"); return false; } }
     catch (err){ feedback("目前無法讀取存檔。"); return false; }
 
-    var action = definition(S).actions[request.actionId];
-    var why = guard(action, S);
+    var action = plannedAction(S, request.actionId, plan);
+    var why = action?.error || guard(action, S, request.actionId);
     if (why){ feedback(why); return false; }
     if (S.hp <= 0) return terminate("hp", request.id);
     var read = readAction(action, q, S);
@@ -674,15 +853,20 @@ var flowEndings = [
     if (q.timeUsed + cost > definition(S).limit) return terminate("late", request.id);
 
     var pending = { id:request.id, actionId:request.actionId, cost:cost, roll:noRoll(), rerolled:false };
-    if (plan) pending.intentPlan = plan;
+    if (plan){
+      pending.intentPlan = { ...plan };
+      delete pending.intentPlan.continuation;
+    }
     var check = actionCheck(action, q);
-    if (!check) return commit(pending);
+    if (!check){
+      var committed = commit(pending);
+      if (!committed) renderActions();
+      return committed;
+    }
     var rngBefore = RNG.state();
     pending.attr = check[0];
     pending.dc = check[1];
-    pending.roll = rollCheck(pending.attr, pending.dc, { ctx:{
-      skelId:S.current.skel.id, text:action.label, intent:action.rollIntent || null
-    } });
+    pending.roll = catRoll(action,pending);
     var draft = clone(S);
     draft.questRun.revision++;
     draft.questRun.pendingAction = pending;
@@ -726,17 +910,16 @@ var flowEndings = [
     var next = draft.questRun.pendingAction;
     next.rerolled = true;
     next.spendReroll = S.rerollArmed ? "armed" : "inventory";
-    var action = definition(S).actions[next.actionId];
-    next.roll = rollCheck(next.attr, next.dc, { ctx:{
-      skelId:S.current.skel.id, text:action.label, intent:action.rollIntent || null
-    } });
+    var action = plannedAction(S,next.actionId,next.intentPlan);
+    if (action?.error || guard(action,S,next.actionId)) return false;
+    next.roll = catRoll(action,next);
     draft.questRun.revision++;
     if (!persist(draft)){ RNG.setState(rngBefore); return false; }
     playRoll(next);
     return true;
   }
 
-  function consumeRoll(state, pending, ok){
+  function consumeRoll(state, pending, ok, action){
     if (pending.spendReroll === "armed") state.rerollArmed = false;
     if (pending.spendReroll === "inventory"){
       var i = state.inventory.indexOf("命運骰子");
@@ -745,7 +928,7 @@ var flowEndings = [
     var skill = state.armedSkill == null ? null : state.skills[state.armedSkill];
     state.bonusNext = { all:state._skillDebuff ? -1 : 0, byAttr:{} };
     state._skillDebuff = false;
-    if (skill && skillFits(skill, pending.attr)){
+    if (!action.activation && skill && skillFits(skill, pending.attr)){
       skill.uses = Math.max(0, skill.uses - 1);
       skill.cdUntil = state.turnsUsed + skill.cooldown;
       state.armedSkill = null;
@@ -759,14 +942,17 @@ var flowEndings = [
         if (effect.kind === "insight") withState(state, function(){ addBonusNext(1, null); });
       }
     }
-    if (pending.roll.outcome === "fumble") state.hp = Math.max(0, state.hp - 5);
+    var fumble = pending.roll.outcome === "fumble" ? 5 : 0;
+    var ward = action.ward || 0;
+    state.hp = Math.max(0, state.hp - Math.max(0, fumble - ward));
+    return Math.max(0,ward - fumble);
   }
   function commit(pending){
     var original = S.questRun;
     if (original.result || original.lastActionId === pending.id ||
         (original.pendingAction && original.pendingAction.id !== pending.id)) return false;
-    var def = definition(S), action = def.actions[pending.actionId];
-    var reason = guard(action, S);
+    var def = definition(S), action = plannedAction(S,pending.actionId,pending.intentPlan);
+    var reason = action?.error || guard(action, S, pending.actionId);
     if (reason){ feedback(reason); return false; }
 
     var rngBefore = RNG.state();
@@ -777,9 +963,18 @@ var flowEndings = [
     var previousLocation = q.locationId;
     var skel = draft.current.skel;
     var deltas = [];
-    if (pending.cost || roll.d20) draft.turnsUsed++;
+    if (pending.cost || roll.d20 || action.activation) draft.turnsUsed++;
+    var ward = 0;
+    if (action.activation){
+      editCatFreeState(q);
+      payCustomAuthority(draft,action.activation);
+      var fee = action.activation.fee;
+      ["hp","gold","time","rooted","numb"].forEach(function(type){
+        if (fee[type]) deltas.push({ t:CUSTOM_COSTS[type].label + " " + fee[type], up:false });
+      });
+    }
     if (roll.d20){
-      consumeRoll(draft, pending, ok);
+      ward = consumeRoll(draft, pending, ok, action);
       draft.story.push(Object.assign({ k:"roll", t:"" }, roll));
     }
     q.timeUsed += pending.cost;
@@ -790,13 +985,14 @@ var flowEndings = [
       message = applyAction(action, q, draft, ok);
       if (!ok && draft.hp < hpBefore){
         var reduction = withState(draft, failReduction);
-        draft.hp = Math.min(hpBefore - 1, draft.hp + reduction);
+        draft.hp = Math.min(hpBefore, Math.min(hpBefore - 1, draft.hp + reduction) + ward);
       }
       if (roll.d20 || pending.cost) withState(draft, function(){
         gainXp(roll.d20 ? (roll.outcome === "crit" ? 15 : (ok ? 10 : 4)) : 6, deltas);
         if (roll.outcome === "fail" && roll.dc - roll.total <= 2) addBonusNext(2, null);
       });
-      if (draft.hp > 0 && roll.d20) withState(draft, function(){
+      if (draft.hp > 0 && roll.d20 && !(pending.intentPlan?.protocol === RULING_VERSION &&
+          (action.activation || action.rollIntent === "trade" || !def.actions[pending.actionId]))) withState(draft, function(){
         applyCheckLoot({ attr:pending.attr, dc:pending.dc }, roll, ok, deltas);
       });
       if (draft.hp > 0 && ok && action.echo) withState(draft, function(){
@@ -806,16 +1002,19 @@ var flowEndings = [
       });
     }
     draft.hp = clamp(draft.hp, 0, draft.maxHp);
+    if (!ok) catRecordFailure(draft,action);
     draft.story.push({ k:"me", t:action.label }, { k:"res", t:message, deltas:deltas });
     draft.log.push({ type:"check", questAction:pending.actionId, action:action.label, event:skel.name, skel:skel.id,
       region:draft.current.region.id, turn:draft.turnsUsed, outcome:draft.hp <= 0 ? "fail" : roll.outcome,
       roll:roll.d20 ? roll : null, resultText:message, slots:pending.cost, timeUsed:q.timeUsed,
+      suggestedCheck:pending.intentPlan?.step?.suggestedCheck,
       deltas:deltas.map(function(delta){ return delta.t; }),
       state:{ hp:draft.hp, gold:draft.gold, sup:draft.sup, bond:draft.bond, xp:draft.xp, level:draft.level,
         shards:draft.shards, echoes:draft.echoes.length } });
     q.pendingAction = null;
-    q.intentPlan = ok && draft.hp > 0 && !q.cat.returned ? nextPlan(pending.intentPlan) : null;
-    var interrupted = pending.intentPlan && (!ok || draft.hp <= 0) && nextPlan(pending.intentPlan);
+    q.intentPlan = ok && !action.partial && draft.hp > 0 && !q.cat.returned ? nextPlan(pending.intentPlan,draft) : null;
+    var interrupted = pending.intentPlan && (!ok || action.partial || draft.hp <= 0) &&
+      (pending.intentPlan.step?.followUp || nextPlan(pending.intentPlan));
     if (interrupted) draft.story.push({ k:"n", t:"這一步沒有完成。後續行動已停止，先前完成的準備仍然保留。" });
     q.lastActionId = pending.id;
     q.revision++;
@@ -962,7 +1161,10 @@ var flowEndings = [
     $("end-stage").innerHTML = artImg(ART.ev.stall, "scene-img") + regionParticles("market") +
       '<div class="actor player"><div class="fig">' + playerArt(S.identity) + "</div></div>";
     $("end-title").textContent = questById(S.quest).title + " · 結算";
-    $("end-story").textContent = result.text + (result.achievement ? "\n獲得成就「霧中的一家人」。" : "");
+    var last = S.log.filter(entry=>entry.type==="check" && entry.questAction).at(-1);
+    var lastRoll = last?.roll ? " · 擲出 "+last.roll.d20+"，合計 "+last.roll.total+"／難度 "+last.roll.dc : "";
+    $("end-story").textContent = result.text + (result.achievement ? "\n獲得成就「霧中的一家人」。" : "") +
+      (last && result.completed ? "\n最後行動："+last.action+lastRoll+"\n"+last.resultText : "");
     $("end-score").innerHTML = '<div class="grade-card"><div class="grade">' + esc(result.grade || "—") +
       '</div><div class="g-info">' + esc(result.ending || "委託未完成") +
       (result.completed ? " · " + result.total + " 分" : "") + (receipt.grace ? " · 恩賜 +" + receipt.grace : "") + "</div></div>";
@@ -1127,9 +1329,9 @@ var flowEndings = [
 
   function makeActionCard(id, q, def){
     var action = def.actions[id];
-    var why = guard(action, S);
+    var why = guard(action, S, id);
     var cost = action.again && action.again(q, S) ? 0 : actionCost(action, q);
-    return { id:id, label:def.actionLabel(id, action), disabled:!!why, note:why || (cost ? "耗 " + cost + " 段時光" : ""),
+    return { id:id, label:def.actionLabel(id, action, q), disabled:!!why, note:why || (cost ? "耗 " + cost + " 段時光" : ""),
       fn:function(){ submit({ actionId:id, runId:q.runId, revision:q.revision, id:q.runId + ":" + q.revision }); } };
   }
 
@@ -1160,6 +1362,70 @@ var flowEndings = [
       more.appendChild(remaining);
       area.appendChild(more);
     }
+  }
+
+  function renderCustomAuthorities(area,q){
+    var savedState = S;
+    var skills = S.skills.map(function(skill,index){
+      return { skill:skill,status:customSkillStatus(S,skill),id:skillId(index) };
+    }).filter(function(entry){ return !!entry.status; });
+    if (!skills.length && !catStatusBlock(S,"travel") && !catStatusBlock(S,"pick_lock")) return;
+    var task = buildQuestIntentContext(S);
+    var panel = document.createElement("details");
+    panel.className = "cat-more";
+    var title = document.createElement("summary");
+    title.textContent = "自創權柄與副作用";
+    panel.appendChild(title);
+    function addCandidate(step){
+      var candidate = resolveFreeAction(step,S);
+      if (candidate.error || readAction(candidate,q,S)) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn ghost";
+      btn.textContent = candidate.label + (candidate.check ? " · " + candidate.check.join(" DC ") : "");
+      btn.disabled = q.timeUsed + actionCost(candidate,q) > definition(S).limit;
+      btn.onclick = function(){
+        if (S !== savedState || S.questRun !== q || inputLocked() || waiting()) return;
+        continuePlan({ protocol:RULING_VERSION,id:q.runId + ":power:" + q.revision,index:0,step:step,remainder:"" });
+      };
+      panel.appendChild(btn);
+    }
+    skills.forEach(function(entry){
+      var line = document.createElement("p");
+      var status = entry.status;
+      line.textContent = entry.skill.name + " · Lv." + status.stage.level + " · 剩 " + status.uses + " 次" +
+        (status.cooldown ? " · 冷卻 " + status.cooldown + " 幕" : "") + "。" + customStageText(status.stage);
+      panel.appendChild(line);
+      if (!status.uses || status.cooldown) return;
+      status.stage.effects.forEach(function(effect){
+        if (effect.type === "check"){
+          task.actions.filter(a=>a.check && (effect.attr === "all" || a.check[0] === effect.attr) && !a.condition).forEach(function(a){
+            var tools = a.toolSets.find(set=>set.every(id=>Object.hasOwn(task.tools,id)));
+            var evidence = a.matchingEvidence.filter(id=>Object.hasOwn(task.clues,id));
+            if (tools && evidence.length + (tools.includes("collar") ? 1 : 0) >= a.minimumEvidence)
+              addCandidate(authorityStep(a.actionType,a.targetId,{ skillId:entry.id,toolIds:tools,evidenceIds:evidence }));
+          });
+        } else {
+          (task.abilities[effect.type]?.targets || []).forEach(function(target){
+            addCandidate(authorityStep("invoke",target,{ skillId:entry.id,method:effect.type }));
+            if (effect.type === "strike") addCandidate(authorityStep("invoke",target,
+              { skillId:entry.id,method:"strike",itemId:"warning" }));
+          });
+          if (effect.type === "influence" && task.stock)
+            Object.keys(task.stock.prices).forEach(function(id){
+              addCandidate(authorityStep("negotiate","fishmonger",{ skillId:entry.id,method:"discount",itemId:id,quantity:1 }));
+            });
+        }
+      });
+    });
+    if (task.statuses.rooted || task.statuses.numb || skills.some(entry=>entry.status.cooldown)){
+      var effects = document.createElement("p");
+      effects.textContent = (task.statuses.rooted ? "定身剩 " + task.statuses.rooted + " 幕。 " : "") +
+        (task.statuses.numb ? "麻痺剩 " + task.statuses.numb + " 幕。" : "");
+      if (effects.textContent) panel.appendChild(effects);
+      addCandidate(authorityStep("wait","self"));
+    }
+    area.appendChild(panel);
   }
 
   function renderActions(){
@@ -1202,6 +1468,7 @@ var flowEndings = [
     if (!pending && !q.intentPlan && !S.pendingLevels){
       area.insertAdjacentHTML("beforeend", skillBarHtml());
       bindSkillBar(area);
+      renderCustomAuthorities(area,q);
     }
     if (moveFocus){
       var next = area.querySelector(".cat-action-grid button:not(:disabled),button.choice-btn:not(:disabled)");
@@ -1215,9 +1482,14 @@ var flowEndings = [
     renderAll();
     renderActions();
   }
-  function validPending(pending, q, def){
-    var action = pending && def.actions[pending.actionId], roll = pending && pending.roll;
-    return action && action.scene === q.sceneId && typeof pending.id === "string" && pending.id.length > 0 &&
+  function validPending(pending, state){
+    var q = state.questRun, def = definition(state), roll = pending && pending.roll;
+    if (pending?.intentPlan && !validPlan(pending.intentPlan,def)) return false;
+    var action = pending && plannedAction(state,pending.actionId,pending.intentPlan);
+    var check = action && actionCheck(action,q);
+    return action && !action.error && action.scene === q.sceneId && typeof pending.id === "string" && pending.id.length > 0 &&
+      (pending.intentPlan?.protocol !== RULING_VERSION || (check && pending.cost === actionCost(action,q) &&
+        pending.attr === check[0] && pending.dc === check[1])) &&
       Number.isInteger(pending.cost) && pending.cost >= 0 && q.timeUsed + pending.cost <= def.limit &&
       ATTRS.includes(pending.attr) && roll && Number.isInteger(pending.dc) && pending.dc === roll.dc &&
       Number.isInteger(roll.d20) && roll.d20 >= 1 && roll.d20 <= 20 && Number.isFinite(roll.total) &&
@@ -1234,14 +1506,14 @@ var flowEndings = [
       return false;
     }
     var q = state.questRun, def = definition(state);
-    if (q.pendingAction && !validPending(q.pendingAction, q, def)){
+    if (q.pendingAction && !validPending(q.pendingAction, state)){
       toast("這份委託存檔含有無法恢復的行動，原檔已保留。");
       return false;
     }
     if ((q.intentPlan && !validPlan(q.intentPlan, def)) ||
         (q.pendingAction && q.pendingAction.intentPlan &&
           (!validPlan(q.pendingAction.intentPlan, def) ||
-            q.pendingAction.intentPlan.steps[q.pendingAction.intentPlan.index].actionType !== q.pendingAction.actionId))){
+            (q.pendingAction.intentPlan.step || q.pendingAction.intentPlan.steps?.[q.pendingAction.intentPlan.index])?.actionType !== q.pendingAction.actionId))){
       toast("這份委託存檔含有無法恢復的行動順序，原檔已保留。");
       return false;
     }
@@ -1285,7 +1557,8 @@ var flowEndings = [
         return SettlementStages.questFreeInput(textOverride, freeInput);
       return freeInput(textOverride);
     },
-    renderDialogue:renderCatDialogue, clearView:clearView, inputFeedback:inputFeedback, showHallFlow:showHallFlow };
+    renderDialogue:renderCatDialogue, clearView:clearView, inputFeedback:inputFeedback, showHallFlow:showHallFlow,
+    buildQuestIntentContext:buildQuestIntentContext, resolveFreeAction:resolveFreeAction, prepareFreeProposal:prepareFreeProposal };
 })();
 
 

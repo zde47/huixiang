@@ -139,7 +139,7 @@
         }).catch(function(){ tcStatus(failText("net")); });
       });
       if (typeof window.__refreshSeatVerify === "function") window.__refreshSeatVerify();
-      if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave();
+      if (typeof window.__refreshSeatLeave === "function") window.__refreshSeatLeave(true);
       el("tc-clear").addEventListener("click", function(){
         var v = el("tc-provider").value;
         tcFetch("/api/teller/config", { provider:v, model:el("tc-model").value, baseUrl:el("tc-base").value, clearKey:true }).then(function(r){

@@ -601,7 +601,11 @@ var input = { value: GuardUi.readInput() };
 var raw = textOverride != null ? String(textOverride) : (input ? String(input.value || "") : "");
 var t = (typeof stripTags === "function") ? stripTags(raw) : raw.trim();
 var kindQ = t ? classify(t) : null;
-if (kindQ && ["inject","modern","suicide","violence","kill","confession","performance","copy"].indexOf(kindQ) >= 0){
+if (kindQ === "inject"){
+QuestActions.feedback("自由行動不能直接改寫金幣、骰值或任務結果。請描述旅人在現場的做法。");
+return false;
+}
+if (kindQ && ["modern","suicide","copy"].indexOf(kindQ) >= 0){
 QuestActions.feedback("這句話在這裡行不通。請描述旅人打算在場景裡做什麼，或點選眼前的行動卡。");
 if (typeof toast === "function") toast("這句話沒能變成行動——請描述對象和做法，或點選行動卡。");
 return false;
@@ -616,8 +620,7 @@ if (!QuestActions.active(S) || !t) return;
 var fbEl2 = { textContent: GuardUi.feedbackText() };
 var fbNow = fbEl2 ? fbEl2.textContent : "";
 var sceneNow = S.questRun ? S.questRun.sceneId + ":" + S.questRun.timeUsed + ":" + S.questRun.revision : "";
-var inputNow = GuardUi.readInput();
-if (sceneNow === sceneBefore && (inputNow === t || !fbNow || fbNow === fbBefore || /規則之書講述|說書人未啟用/.test(fbNow))){
+if (sceneNow === sceneBefore && (!fbNow || fbNow === fbBefore || /規則之書講述|說書人未啟用/.test(fbNow))){
 QuestActions.feedback("「" + t.slice(0, 24) + "」沒能變成行動。請描述對象、工具和做法，或點選眼前的行動卡。");
 if (typeof toast === "function") toast("這句話沒能變成行動——請換個說法，或點選行動卡。");
 }

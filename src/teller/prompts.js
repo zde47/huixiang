@@ -46,15 +46,51 @@ function contentText55(msg){
   if (Array.isArray(r)) return r.map(b => typeof b === "string" ? b : (b && (b.text || b.content)) || "").join("");
   return typeof r === "string" ? r : "";
 }
+function providerFailure55(httpStatus, body, retryHeader){
+  const entry = Array.isArray(body) ? body[0] : body;
+  const error = entry?.error ?? entry;
+  const details = Array.isArray(error?.details) ? error.details : [];
+  const rawMessage = typeof error === "string" ? error : error?.message;
+  const message = typeof rawMessage === "string" ? rawMessage.slice(0,5000) : "";
+  const providerCodes = [error?.status,error?.code,error?.type].filter(code=>typeof code === "string");
+  const providerStatus = providerCodes.map(code=>code.toUpperCase()).find(code=>
+    /^(RESOURCE_EXHAUSTED|TOO_MANY_REQUESTS|RATE_LIMIT_EXCEEDED|QUOTA_EXCEEDED|INSUFFICIENT_QUOTA|FAILED_PRECONDITION|PAYMENT_REQUIRED|PERMISSION_DENIED|UNAUTHENTICATED|NOT_FOUND|MODEL_NOT_FOUND|UNAVAILABLE|INVALID_ARGUMENT|OVERLOADED_ERROR)$/.test(code));
+  const quota = details.flatMap(detail=>Array.isArray(detail?.violations) ? detail.violations : []);
+  const evidence = [message,...providerCodes,...quota.flatMap(item=>[item?.quotaId,item?.quotaMetric])]
+    .filter(value=>typeof value === "string").join(" ").toLowerCase();
+  const daily = /per[_ -]?day|daily quota|\brpd\b/.test(evidence);
+  const tokenRate = /tokens?per[_ -]?minute|tokens? per minute|\btpm\b/.test(evidence);
+  const requestRate = /requests?per[_ -]?minute|requests? per minute|\brpm\b/.test(evidence);
+  const zeroQuota = quota.some(item=>item?.quotaValue === 0 || item?.quotaValue === "0") ||
+    /\blimit:\s*0\b/.test(evidence);
+  const billing = /(?:billing|payment).{0,25}(?:disabled|not enabled|required|not set up)|insufficient[_ ](?:credits?|balance)|(?:balance|credits?).{0,18}(?:depleted|exhausted)|spend.{0,12}(?:cap|limit)/.test(evidence);
+  let code = "http", hint = "";
+  if (httpStatus === 401 || httpStatus === 403 || ["UNAUTHENTICATED","PERMISSION_DENIED"].includes(providerStatus)){
+    code = "key";
+  } else if (httpStatus === 404 || /model.*(not found|does not exist|unknown|invalid)|no such model|unknown model/.test(evidence)){
+    code = "model";
+  } else if (httpStatus === 402 || providerStatus === "PAYMENT_REQUIRED" || billing){
+    code = "busy";
+    hint = "供應商拒絕計費，請查看這把金鑰所屬專案的帳單、點數或支出上限";
+  } else if ([502,503,529].includes(httpStatus) || ["UNAVAILABLE","OVERLOADED_ERROR"].includes(providerStatus)){
+    code = "busy";
+    hint = "供應商服務暫時無法處理請求";
+  } else if (httpStatus === 429 || /resource_exhausted|quota|rate.limit|too_many_requests/.test(evidence)){
+    code = "busy";
+    hint = zeroQuota ? "這把金鑰所屬專案對目前的模型或用量項目可用額度為 0" :
+      daily ? "達到每日用量上限" :
+      tokenRate ? "達到每分鐘 token 上限" :
+      requestRate ? "達到每分鐘請求上限" : "供應商回報限流或配額限制，請查看專案的 Rate Limits";
+  } else if (/api[_ ]?key|unauthorized|authentication|permission|forbidden/.test(evidence)){
+    code = "key";
+  }
+  const retryInfo = details.find(detail=>detail?.["@type"] === "type.googleapis.com/google.rpc.RetryInfo");
+  const retrySeconds = /^\d+(?:\.\d+)?s$/.test(retryInfo?.retryDelay) ? Number(retryInfo.retryDelay.slice(0,-1)) :
+    /^\d+$/.test(retryHeader) ? Number(retryHeader) : 0;
+  return { code,httpStatus,providerStatus,hint,retryAfter:Number.isFinite(retrySeconds) ? Math.ceil(retrySeconds) : 0 };
+}
 function classifyHttp55(st, j){
-  const msg = JSON.stringify((j && (j.error || j.message || j)) || "").toLowerCase();
-  if (/insufficient|quota|credit|billing|payment|balance/.test(msg)) return "busy";
-  if (/api[_ ]?key|unauthorized|authentication|permission|forbidden/.test(msg)) return "key";
-  if (/model.*(not found|does not exist|unknown|invalid)|no such model|unknown model/.test(msg)) return "model";
-  if (st === 401 || st === 403) return "key";
-  if (st === 404) return "model";
-  if (st === 429 || st === 402) return "busy";
-  return "http";
+  return providerFailure55(st,j).code;
 }
 function ctxBlock(ctx){
   /* 只把前端給的結構化狀態原樣交給模型，這是「當前世界狀態」唯一來源 */
@@ -374,5 +410,5 @@ function checkScene(raw, ctx, payload){
     novelPrompt:novelPrompt, scenePrompt:scenePrompt, validateIntent:validateIntent,
     checkStory:checkStory, checkNovel:checkNovel, checkScene:checkScene,
     parseJsonLoose:parseJsonLoose, contentText55:contentText55,
-    classifyHttp55:classifyHttp55, clean:clean, clip:clip, stripThink:stripThink, CHEAT_RE:CHEAT_RE };
+    classifyHttp55:classifyHttp55, providerFailure55:providerFailure55, clean:clean, clip:clip, stripThink:stripThink, CHEAT_RE:CHEAT_RE };
 })();

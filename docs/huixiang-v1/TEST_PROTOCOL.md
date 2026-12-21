@@ -1,0 +1,2 @@
+# 測試執行規格
+先保存原版基準，分別測試原版、僅prompt（若協定相容）、完整新版。L1模型裁定、L2引擎確定性測試、L3連續遊玩。每案例補齊實際fixture、玩家可見context、原句、骰點種子、預期狀態差異、禁止效果、成功/失敗分支。固定選項及其他副本回歸。快速集約20例，完整集依可支援性執行；真實模型每例初始3次，另保留未進prompt的變體與隱藏測試。比較同一fixture及模型參數，記錄有效輸出率、合理接受率、非法拒絕率、核心保留、實際效果一致、DC差異、代價、耗時及token。硬性非法狀態零容忍；其餘指標先報實測基準，不捏造門檻。報告 pass/fail/not_run/unsupported，分開 mock 與 live。提供可配置模型、重複次數、成本/呼叫上限、JSONL與摘要報告；不記錄金鑰。失敗分類 prompt/context/schema/validator/executor/balance/fixture/API。
