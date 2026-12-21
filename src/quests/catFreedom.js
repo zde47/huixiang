@@ -637,4 +637,217 @@ function catOperation(state, step) {
   return action;
 }
 
-export { CAT_WINDOW_REACH, catOpeningLimits, catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows };
+
+function catWorldAdapter(state){
+  function actorOnGround(run){ return typeof run.locationId==="string" && !!run.locationId; }
+  const q=state.questRun, def=CAT_QUEST_CORE;
+  const routes=def.worldRoutes(q);
+  const headroom=q.locationId==="warehouse_inside"?2:4;
+  const objects={ self:{kind:"actor",abilityKind:"self",targetKind:"self",label:"旅人",location:q.locationId,hoverHeadroom:headroom,
+      reachable:true,safeLanding:actorOnGround(q),pathClear:headroom>0},player:{kind:"holder",label:"旅人持有物"},
+    ...routes, tavern:{kind:"place",label:"酒館門口",reachable:q.locationId==="tavern" || !!routes.alley_exit},
+    tavern_group:{kind:"audience",label:"酒館門口可能聽見的人",audible:["tavern","alley"].includes(q.locationId),heardBefore:!!q.objects.tavernHelpHeard},
+    ...(routes.door ? {warehouse_inside:{kind:"place",label:"既有倉庫內部"}} : {}) };
+  for(const [id,route] of Object.entries(routes)) objects[id]={...route,abilityKind:"obstacle",reachable:route.from===q.locationId,
+    breakable:!!route.force && !route.open,resistance:route.force,existingDestination:Object.hasOwn(objects,route.leadsTo)};
+  if(q.sceneId==="rescue") objects.loose_scrap={kind:"material",label:"散落的木屑和短木片",reachable:true,craftable:true,material:"wood"};
+  if(q.locationId==="vendor" && q.sceneId==="investigate"){
+    const shop=def.market(q);
+    objects.fishmonger={kind:"actor",label:"魚販",guardsStock:!shop.caughtStealing,attitude:shop.attitude};
+    for(const [id,amount] of Object.entries(shop.stock)){
+      if(Object.hasOwn(def.prices,id)) objects[id]={kind:"stock",label:def.items[id],holder:"fishmonger",amount};
+    }
+  }
+  const knownHeld=catObjectFacts(q);
+  for(const [id,o] of Object.entries(knownHeld)){
+    objects[id]={kind:"item",...o};
+    if(!Object.hasOwn(objects,o.holderId)) objects[o.holderId]={kind:"actor",label:def.intentTargets[o.holderId] || o.holderId};
+  }
+  if(q.sceneId==="dog") objects.dog={kind:"actor",label:"野狗",alert:q.dog.alert,blocking:!def.dogRouteClear(q)};
+  if(q.warehouse.entered && !q.cat.returned) objects.cat={kind:"creature",label:"煤球",trapped:q.cat.trapped,captured:q.cat.captured,
+    transport:q.cat.transport,location:q.cat.location,injury:q.cat.currentInjury};
+  if(q.questInventory.bell) objects.bell={kind:"tool",label:def.items.bell,source:"player"};
+  if(q.questInventory.collar) objects.collar={kind:"tool",label:def.items.collar,source:"player"};
+  const hovering=catFreeState(q);
+  if(hovering.hoverUntil>state.turnsUsed) {
+    objects.self.hoverHeight=hovering.hoverHeight;
+    objects.self.hoverRemaining=hovering.hoverUntil-state.turnsUsed;
+  }
+
+  // Every branch is validated against live data; transitions can only address an existing adjacency.
+  function validate(current,changes,meta={}){
+    if(current.questRun!==q || !Array.isArray(changes)) return "局勢已更新，請重新裁定。";
+    const success=meta.step?.worldPlan?.success || [];
+    const branch=meta.outcome;
+    const attr=meta.check?.[0];
+    const activation=meta.activation?.effect;
+    let hoverHeight=objects.self.hoverHeight || 0;
+    const intentionalCarry=success.some(c=>c.op==="move" && c.id==="self" && c.to==="tavern" &&
+      c.field==="transport" && c.value==="carry");
+    const intentionalTheft=success.some(c=>c.op==="transfer" && Object.hasOwn(def.prices,c.id));
+    const enablingBreach=new Set();
+    const takeTotals={};
+    const seen=new Set();
+    for(const c of changes){
+      const {op,id,to="",field="",value="",amount=0,kind="",label=""}=c;
+      const sig=[op,id,field].join(":");
+      // A branch may aggregate stock rows, but not repeat a scene mutation.
+      if(seen.has(sig) && op!=="transfer") return "同一個變更不能重複結算。";
+      seen.add(sig);
+      const o=Object.hasOwn(objects,id) && objects[id];
+      if(!o) return "現場沒有這個可驗證的對象。";
+      if(kind || label) return "既有對象名稱與種類不能改寫。";
+      if(op==="transfer"){
+        if(to!=="player" || !Number.isSafeInteger(amount) || amount<1 || branch!=="success")
+          return "轉移只能從可接觸的持有者取得實際數量，失敗不會轉移。";
+        if(o.kind==="stock"){
+          if((field || value) && (field!=="method" || value!=="stealth"))
+            return "魚攤取物須保留實際的偷取手段。";
+          if(!objects.fishmonger?.guardsStock || attr!=="敏")
+            return "魚販仍守著貨物，偷取現有貨物須做敏捷檢定。";
+          takeTotals[id]=(takeTotals[id] || 0)+amount;
+          if(takeTotals[id]>o.amount) return "這次要拿的數量超過攤上現有庫存，沒有取走物品。";
+        } else if(o.kind==="item"){
+          const method=field==="method" && value==="bluff" && attr==="魅" ? "trick" :
+            field==="method" && value==="stealth" && attr==="敏" ? "theft" : "";
+          if(amount!==1 || o.holderId!=="owner" || !method ||
+              !def.checkObjectTransfer(q,{objectId:id,from:o.holderId,to:"player",actorId:o.actorId,method}).ok)
+            return "指定物件的持有者、接觸條件或判定不符。沒有轉移。";
+          takeTotals[id]=(takeTotals[id] || 0)+amount;
+          if(takeTotals[id]!==1) return "這是唯一物件，不能重複取得。";
+        } else return "這不是能轉移給旅人的物品。";
+        continue;
+      }
+      if(op==="signal"){
+        if(!["self","bell","collar"].includes(id) || to!=="tavern_group" || field || value || amount)
+          return "呼救只能由旅人或手上的聲源向已知位置發出，不會召出新人物。";
+        continue;
+      }
+      if(op==="harm"){
+        const dogRisk=intentionalCarry && !def.dogRouteClear(q);
+        const theftRisk=intentionalTheft && q.locationId==="vendor";
+        const breachRisk=success.some(x=>x.op==="patch" && ["door","warehouse_wall"].includes(x.id) &&
+          x.field==="breached" && x.value==="yes");
+        if(to || field || value || !Number.isSafeInteger(amount)||amount<1 ||
+            id==="self" && !(dogRisk && amount<=7 || theftRisk && branch==="failure" && amount<=3 ||
+                breachRisk && branch==="failure" && amount<=4) ||
+            id==="cat" && !(dogRisk && amount===1 && q.cat.transport!=="basket") ||
+            !["self","cat"].includes(id) || !attr)
+          return "這項傷害不是當前風險的合理結果，或超出實際上限。";
+        continue;
+      }
+      if(op==="patch" && id==="self" && field==="elevation" && value==="hover"){
+        const rooted=catStatusBlock(current,"world_apply",{moves:true});
+        if(rooted) return rooted;
+        if(to || branch!=="success" || !Number.isSafeInteger(amount) || amount<1 || !authorityEffectFits(activation,
+          {effects:["world"],op:"patch",targetKind:"self",field:"elevation",distance:amount,reachable:true,
+            safeLanding:objects.self.safeLanding,pathClear:amount<=headroom}))
+          return "浮空必須在已核定高度與此處 "+headroom+" 公尺淨空內，且下方須有落腳處。";
+        hoverHeight=amount;
+        continue;
+      }
+      if(op==="patch" && o.kind==="boundary" && field==="breached" && value==="yes"){
+        if(to || amount || branch!=="success" || o.open || !o.force || o.from!==q.locationId ||
+            !Object.hasOwn(objects,o.leadsTo) || attr!=="力" ||
+            activation && !authorityEffectFits(activation,{effects:["world"],op:"patch",targetKind:"obstacle",
+              field:"breached",load:o.force,reachable:true,breakable:true,existingDestination:true}))
+          return "只有另一側確有現成地點、能承受這次力量或核定威力，且通過力量檢定的封閉邊界可破開。";
+        enablingBreach.add(id);
+        continue;
+      }
+      if(op==="patch" && id==="fishmonger" && field==="reaction" && value==="caught_stealing"){
+        if(to || amount || branch!=="failure" || !intentionalTheft) return "只有偷取失手時，魚販才會因這次偷取提高警戒。";
+        continue;
+      }
+      if(op==="patch" && id==="dog" && field==="alert" && value==="raised"){
+        if(to || amount || branch!=="failure" || !intentionalCarry || def.dogRouteClear(q) || !attr)
+          return "只有撞上阻攔、確實有失手風險時，才會因這次動靜提高野狗戒備。";
+        continue;
+      }
+      if(op==="move" && id==="self"){
+        if(amount || branch!=="success" || !Object.hasOwn(objects,to) || catStatusBlock(current,"world_apply",{moves:true}))
+          return "旅人現在不能完成這段移動。";
+        if(to==="tavern" && routes.alley_exit && q.locationId===routes.alley_exit.from){
+          if(!q.cat.captured || q.cat.trapped || q.cat.returned || !["arms","basket"].includes(q.cat.transport) ||
+              field!=="transport" || !["carry","normal"].includes(value))
+            return "先確實帶著已脫困的煤球，才能走這條回程路線。";
+          if(!def.dogRouteClear(q) && (value!=="carry" || !["敏","力"].includes(attr)))
+            return "野狗還擋路；護著煤球闖過需要敏捷或力量檢定，不能當安全移動。";
+        } else if(to==="warehouse_inside" && field==="via" && Object.hasOwn(routes,value)){
+          const route=routes[value];
+          if(route.from!==q.locationId || route.leadsTo!==to || !route.open && !enablingBreach.has(value))
+            return "這條邊界未打通，不能移往另一側。";
+          if(value==="window" && (!route.inspected || hoverHeight<route.distance || current.equip?.armor==="舊皮甲"))
+            return "破窗需先勘察可落腳處，浮空高度需符合實際距離，且裝備必須能通過。";
+        } else return "只能移往當前位置實際相鄰的既有地點。";
+        continue;
+      }
+      return "這個操作不適用此對象，無法驗證結算。";
+    }
+    return "";
+  }
+  function apply(run,actor,changes,meta={}){
+    const notes=[];
+    for(const c of changes){
+      const {op,id,to="",field="",value="",amount=0}=c;
+      const o=objects[id];
+      if(op==="transfer" && o.kind==="stock"){
+        const m=def.editMarket(run);
+        m.stock[id]-=amount;
+        run.questInventory[id]=(run.questInventory[id]||0)+amount;
+        if((m.quote?.item===id || m.quote?.order?.some(line=>line.itemId===id)) &&
+            (!m.quote.labor || !m.stock[id])) m.quote=null;
+        notes.push("你取走 "+amount+" 份"+o.label+"，攤上庫存相應減少。");
+      } else if(op==="transfer" && o.kind==="item"){
+        const result=def.transferObject(run,{objectId:id,from:o.holderId,to,actorId:o.actorId,
+          method:value==="bluff"?"trick":"theft"});
+        if(!result.ok) throw new Error("world-item-changed");
+        notes.push("你取得"+o.label+"，原持有者不再保管。");
+      } else if(op==="signal"){
+        if(objects[to]?.audible) run.objects.tavernHelpHeard=true;
+        notes.push(objects[to]?.audible ? "呼救聲傳到酒館方向，有人應了一聲，但沒有誰已到你身邊。" :
+          "你的叫聲在巷子裡傳開，距離酒館太遠，沒有聽見回應。");
+      } else if(op==="harm"){
+        if(id==="self"){
+          const hp=actor.hp;actor.hp=Math.max(0,hp-amount);
+          notes.push("旅人受了傷，失去 "+(hp-actor.hp)+" 點生命。");
+        }else{
+          def.hurtCat(run);
+          notes.push("煤球受驚撞傷，傷勢加重。");
+        }
+      } else if(op==="patch" && field==="elevation"){
+        const fx=editCatFreeState(run);
+        fx.hoverHeight=amount;
+        fx.hoverUntil=actor.turnsUsed+1;
+        notes.push("你暫時浮到 "+amount+" 公尺高，不會因此穿過障礙或帶著其他人離地。");
+      } else if(op==="patch" && field==="breached"){
+        if(id==="door") run.warehouse.doorOpen=true;
+        else run.objects.warehouseWallBreached=true;
+        run.dog.alert=Math.min(2,run.dog.alert+1);
+        notes.push(o.label+"破開了，另一側是原有的倉庫內部。聲響也傳進巷子。");
+      } else if(op==="patch" && id==="fishmonger"){
+        const m=def.editMarket(run);
+        m.caughtStealing=true;m.attitude=-2;
+        if(!m.quote?.labor) m.quote=null;
+        notes.push("魚販看見你的動作，收起貨物，不願再交易。");
+      } else if(op==="patch" && id==="dog"){
+        run.dog.alert=Math.min(2,run.dog.alert+1);
+        notes.push("野狗察覺動靜，變得更戒備。");
+      } else if(op==="move" && actor.hp<=0){
+        notes.push("旅人在抵達前倒下，沒有完成移動。");
+      } else if(op==="move" && to==="tavern"){
+        // This records that this traveler and cat got past. It does not claim that the dog is fed or gone.
+        run.dog.crossed=true;
+        def.visit(run,"tavern");
+        notes.push("你護著煤球通過巷口，抵達酒館門口。");
+      } else if(op==="move" && to==="warehouse_inside"){
+        notes.push(def.enter(run,value==="window"?"hover":value==="door"?"force":"wall",run.warehouse.doorOpen));
+      }
+    }
+    return notes.join("");
+  }
+  return {objects,validate,apply};
+}
+
+
+export { catWorldAdapter, CAT_WINDOW_REACH, catOpeningLimits, catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows };

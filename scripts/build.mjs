@@ -70,6 +70,7 @@ const MANIFEST = [
   'story/flow.js',
   'story/ledger.js',
   'engine/objectTransfer.js',
+  'engine/worldMutations.js',
   'data/quests/cat.js',
   'quests/catFreedom.js',
   'engine/authorityIntent.js',

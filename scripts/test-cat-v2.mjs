@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import vm from "node:vm";
 import { createRequire } from "node:module";
 import * as objectTransfer from "../src/engine/objectTransfer.js";
+import * as worldMutations from "../src/engine/worldMutations.js";
 import * as proto from "../src/teller/rulingProtocol.js";
 import * as freedom from "../src/quests/catFreedom.js";
 import * as skill from "../src/engine/customAuthority.js";
@@ -45,7 +46,7 @@ function engineApi(old){
     strip(readFileSync(new URL("src/"+file,root),"utf8"));
   const embedded=old?["quests/catFreedom.js","teller/rulingProtocol.js"].map(extract).join("\n"):"";
   const action=extract(files[1]).split(/\n\}\)\(\);/)[0].replace("return { active:active","return { nextPlan,active:active");
-  const ctx=vm.createContext({ ...(!old?{ ...proto,...freedom,...objectTransfer }:{}),...skill,
+  const ctx=vm.createContext({ ...(!old?{ ...proto,...freedom,...objectTransfer,...worldMutations }:{}),...skill,
     clamp:(x,a,b)=>Math.min(b,Math.max(x,a)) });
   // Old embedded protocol and freedom rules are evaluated with the original engine.
   vm.runInContext(extract(files[0])+"\n"+embedded+"\n"+action+"\n})();\nvar api=QuestActions;var core=CAT_QUEST_CORE;",ctx);
@@ -307,7 +308,7 @@ async function skillCase(id){
   const type=id==="Y01"?"focus":skillTypes[n], eventId=id==="Y01"?"E09":skillEvent[n];
   const unsupported=["S02","S06","X05","Y02","Y04"].includes(id);
   const input=manualRows.get(id).input;
-  const draft=design([{type,power:id==="Y01"?2:skillPower[n],attr:"none",scope:"standard"}],[{type:"time",amount:1}]);
+  const draft=design([{type,power:id==="Y01"?3:skillPower[n],attr:"none",scope:"standard"}],[{type:"time",amount:1}]);
   if(id==="S05") draft.verdict="有限縮小，仍需先攀到入口。變大未支援。";
   draft.stages.push({ ...draft.stages[0],level:4,cooldown:2,costs:[{type:"time",amount:1}] });
   const reply=await model("authority",null,null,{ name:["雷矛","石化","重力","瞬移","變形","隱身","讀心","魅惑","馴獸","再生"][n] || id,
@@ -436,14 +437,14 @@ if (!live && !replay && !opt.cases){
       const refused=await handleCustomAuthority(req,async()=>assert.fail("unsupported object wish must not ask a generator to invent a substitute"));
       assert.equal(refused.result.design.kind,"unsupported");
       assert.ok(refused.result.alternative);
-      const draft=design([{type:"read",power:2,attr:"none",scope:"standard"}],[{type:"time",amount:1}]);
+      const draft=design([{type:"read",power:3,attr:"none",scope:"standard"}],[{type:"time",amount:1}]);
       const approved=await handleCustomAuthority({ ...req,wish:refused.result.alternative },async kind=>kind==="authority-generate"?draft:
         {protocol:proto.CUSTOM_VERSION,decision:"pass",verdict:"故意聲稱石頭會記錄話語。",
           findings:[{level:2,eventId:"E17",reference:"none",issue:"故意聲稱石頭錄音。"}]});
       assert.ok(verifiedAuthority(approved.result,2,refused.result.alternative));
       assert.equal(verifiedAuthority(approved.result,2,original),false);
       assert.doesNotMatch(approved.result.review.findings[0].issue,/石頭/);
-      assert.match(approved.result.review.findings[0].issue,/9\/20/); // 通用 E17：感知 DC 14，加值 +2
+      assert.match(approved.result.review.findings[0].issue,/10\/20/); // 通用 E17：感知 DC 14，加值 +3
     },
     "V4-secondary-growth":async()=>{
       const wish="我想變大或縮小", draft=design([{type:"shrink",power:3,attr:"none",scope:"standard"}],[{type:"time",amount:1}]);

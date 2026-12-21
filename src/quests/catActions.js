@@ -1,6 +1,7 @@
 /* 找貓支線行動層（QuestActions，保留既有重製）。 */
 import { rulingCastContext, RULING_VERSION, RULING_BLOCKED, RULING_COMPLETIONS, uncompletedText, completedRulingReason, validateRuling, safeRulingNote, rulingDiagnostic, rulingHasConditionalPurchase, rulingDeclinesPurchase, standaloneWithdrawal, rulingContextError } from '../teller/rulingProtocol.js';
-import { catOpeningLimits, catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows } from './catFreedom.js';
+import { WORLD_TOOLS,worldEntityView,prepareWorldMutation,validWorldProps } from "../engine/worldMutations.js";
+import { catWorldAdapter, catOpeningLimits, catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows } from './catFreedom.js';
 import { customSkillStatus, customFee, payCustomAuthority } from '../engine/customAuthority.js';
 
 
@@ -437,7 +438,7 @@ var flowEndings = [
     state.skills.forEach(function(skill, i){
       var status = customSkillStatus(state,skill);
       if (status)
-        skills[skillId(i)] = { name:skill.name, ...status };
+        skills[skillId(i)] = { name:skill.name, ...status, approved:customStageText(status.stage) };
       else if (skill.uses > 0 && state.turnsUsed >= (skill.cdUntil || 0))
         skills[skillId(i)] = { name:skill.name, attributes:skill.attrs || [skill.attr], armed:state.armedSkill === i };
     });
@@ -475,6 +476,12 @@ var flowEndings = [
       if (def.intentTargets[id]) targets[id]=def.intentTargets[id];
     for (const [targetId,note] of Object.entries(targets)) if (targetId!=="self")
       facts.affordances.push({id:"try_observe_look",intent:"observe",targetId,method:"look",note});
+    if (!legacy && typeof catWorldAdapter==="function" && typeof worldEntityView==="function"){
+      const adapter=catWorldAdapter(state);
+      facts.worldEntities=worldEntityView(state,adapter);
+      facts.worldTools=WORLD_TOOLS;
+      facts.operations.unshift({actionType:"world_apply",description:"按現場物件資料組合通用操作；請填 worldPlan 和 suggestedCheck。"});
+    }
     return { ...facts, sceneId:q.sceneId, locationId:q.locationId,
       scene:state.current.skel.desc, goal:"找到煤球、安全帶回酒館交給老婆婆",
       timeLeft:def.limit - q.timeUsed, gold:state.gold, situation:def.intentSituation(q),
@@ -508,7 +515,31 @@ var flowEndings = [
     }
     return "";
   }
+  function resolveCatWorldAction(state,step){
+    const q=state.questRun,def=definition(state),adapter=catWorldAdapter(state);
+    let activation=null;
+    if (step.skillId){
+      activation=customCastActivation(state,step.skillId,step.method,def.limit);
+      if (activation.error) return activation;
+      if (activation.effect.type!=="world" || !step.worldPlan?.success.some(row=>{
+        const target=adapter.objects[row.id];
+        return authorityEffectFits(activation.effect,{
+          effects:["world"],op:row.op,field:row.field,targetKind:target?.abilityKind || target?.kind,
+          reachable:target?.reachable===true,breakable:target?.breakable,existingDestination:target?.existingDestination,
+          safeLanding:target?.safeLanding,pathClear:target?.pathClear,distance:row.amount||0,load:target?.resistance||0
+        });
+      })) return {error:"提案沒有實際使用已核定的權柄效果，未施放或收取代價。"};
+    } else if (step.method) return {error:"未選定權柄時不能使用權柄效果。"};
+    const prepared=prepareWorldMutation(state,adapter,step,activation);
+    if (prepared.error) return prepared;
+    const action={...prepared,scene:q.sceneId,cost:prepared.cost+(activation?.fee.time || 0),activation,worldOperation:true,
+      label:"自由行動 · "+(adapter.objects[step.targetId]?.label || "操作物件"),
+      rollIntent:prepared.moves ? "move" : null};
+    const blocked=catStatusBlock(state,step.actionType,action);
+    return blocked ? {error:blocked} : action;
+  }
   function resolveFreeAction(step, state){
+    if (step.actionType==="world_apply") return resolveCatWorldAction(state,step);
     step=catAttemptStep(step,state);
     if (step.error) return step;
     var q = state.questRun, def = definition(state), id = step.actionType;
@@ -679,7 +710,8 @@ var flowEndings = [
         return {error:"這句沒有同意購買，不會扣款或發貨。可先詢價或提出交換條件。"};
     }
     if (explicitObjectTheft(text,state) && (/^(?:borrow_|buy_|trust_|purchase$|deceive$)/.test(step.actionType) ||
-        step.actionType==="take_object" && step.method!=="stealth"))
+        step.actionType==="take_object" && step.method!=="stealth" ||
+        step.actionType==="world_apply" && step.worldPlan?.success.some(row=>row.op==="transfer" && (row.field!=="method" || row.value!=="stealth"))))
       return {error:"你描述的是悄悄取物或強奪，不是借用、購買或讓對方交出。這步未結算。"};
     // A purpose for borrowing belongs to the loan. If the cat is elsewhere, it does not authorize another loan.
     if (/^borrow_/.test(step.actionType) && ["offer","investigate"].includes(state.questRun.sceneId) &&
@@ -844,7 +876,7 @@ var flowEndings = [
         step:authorityStep("leave_quest","self"),remainder:""});
     }
     if (!Teller.on){
-      if (cast) return stopPlan("自由描述施放需要在線說書人；離線時可用已有的施放選項。");
+      if (cast) return stopPlan("自由描述施放需要在線說書人。離線時仍可使用普通行動卡和預設權柄。");
       if (continuation) { feedback("說書人目前離線，已完成的步驟仍保留。可以稍後繼續。"); return false; }
       var sent = offlineInput(text);
       if (!sent && !input.value) input.value = text;
@@ -917,6 +949,7 @@ var flowEndings = [
       var notice={ format:"說書人回覆格式不合格。可將動作分開輸入，或用固定選項。",
         reference:"說書人引用了目前不可用的對象、工具或線索。請選現場已知的手段。",
         "cast-effect":"說書人提出的做法不符合這項權柄的核定效果，未施放或消耗。請重試或指定目標及落腳處。",
+        "world-reference":"說書人引用的物件或地點目前不存在或不可用，未結算。",
         "skill-availability":"這項權柄目前不可使用。", "skill-authorization":"說書人沒有使用你指定的權柄，這步未結算。", busy:"說書人 API 暫時拒絕請求，請稍後再試。",
         "quest-context":"目前的行動或場景資訊超過說書人能處理的範圍。", key:"說書人 API 未授權。請檢查說書人之席。",
         model:"說書人 API 找不到目前選用的模型。", api:"說書人 API 暫時無法連線。" };
@@ -1109,7 +1142,7 @@ var flowEndings = [
         var reduction = withState(draft, failReduction);
         draft.hp = Math.min(hpBefore, Math.min(hpBefore - 1, draft.hp + reduction) + ward);
       }
-      if (roll.d20 || pending.cost) withState(draft, function(){
+      if (roll.d20 || pending.cost && !action.worldOperation) withState(draft, function(){
         gainXp(roll.d20 ? (roll.outcome === "crit" ? 15 : (ok ? 10 : 4)) : 6, deltas);
         if (roll.outcome === "fail" && roll.dc - roll.total <= 2) addBonusNext(2, null);
       });
@@ -1501,21 +1534,6 @@ var flowEndings = [
     var title = document.createElement("summary");
     title.textContent = "自創權柄與副作用";
     panel.appendChild(title);
-    function addCandidate(step){
-      var candidate = resolveFreeAction(step,S);
-      if (candidate.error || readAction(candidate,q,S)) return;
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn ghost";
-      btn.textContent = candidate.label + (candidate.check ? " · " + candidate.check.join(" DC ") : "");
-      btn.disabled = q.timeUsed + actionCost(candidate,q) > definition(S).limit;
-      btn.onclick = function(){
-        if (S !== savedState || S.questRun !== q || inputLocked() || waiting()) return;
-        if (Teller.on && step.skillId) return freeInput(candidate.label,null,Number(step.skillId.slice(6)));
-        continuePlan({ protocol:RULING_VERSION,id:q.runId + ":power:" + q.revision,index:0,step:step,remainder:"" });
-      };
-      panel.appendChild(btn);
-    }
     skills.forEach(function(entry){
       var line = document.createElement("p");
       var status = entry.status;
@@ -1539,35 +1557,14 @@ var flowEndings = [
         freeInput(use,null,Number(entry.id.slice(6))).then(ok=>{if(ok)castText.value="";}).finally(()=>{castButton.disabled=false;});
       };
       castForm.append(castText,castButton); panel.appendChild(castForm);
-      // Offline fallback only. With a teller, all free casts go through the same input.
-      if (Teller.on) return;
-      status.stage.effects.forEach(function(effect){
-        if (effect.type === "check"){
-          task.actions.filter(a=>a.check && (effect.attr === "all" || a.check[0] === effect.attr) && !a.condition).forEach(function(a){
-            var tools = a.toolSets.find(set=>set.every(id=>Object.hasOwn(task.tools,id)));
-            var evidence = a.matchingEvidence.filter(id=>Object.hasOwn(task.clues,id));
-            if (tools && evidence.length + (tools.includes("collar") ? 1 : 0) >= a.minimumEvidence)
-              addCandidate(authorityStep(a.actionType,a.targetId,{ skillId:entry.id,toolIds:tools,evidenceIds:evidence }));
-          });
-        } else {
-          (task.abilities[effect.type]?.targets || []).forEach(function(target){
-            addCandidate(authorityStep("invoke",target,{ skillId:entry.id,method:effect.type }));
-            if (effect.type === "strike") addCandidate(authorityStep("invoke",target,
-              { skillId:entry.id,method:"strike",itemId:"warning" }));
-          });
-          if (effect.type === "influence" && task.stock)
-            Object.keys(task.stock.prices).forEach(function(id){
-              addCandidate(authorityStep("negotiate","fishmonger",{ skillId:entry.id,method:"discount",itemId:id,quantity:1 }));
-            });
-        }
-      });
+      if (!Teller.on) { castText.disabled=true; castButton.disabled=true; castText.placeholder="自由施放需要在線說書人"; }
     });
     if (task.statuses.rooted || task.statuses.numb || skills.some(entry=>entry.status.cooldown)){
       var effects = document.createElement("p");
       effects.textContent = (task.statuses.rooted ? "定身剩 " + task.statuses.rooted + " 幕。 " : "") +
         (task.statuses.numb ? "麻痺剩 " + task.statuses.numb + " 幕。" : "");
       if (effects.textContent) panel.appendChild(effects);
-      addCandidate(authorityStep("wait","self"));
+
     }
     area.appendChild(panel);
   }
@@ -1645,7 +1642,8 @@ var flowEndings = [
   function restore(state, raw){
     if (!active(state) || !definition(state).scenes[state.questRun.sceneId] ||
         !Number.isInteger(state.questRun.timeUsed) || state.questRun.timeUsed < 0 || state.questRun.timeUsed > 9 ||
-        !state.questRun.cat || !state.questRun.warehouse || !state.questRun.dog){
+        !state.questRun.cat || !state.questRun.warehouse || !state.questRun.dog ||
+        (typeof validWorldProps==="function" && !validWorldProps(state.questRun.dynamicWorld,definition(state).scenes))){
       toast("這份委託存檔無法讀取，原檔已保留。");
       return false;
     }

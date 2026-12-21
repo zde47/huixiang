@@ -1826,6 +1826,80 @@ async function checkInBrowser(){
     equal(S.skills[0].spent,1,"cast consumes once");
     verify(!q().warehouse.doorOpen,"does not open the door");
   });
+  function browserWorld(targetId,success,check={attribute:"none",dc:0},failure=[],cast=false){
+    return v2(authorityStep("world_apply",targetId,{suggestedCheck:check,worldPlan:{cost:1,success,failure},
+      ...(cast?{skillId:"skill_0",method:"world"}:{})}));
+  }
+  await checkAI("自由文字：同次檢定原子移轉目標攤位的現存庫存",async()=>{
+    investigate();
+    act("詢問魚販");
+    simulated(({ctx})=>{
+      const entities=ctx.task.worldEntities;
+      const transfer=Object.entries(entities).filter(([,e])=>e.kind==="stock")
+        .map(([id,e])=>({op:"transfer",id,to:"player",field:"method",value:"stealth",amount:e.amount}));
+      verify(transfer.length===3,"model can read all real stock items");
+      return browserWorld("fishmonger",transfer,{attribute:"敏",dc:16},
+        [{op:"patch",id:"fishmonger",field:"reaction",value:"caught_stealing"}]);
+    });
+    const before=S.gold;
+    rolls.push(20);
+    verify(await say("偷走所有商品"),"submitted generic plan");
+    await settleV2();
+    verify(Object.values(q().market.stock).every(n=>n===0),"stock removed atomically");
+    equal(q().questInventory.fish,4,"stock transferred to existing inventory");
+    equal(S.gold,before,"theft does not convert to purchase");
+    verify(loadGame(),"old save flow reads settled transaction");
+    equal(q().market.stock.fish,0,"save restores stock");
+  });
+  await checkAI("自由文字：遠處呼救不自動召來新 NPC",async()=>{
+    rescue();
+    const before=q().timeUsed;
+    simulated(({ctx})=>{
+      equal(ctx.task.worldEntities.tavern_group.audible,false,"world acoustic data");
+      return browserWorld("self",[{op:"signal",id:"self",to:"tavern_group"}]);
+    });
+    verify(await say("向酒館大聲求救"),"shout can be attempted");
+    equal(q().timeUsed,before+1,"one action");
+    equal(q().sceneId,"rescue","no relocation");
+    verify(q().cat.trapped && !q().objects.tavernHelpHeard,"no invented rescue or audience");
+  });
+  await checkAI("自由文字：能抱著煤球承受咬傷闖過，不算安撫或回報",async()=>{
+    rescue();
+    act("察看木架旁");act("用空箱撐住");act("用呼喚鈴");act("用舊毛毯");act("輕輕抱起");
+    equal(q().sceneId,"dog","dog starts with carried cat");
+    const hp=S.hp;
+    simulated(()=>browserWorld("dog",[{op:"harm",id:"self",amount:3},
+      {op:"move",id:"self",to:"tavern",field:"transport",value:"carry"}],
+      {attribute:"敏",dc:14},[{op:"harm",id:"self",amount:4}]));
+    rolls.push(19);
+    verify(await say("抱住煤球衝過去，被咬也沒關係"),"risky traverse submitted");
+    await settleV2();
+    equal(S.hp,hp-3,"success can still apply bite damage");
+    equal(q().locationId,"tavern","traveler crossed");
+    verify(q().dog.crossed && !q().dog.helped && !q().cat.returned,"no unauthorized outcomes");
+  });
+  await checkAI("世界權柄：破開邊界後進入原有倉庫，不完成救援",async()=>{
+    outside();
+    S.level=6;
+    const design={protocol:CUSTOM_VERSION,kind:"proposal",name:"破障",core:"撞裂相鄰可破障礙",verdict:"原有通行空間。",
+      stages:[{level:6,uses:1,cooldown:4,effects:[{type:"world",power:2,attr:"none",scope:"obstacle_breach"}],costs:[{type:"hp",amount:2}]}]};
+    S.skills=[createCustomAuthority(design,"cat-new-world-cast")];saveGame();
+    simulated(({ctx})=>{
+      equal(ctx.task.selectedCast.id,"skill_0","player-selected effect");
+      return browserWorld("warehouse_wall",[
+        {op:"patch",id:"warehouse_wall",field:"breached",value:"yes"},
+        {op:"move",id:"self",to:"warehouse_inside",field:"via",value:"warehouse_wall"}],
+        {attribute:"力",dc:13},[],true);
+    });
+    const hp=S.hp;
+    rolls.push(19);
+    verify(await say("施放〈破障〉撞開牆直接進倉庫"),"selected cast submits");
+    await settleV2();
+    equal(S.hp,hp-2,"authorized fee paid once");
+    equal(S.skills[0].spent,1,"one cast");
+    verify(q().objects.warehouseWallBreached && !q().warehouse.doorOpen && q().cat.trapped,"break wall, not door or quest");
+    equal(q().sceneId,"rescue","uses existing scene");
+  });
   await checkAI("V2 N06, N07, N08 未接受取消、正式核定與重複提交",async()=>{
     start();
     const meta=loadMeta(), traveler=activeTraveler(meta);

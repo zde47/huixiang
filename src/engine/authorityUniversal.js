@@ -3,7 +3,7 @@ import { checkOutcome } from './dice.js';
 import { SKILL_LIBRARY } from '../data/skills.js';
 import { authorityEffectFits, customFee, payCustomAuthority, createCustomAuthority, customSkillStatus } from './customAuthority.js';
 
-const AUTH_UNIVERSAL_VERSION = "authority-universal-v1";
+const AUTH_UNIVERSAL_VERSION = "authority-universal-v2";
 const AUTH_UNIVERSAL_BUDGET = Object.freeze({ id:"engine-budget", name:"通用 +2 檢定基準", attr:"all", bonus:2, uses:2, cooldown:3 });
 const AUTH_UNIVERSAL_AXES = Object.freeze({
   overall:"與無技能比較達成目標、時間、生命、金幣和可用情報",
@@ -11,6 +11,7 @@ const AUTH_UNIVERSAL_AXES = Object.freeze({
   breadth:"各事件類別中符合條件的比例，不要求專精技能覆蓋所有類別",
   frequency:"每趟次數、冷卻空窗和有限時間內可實際啟動次數",
   costs:"實付生命、金幣、時間與後續定身/麻痺；資源不足不得啟動",
+  floor:"等同或弱於通用加值、且機會更少、代價更高，不得核定；需有具體優勢或改善代價及使用頻率",
   combinations:"單次只能選一效果；跨行動資源不重複、不重置冷卻、不兌換增殖"
 });
 const AUTH_UNIVERSAL_FIXTURES = [
@@ -40,7 +41,21 @@ const AUTH_UNIVERSAL_FIXTURES = [
   {event:"E24",domain:"social",name:"以威勢止戰",attr:"魅",dc:16,effects:["strike","influence"],scopes:["threat","human"],targetKind:"npc",hpLoss:4},
   {event:"E25",domain:"social",name:"平息受驚的獵犬",attr:"魅",dc:14,effects:["animal"],scopes:["canine"],targetKind:"animal"},
   {event:"E26",domain:"exploration",name:"搬開較重的物件",attr:"力",dc:17,effects:["lift"],scopes:["cargo"],targetKind:"object",load:3},
-  {event:"E27",domain:"information",name:"沒有可交談對象的空房",attr:"感",dc:0,effects:["read","influence","animal"],scopes:[],targetKind:"none",reachable:false,goal:"sealed"}
+  {event:"E27",domain:"information",name:"沒有可交談對象的空房",attr:"感",dc:0,effects:["read","influence","animal"],scopes:[],targetKind:"none",reachable:false,goal:"sealed"},
+  {event:"E28",domain:"exploration",name:"從平地升抵低平台",attr:"敏",dc:14,effects:["world"],scopes:[],op:"patch",
+    targetKind:"self",field:"elevation",distance:1,reachable:true,safeLanding:true,pathClear:true},
+  {event:"E29",domain:"exploration",name:"升至較高的既有可立平台",attr:"敏",dc:17,effects:["world"],scopes:[],op:"patch",
+    targetKind:"self",field:"elevation",distance:3,reachable:true,safeLanding:true,pathClear:true,hpLoss:4},
+  {event:"E30",domain:"puzzle",name:"破開已連通的薄隔板",attr:"力",dc:16,effects:["world"],scopes:[],op:"patch",
+    targetKind:"obstacle",field:"breached",load:1,reachable:true,breakable:true,existingDestination:true},
+  {event:"E31",domain:"puzzle",name:"破開阻力較高的舊隔間",attr:"力",dc:18,effects:["world"],scopes:[],op:"patch",
+    targetKind:"obstacle",field:"breached",load:4,reachable:true,breakable:true,existingDestination:true},
+  {event:"E32",domain:"puzzle",name:"障礙後沒有已知空間",attr:"力",dc:0,effects:["world"],scopes:[],op:"patch",
+    targetKind:"obstacle",field:"breached",load:1,reachable:true,breakable:true,existingDestination:false,goal:"sealed"},
+  {event:"E33",domain:"survival",name:"頂部受阻，無安全落點",attr:"敏",dc:0,effects:["world"],scopes:[],op:"patch",
+    targetKind:"self",field:"elevation",distance:1,reachable:true,safeLanding:false,pathClear:false,goal:"sealed"},
+  {event:"E34",domain:"puzzle",name:"不可破壞的結構",attr:"力",dc:0,effects:["world"],scopes:[],op:"patch",
+    targetKind:"obstacle",field:"breached",load:1,reachable:true,breakable:false,existingDestination:true,goal:"sealed"}
 ];
 
 function authorityBenchState(fixture, stage, design){
@@ -70,7 +85,7 @@ function authorityBenchAttempt(fixture, stage, die, option={}){
       uses=1;
       if (activation.type==="restore") s.hp=Math.min(s.maxHp,s.hp+activation.power);
       if (["check","strike","focus","veil","influence","read","animal"].includes(activation.type)) bonus=activation.power;
-      if (["blink","lift","brace"].includes(activation.type)) bypass=1;
+      if (["blink","lift","brace"].includes(activation.type) || activation.type==="world" && fixture.op==="patch") bypass=1;
       if (activation.type==="shrink") bonus=0; // fit the passage; the actual mobility check remains.
     }
   } else if (option.ref && fixture.dc && [fixture.attr,"all"].includes(option.ref.attr)){
@@ -145,6 +160,27 @@ function evaluateUniversalAuthority(design){
         suggestion:"確認對象、限制、強度、冷卻及代價不互斥；不以其他效果冒充核心。"});
     }
     const domains=[...new Set(events.filter(e=>e.special.some(t=>t.uses)).map(e=>e.domain))];
+    const schedule=authorityBenchSequence(stage,design);
+    const matches=events.filter(row=>row.special.some(trial=>trial.uses));
+    const neutralCount=events.filter(row=>row.library[0].uses).length;
+    const advantage=matches.some(row=>row.special.some(t=>t.uses &&
+      (!row.library[0].uses && (t.success>row.baseline.success || t.hp>row.baseline.hp || t.bypass>row.baseline.bypass) ||
+        t.success>row.library[0].success || t.bypass>row.library[0].bypass || t.information>row.library[0].information ||
+        t.hp>row.library[0].hp || t.gold>row.library[0].gold || t.time<row.library[0].time || t.later<row.library[0].later)));
+    const reference=AUTH_UNIVERSAL_BUDGET;
+    const countAdvantage=schedule.activationTurns.length>reference.uses && stage.uses>reference.uses;
+    const repeatAdvantage=stage.cooldown<reference.cooldown && schedule.activationTurns.length>=2;
+    const disadvantage=matches.length<neutralCount || stage.costs.length>0 ||
+      stage.uses<reference.uses || stage.cooldown>reference.cooldown;
+    if(matches.length && !advantage && !countAdvantage && !repeatAdvantage && disadvantage){
+      issues.push("strictly-dominated");
+      details.push({field:"stages["+i+"]",actual:{ level:stage.level, matchingEvents:matches.length, power:stage.effects.map(e=>e.power),
+        uses:stage.uses,cooldown:stage.cooldown,costs:stage.costs },
+        allowed:{ comparator:reference.id, matchingEvents:neutralCount, power:reference.bonus,
+          uses:reference.uses,cooldown:reference.cooldown,costs:[] },
+        suggestion:"目前在相符事件沒有超過通用基準，但範圍、使用機會或實付代價更差。保留同一核心；增加專長成效、降低代價並改善使用機會，或提供能驗證的獨特作用。"});
+    }
+    const valueFloor={ matches:matches.length,neutralCount,advantage,countAdvantage,repeatAdvantage };
     const dominates=events.filter(e=>e.special.some(t=>t.uses && t.success>e.library[0].success &&
       t.time<=e.baseline.time && t.hp>=e.baseline.hp && t.gold>=e.baseline.gold && !t.later)).length;
     if(dominates>events.filter(e=>e.baseline.attempts).length/2 && stage.uses>=3 && stage.cooldown<=2){
@@ -152,7 +188,7 @@ function evaluateUniversalAuthority(design){
       details.push({field:"stages["+i+"]",actual:dominates,allowed:"不可低代價且高頻地全面支配通用基準",
         suggestion:"降低頻率、縮小範圍或加上合法的實際代價。"});
     }
-    return {level:stage.level,events,sequence:[],schedule:authorityBenchSequence(stage,design),dominates,breadth:domains};
+    return {level:stage.level,events,sequence:[],schedule,valueFloor,dominates,breadth:domains};
   });
   return { version:AUTH_UNIVERSAL_VERSION,axes:AUTH_UNIVERSAL_AXES,
     comparators:comparators.map(({id,name})=>({id,name})),stages,issues,details };

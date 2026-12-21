@@ -67,7 +67,8 @@ function bindSkillBar(area){
       if (S.armedSkill === i){ S.armedSkill = null; toast("已取消啟用〈" + sk.name + "〉。"); }
       else if (skillUsable(sk)){ S.armedSkill = i; toast("權柄〈" + sk.name + "〉已啟用，下一次判定 +" + sk.bonus + "。"); }
       renderAll();
-      if (S.phase === "guardian") renderGuardianChoices();
+      if (typeof QuestActions!=="undefined" && QuestActions.active(S)) QuestActions.renderActions();
+      else if (S.phase === "guardian") renderGuardianChoices();
       else if (S.phase === "event") renderEventChoices();
       saveGame();
     });

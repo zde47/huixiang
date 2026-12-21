@@ -42,6 +42,8 @@ var CAT_QUEST_CORE = (function(){
     if (q.sceneId === "investigate" && investigationLocations[q.locationId]) return investigationLocations[q.locationId];
     var scene = scenes[q.sceneId];
     var text = scene.text;
+    if (q.sceneId === "entrance" && q.warehouse.doorOpen) text += " 大門已經打開，後面就是倉庫內部。";
+    if (q.sceneId === "entrance" && q.objects.warehouseWallBreached) text += " 外牆木板已破開，缺口後方可進入現有倉庫。";
     if (q.sceneId === "rescue" && q.warehouse.loadRemoved)
       text = "倒塌木架仍壓著煤球的後腳。上方的貨箱已移開，牆邊留著鐵棍和空木箱。";
     if (q.sceneId === "rescue" && q.warehouse.shelfSupported)
@@ -669,7 +671,7 @@ var CAT_QUEST_CORE = (function(){
     }
   });
   function dogRouteClear(q){
-    return q.dog.resolved || q.dog.helped && q.dog.aidPaid && q.dog.puppiesDiscovered && q.dog.aidMethod === "food";
+    return q.dog.crossed === true && q.locationId === "tavern" || q.dog.resolved || q.dog.helped && q.dog.aidPaid && q.dog.puppiesDiscovered && q.dog.aidMethod === "food";
   }
   function deliverGuard(q){ return (!q.cat.captured || q.cat.trapped || !dogRouteClear(q) || q.locationId !== "tavern" || q.cat.returned) && "你還不能交還煤球。"; }
   function deliver(q, state, gold, bond, heal){
@@ -833,6 +835,18 @@ var CAT_QUEST_CORE = (function(){
       inspected:!!(q.objects.entranceChecked && q.warehouse.windowDiscovered),
       outside:"二樓破窗", landing:"破窗內側可落腳處", open:true, lightArmorOnly:true } };
   }
+  // Existing location topology and reachable boundary data. No action choices are added here.
+  function worldRoutes(q){
+    if(q.sceneId==="entrance" && !q.warehouse.entered) return {
+      door:{kind:"boundary",label:"腐朽的倉庫門框",from:"warehouse_yard",leadsTo:"warehouse_inside",open:q.warehouse.doorOpen,force:1},
+      warehouse_wall:{kind:"boundary",label:"窗下的老舊倉庫木板外牆",from:"warehouse_yard",leadsTo:"warehouse_inside",open:!!q.objects.warehouseWallBreached,force:2},
+      window:{kind:"boundary",label:"二樓破窗",from:"warehouse_yard",leadsTo:"warehouse_inside",open:true,distance:warehouseWindowDistance,
+        inspected:!!(q.objects.entranceChecked&&q.warehouse.windowDiscovered),force:null}
+    };
+    if(q.sceneId==="dog") return {alley_exit:{kind:"boundary",label:"通回酒館的巷口",from:"alley_exit",leadsTo:"tavern",
+      open:true,contested:!dogRouteClear(q),force:null}};
+    return {};
+  }
   function intentSituation(q){
     var states = { warehouse:"", cat:"", dog:"" };
     if (q.sceneId === "rescue")
@@ -940,10 +954,10 @@ var CAT_QUEST_CORE = (function(){
     sceneInfo:sceneInfo, suggestedActions:suggestedActions, showAction:showAction, actionLabel:actionLabel,
     intentTargets:intentTargets, intentTools:intentTools, hasIntentTool:hasIntentTool,
     transferableObjects:transferableObjects, checkObjectTransfer:checkObjectTransfer, transferObject:transferObject,
-    intentVisible:intentVisible, intentSituation:intentSituation, passages:passages, warehouseWindowDistance:warehouseWindowDistance,
+    intentVisible:intentVisible, intentSituation:intentSituation, passages:passages, warehouseWindowDistance:warehouseWindowDistance, worldRoutes,
     initial:initial, next:next, describe:describe, situation:situation, result:result,
     prices:prices, market:market, editMarket:editMarket, marketOrder:marketOrder, marketBuy:marketBuy,
     warehouseProps:warehouseProps, visit:visit, enter:enter, freeCat:freeCat, capture:capture,
-    catInReach:catInReach, captureGuard:captureGuard, trust:trust, rescueFailure:rescueFailure, dogRouteClear:dogRouteClear };
+    catInReach:catInReach, captureGuard:captureGuard, trust:trust, hurtCat:hurtCat, rescueFailure:rescueFailure, dogRouteClear:dogRouteClear };
 })();
 export { CAT_QUEST_CORE };

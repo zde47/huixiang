@@ -1,6 +1,13 @@
 
 import { CUSTOM_VERSION, RULING_ATTRS, rulingObject, rulingEnum, rulingArray, rulingString, rulingInt, rulingShape, rulingParse } from '../teller/rulingProtocol.js';
 
+const CUSTOM_WORLD_BINDINGS = Object.freeze({
+  self_elevation:Object.freeze({ op:"patch",targetKind:"self",field:"elevation",max:4,unit:"公尺",
+    label:"短暫調整自身離地高度，須有可達路徑和安全落點；高度上限" }),
+  obstacle_breach:Object.freeze({ op:"patch",targetKind:"obstacle",field:"breached",max:5,unit:"阻力",
+    label:"破開可接近、可破壞且通往已存在空間的障礙；阻力上限" })
+});
+
 const CUSTOM_EFFECTS = Object.freeze({
   check:{ label:"指定屬性檢定加值", unit:"點", max:4 },
   strike:{ label:"正面應對或威嚇的檢定加值", unit:"點", max:5 },
@@ -14,7 +21,8 @@ const CUSTOM_EFFECTS = Object.freeze({
   animal:{ label:"安撫或理解可接近的動物，檢定加值", unit:"點", max:5 },
   restore:{ label:"回復自身生命（受最大值限制）", unit:"HP", max:8 },
   shrink:{ label:"縮小自身以通過勘察過的窄口，仍須完成適用檢定；距離上限", unit:"公尺", max:4 },
-  focus:{ label:"持開鎖工具時的檢定加值", unit:"點", max:4 }
+  focus:{ label:"持開鎖工具時的檢定加值", unit:"點", max:4 },
+  world:{ label:"依核定的通用世界操作結算", unit:"上限", max:5 }
 });
 const CUSTOM_COSTS = Object.freeze({
   hp:{ label:"反噬 HP", max:10 }, gold:{ label:"金幣", max:10 }, time:{ label:"委託時間", max:2 },
@@ -24,12 +32,13 @@ const CUSTOM_COSTS = Object.freeze({
 const CUSTOM_SCOPES = Object.freeze({
   standard:"此效果的標準對象與條件", feline:"只影響貓科", canine:"只影響犬科",
   human:"只限接觸得到的人", commerce:"只限交易協商", combat:"只限正面戰鬥",
-  threat:"只限威嚇", cargo:"只作用於貨物", frame:"只作用於架體", lock:"只限開鎖"
+  threat:"只限威嚇", cargo:"只作用於貨物", frame:"只作用於架體", lock:"只限開鎖",
+  ...Object.fromEntries(Object.entries(CUSTOM_WORLD_BINDINGS).map(([id,binding])=>[id,binding.label]))
 });
 const CUSTOM_SCOPE_OPTIONS = {
   check:["commerce","combat","threat","lock"], strike:["combat","threat"],
   ward:["combat"], lift:["cargo","frame"], influence:["human","commerce"], read:["human"],
-  animal:["feline","canine"], focus:["lock"]
+  animal:["feline","canine"], focus:["lock"], world:Object.keys(CUSTOM_WORLD_BINDINGS)
 };
 const CUSTOM_LIMITS = Object.freeze({ stages:[1,3], firstLevel:"current", levelStep:2,
   uses:[1,3], cooldown:[2,5], effects:[1,2], costs:[0,3], multiEffectMaxUses:2,
@@ -64,6 +73,10 @@ function normalizeCustomSkill(input) {
 
 function customPowerMax(effect,level) {
   const cap=CUSTOM_EFFECTS[effect.type].max;
+  if (effect.type==="world"){
+    const binding=Object.hasOwn(CUSTOM_WORLD_BINDINGS,effect.scope) ? CUSTOM_WORLD_BINDINGS[effect.scope] : null;
+    return binding ? Math.min(binding.max,2+Math.floor(level/2)) : cap;
+  }
   if (effect.type!=="check") return cap;
   return effect.attr==="all" ? CUSTOM_LIMITS.checkAllMax : Math.min(cap,2 + Math.floor(level/2));
 }
@@ -123,7 +136,7 @@ function validateCustomSkill(raw, level) {
       const field=`effects[${j}]`;
       limit(field+".power",effect.power,[1,customPowerMax(effect,s.level)],"以較小強度保留同一效果。");
       const attrs=effect.type==="check" ? ["all",...RULING_ATTRS] : ["none"];
-      const scopes=["standard",...(CUSTOM_SCOPE_OPTIONS[effect.type] || [])];
+      const scopes=[...(effect.type==="world"?[]:["standard"]),...(CUSTOM_SCOPE_OPTIONS[effect.type] || [])];
       if (!attrs.includes(effect.attr)) issues.push(customIssue(path+"."+field+".attr",effect.attr,attrs,"屬性檢定加值才指定屬性。"));
       if (!scopes.includes(effect.scope)) issues.push(customIssue(path+"."+field+".scope",effect.scope,scopes,"使用該效果有實際支援的對象範圍。"));
     });
@@ -136,7 +149,7 @@ function validateCustomSkill(raw, level) {
       return customInvalid("brace-requires-root",customIssue(path+".costs",s.costs,"定身至少兩幕","加上實際承重的定身代價。"));
     // Raw bonuses above the library and reliable obstacle bypasses must have a real trade-off.
     const peak = s.effects.some(e => (e.type === "check" || e.type === "strike") && e.power > 3 ||
-      ["ward","lift","blink","shrink","restore"].includes(e.type));
+      ["ward","lift","blink","shrink","restore","world"].includes(e.type));
     if ((peak || types.length > 1) && !fees.length && (s.uses > 1 || s.cooldown < 3))
       return customInvalid("unpriced-peak",customIssue(path,{ uses:s.uses,cooldown:s.cooldown,costs:[] },
         "強效果有代價，或最多一次且冷卻至少三幕","增加真實代價，或限制次數並拉長冷卻。"));
@@ -186,9 +199,14 @@ function customStage(design, level) {
 }
 
 function customStageText(stage) {
-  return stage.effects.map(e => CUSTOM_EFFECTS[e.type].label + " " + (e.attr === "none" ? "" : (e.attr === "all" ? "任意" : e.attr) + " +") +
+  return stage.effects.map(e => {
+    if(e.type==="world"){
+      const binding=CUSTOM_WORLD_BINDINGS[e.scope];
+      return binding ? binding.label+" "+e.power+" "+binding.unit : "未識別的世界操作";
+    }
+    return CUSTOM_EFFECTS[e.type].label + " " + (e.attr === "none" ? "" : (e.attr === "all" ? "任意" : e.attr) + " +") +
     e.power + " " + CUSTOM_EFFECTS[e.type].unit + (e.scope === "standard" ? "" : "（" + CUSTOM_SCOPES[e.scope] + "）")
-    ).join("、") + "。每趟 " + stage.uses + " 次，冷卻 " + stage.cooldown +
+    }).join("、") + "。每趟 " + stage.uses + " 次，冷卻 " + stage.cooldown +
     " 幕。" + (stage.costs.length ? "每次嘗試皆支付 " + stage.costs.map(c =>
       CUSTOM_COSTS[c.type].label + " " + c.amount + (["numb","rooted"].includes(c.type) ? " 幕" : "")).join("、") + "。" : "");
 }
@@ -220,6 +238,15 @@ function authorityEffectFits(effect, facts) {
   if (!effect || !Object.hasOwn(CUSTOM_EFFECTS,effect.type) || !Number.isSafeInteger(effect.power) ||
       effect.power<1 || effect.power>CUSTOM_EFFECTS[effect.type].max ||
       !facts || facts.reachable===false || !facts.effects?.includes(effect.type)) return false;
+  if(effect.type==="world"){
+    const b=Object.hasOwn(CUSTOM_WORLD_BINDINGS,effect.scope) ? CUSTOM_WORLD_BINDINGS[effect.scope] : null;
+    if(!b || effect.attr!=="none" || effect.power>b.max || facts.reachable!==true ||
+        facts.op!==b.op || facts.targetKind!==b.targetKind || facts.field!==b.field) return false;
+    const threshold=b.field==="elevation" ? facts.distance : facts.load;
+    return Number.isFinite(threshold) && threshold>0 && threshold<=effect.power &&
+      (b.field==="elevation" ? facts.safeLanding===true && facts.pathClear===true :
+        facts.breakable===true && facts.existingDestination===true);
+  }
   if (effect.scope!=="standard" && !facts.scopes?.includes(effect.scope)) return false;
   if (effect.type==="check" && (!RULING_ATTRS.includes(facts.attr) ||
       effect.attr!=="all" && effect.attr!==facts.attr || effect.attr==="all" && effect.power>CUSTOM_LIMITS.checkAllMax)) return false;
@@ -254,4 +281,4 @@ function payCustomAuthority(state, activation) {
   }
 }
 
-export { CUSTOM_EFFECTS, CUSTOM_COSTS, CUSTOM_SCOPES, CUSTOM_SCOPE_OPTIONS, CUSTOM_LIMITS, CUSTOM_SKILL_SCHEMA, CUSTOM_GENERATION_SCHEMA, CUSTOM_REVIEW_SCHEMA, validateCustomSkill, prepareGeneratedSkill, customStage, customStageText, createCustomAuthority, customSkillStatus, customFee, authorityEffectFits, customCastActivation, payCustomAuthority };
+export { CUSTOM_WORLD_BINDINGS, CUSTOM_EFFECTS, CUSTOM_COSTS, CUSTOM_SCOPES, CUSTOM_SCOPE_OPTIONS, CUSTOM_LIMITS, CUSTOM_SKILL_SCHEMA, CUSTOM_GENERATION_SCHEMA, CUSTOM_REVIEW_SCHEMA, validateCustomSkill, prepareGeneratedSkill, customStage, customStageText, createCustomAuthority, customSkillStatus, customFee, authorityEffectFits, customCastActivation, payCustomAuthority };
