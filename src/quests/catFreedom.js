@@ -15,6 +15,7 @@ const CAT_FREE = {
   force_carry:{ scenes:["trust"], note:"有藤籃時強行捕捉煤球，敏捷檢定，有驚嚇後果。targetId=cat，toolIds=[basket]。" },
   steal:{ scenes:["investigate"], note:"趁魚販不注意偷一件商品，targetId=fishmonger，itemId=商品，quantity=1，失敗會被拒絕交易。" },
   deceive:{ scenes:["entrance"], note:"以謊話向老闆取鑰匙，targetId=owner；實際判定，不創造新身分或證據。" },
+  take_object:{ scenes:["offer","investigate","entrance","rescue","trust","dog","return"], note:"轉移一件已存在、可接近的物件。targetId=目前持有人；itemId=worldObjects 內物件 ID；method=stealth（偷取）或 bluff（騙取）。程式重驗持有與檢定後才轉移，不創造物件、不改任務進度。" },
   reward_quote:{ scenes:["return"], note:"交付前談謝禮，targetId=client，method 可省略或填 threat；本步不交付、不領錢。" },
   identify_cat:{ scenes:["return"], note:"請老婆婆核對已安全帶回的貓，targetId=client，不結算。" },
   invoke:{ scenes:["investigate","entrance","rescue","trust","dog","return"], note:"發動一種當前階段的特殊效果。method=能力 type、skillId=持有權柄。按當前 abilities 公開對象與範圍選用。" },
@@ -56,11 +57,11 @@ function catAttemptStep(step,state){
 }
 const CAT_CAPABILITY_TARGETS = {
   strike:{ dog:["dog"] }, ward:{ dog:["dog"] }, brace:{ rescue:["shelf"] },
-  lift:{ rescue:["cargo","shelf"] }, blink:{ entrance:["window"] }, veil:{ dog:["alley_exit"] },
+  lift:{ rescue:["cargo","shelf"] }, veil:{ dog:["alley_exit"] },
   influence:{ investigate:["fishmonger"] },
   read:{ investigate:["fishmonger"] }, animal:{ trust:["cat"], dog:["dog"] },
   restore:{ investigate:["self"], entrance:["self"], rescue:["self"], trust:["self"], dog:["self"], return:["self"] },
-  shrink:{ entrance:["window"] }, focus:{ entrance:["door"] }
+  focus:{ entrance:["door"] }
 };
 const CAT_MOVEMENT = new Set(["travel","back_to_tavern","prepare_return","return_tavern","roof","track",
   "open_key","pick_lock","break_frame","climb_window","rope_window","shape_window","approach_again","lift_cat","use_basket","grab_cat",
@@ -68,7 +69,22 @@ const CAT_MOVEMENT = new Set(["travel","back_to_tavern","prepare_return","return
 const CAT_FINE = new Set(["pick_lock","rope_window","treat_cat","treat_dog","grab_cat"]);
 const CAT_QUOTES = ["vendor","appearance","tracks","alleyDirection","trail","inferredRoute","roof","habits"];
 const CAT_MARKET_OPERATIONS = ["negotiate","purchase","steal"];
-const CAT_WINDOW_REACH = 3;
+const CAT_WINDOW_REACH = CAT_QUEST_CORE.warehouseWindowDistance;
+const OPENING_EFFECTS = new Set(["blink","shrink"]);
+
+function catOpeningLimits(state){
+  return CAT_QUEST_CORE.passages(state.questRun);
+}
+function openingTargets(openings){
+  return Object.keys(openings).filter(id=>openings[id].open);
+}
+function catObjectFacts(q) {
+  if (typeof CAT_QUEST_CORE.transferableObjects!=="function") return {};
+  return Object.fromEntries(Object.entries(CAT_QUEST_CORE.transferableObjects(q)).filter(([,object])=>object.reachable)
+    .map(([id,object])=>[id,{...object,
+      methods:object.holderId===object.actorId ? Object.entries({stealth:"theft",bluff:"trick"}).filter(([,method])=>object.methods.includes(method)).map(([mode])=>mode) : [],
+      dependency:object.dependency || "只能轉移既有物件及其持有者，不自行更改任務完成或下一幕。"}]));
+}
 
 function catFreeState(q) {
   return q.freedom || { failed:[], rooted:0, numb:0, supportUntil:0 };
@@ -105,9 +121,9 @@ function catStatusBlock(state, actionId, customAction) {
 
 function catFreeFacts(state) {
   const q = state.questRun, def = CAT_QUEST_CORE, b = catFreeState(q);
-  const tools = {};
+  const tools = {}, worldObjects=catObjectFacts(q), openings=catOpeningLimits(state);
   if (q.sceneId === "entrance") {
-    tools.climb_boxes = "窗下的疊箱，窗台距地約 3 公尺，窗內有可見落腳處；窗只夠輕裝通行";
+    tools.climb_boxes = "窗下的疊箱，窗台距地約 " + CAT_WINDOW_REACH + " 公尺，窗內有可見落腳處；窗只夠輕裝通行";
     if (q.objects.entranceChecked) tools.iron_ring = def.intentTools.iron_ring;
   }
   if (q.sceneId === "rescue") {
@@ -120,19 +136,27 @@ function catFreeFacts(state) {
   const market = q.locationId === "vendor" ? def.market(q) : null;
   const abilities = Object.fromEntries(Object.entries(CAT_CAPABILITY_TARGETS).filter(([,scene]) => scene[q.sceneId])
     .map(([type,scene]) => [type,{ label:CUSTOM_EFFECTS[type].label, targets:scene[q.sceneId] }]));
+  for (const type of OPENING_EFFECTS) {
+    const targets=openingTargets(openings);
+    if (targets.length) abilities[type]={label:CUSTOM_EFFECTS[type].label,targets};
+  }
+  const visibleOpenings=Object.fromEntries(Object.entries(openings).map(([id,opening])=>[id,opening.inspected ?
+    opening : {outside:opening.outside,inspected:false}]));
   return {
-    protocol:RULING_VERSION, tools, abilities, statuses:{ rooted:Math.max(0,b.rooted-state.turnsUsed),
+    protocol:RULING_VERSION, tools, abilities, worldObjects, openings:visibleOpenings, statuses:{ rooted:Math.max(0,b.rooted-state.turnsUsed),
       numb:Math.max(0,b.numb-state.turnsUsed), temporarySupport:b.supportUntil > state.turnsUsed },
     operations:Object.entries(CAT_FREE).filter(([id,rule]) => !rule.internal && rule.scenes.includes(q.sceneId) &&
       !catStatusBlock(state,id) &&
       (!CAT_MARKET_OPERATIONS.includes(id) || (market && !market.caughtStealing)) &&
       (id!=="visit_market" || !market) &&
+      (id!=="take_object" || Object.values(worldObjects).some(item=>item.methods.length)) &&
       (id!=="invoke" || state.skills.some(skill=>{
         const status=customSkillStatus(state,skill);
         return status?.uses>0 && !status.cooldown && status.stage.effects.some(effect=>Object.hasOwn(abilities,effect.type));
       })))
       .map(([actionType,rule]) => ({ actionType, description:rule.note,
-        ...(CAT_MARKET_OPERATIONS.includes(actionType) ? {targetIds:["fishmonger"]} : {}) })),
+        ...(CAT_MARKET_OPERATIONS.includes(actionType) ? {targetIds:["fishmonger"]} : actionType==="take_object" ?
+          {targetIds:[...new Set(Object.values(worldObjects).filter(item=>item.methods.length).map(item=>item.holderId))]} : {}) })),
     affordances:catAvailableAttempts(q).map(({intent,targetId,method,note})=>({id:`try_${intent}_${method}`,intent,targetId,method,note})),
     stock:market ? { items:def.items, prices:def.prices, stock:market.stock, attitude:market.attitude,
       quote:market.quote, laborAvailable:!market.worked } : null,
@@ -317,9 +341,14 @@ function catCross(state, step, activation) {
   const armored = state.equip?.armor === "舊皮甲";
   if (step.method === "blink" || step.method === "shrink") {
     const effect = activation?.effect;
-    if (!effect || effect.type !== step.method || !authorityEffectFits(effect,{effects:[step.method],scopes:["standard"],reachable:q.objects.entranceChecked,distance:CAT_WINDOW_REACH}) ||
-        (armored && effect.type === "blink") || step.toolIds.length)
-      return { error:"需要相符的權柄、足夠距離、看得見的落腳處與可通過的窗框。" };
+    const opening=catOpeningLimits(state)[step.targetId];
+    if (!effect || effect.type!==step.method) return {error:"這項權柄沒有核定這種通行方式。"};
+    if (!opening?.open || !opening.inspected) return {error:"先勘察破窗的大小與落腳處，才能用權柄通過。"};
+    if (effect.power<opening.distance) return {error:"此權柄當階核定範圍 "+effect.power+" 公尺；這扇破窗需要 "+opening.distance+" 公尺。沒有施放，也沒有消耗。可沿木箱攀窗或另找入口。"};
+    if (opening.lightArmorOnly && armored && effect.type==="blink") return {error:"目前的護具太寬，即使閃現也不能穿過這個窗框。"};
+    if (step.toolIds.length) return {error:"這種權柄通行不使用額外工具；請單獨指定權柄與開口。"};
+    if (!authorityEffectFits(effect,{effects:[step.method],scopes:["standard"],reachable:true,distance:opening.distance}))
+      return {error:"這個開口不符合該權柄的核定範圍。"};
     if (effect.type==="shrink"){
       const climb=def.actions.climb_window;
       return catRule(state,"攀到破窗後縮形通過",1,(run,actor,ok)=>
@@ -358,7 +387,8 @@ function catLeverage(state, step) {
 
 function catInvoke(state, step, activation) {
   const q = state.questRun, def = CAT_QUEST_CORE, e = activation?.effect;
-  if (!e || !CAT_CAPABILITY_TARGETS[e.type]?.[q.sceneId]?.includes(step.targetId) || step.toolIds.length || step.evidenceIds.length)
+  const targets=e && (OPENING_EFFECTS.has(e.type) ? openingTargets(catOpeningLimits(state)) : CAT_CAPABILITY_TARGETS[e.type]?.[q.sceneId]);
+  if (!targets?.includes(step.targetId) || step.toolIds.length || step.evidenceIds.length)
     return { error:"這個對象、位置或手段超出權柄的核定範圍。" };
   const baseRun = id => {
     const base = def.actions[id], error = base.guard?.(q,state);
@@ -427,17 +457,18 @@ function catOperation(state, step) {
     return { error:"缺少實際可用的工具或已知線索。" };
   const usesSkill = ["invoke","cross","negotiate"].includes(step.actionType);
   const trade=["purchase","negotiate"].includes(step.actionType);
+  const objectTransfer=step.actionType==="take_object", worldObjects=facts.worldObjects;
   if (step.tradeReason && step.actionType!=="negotiate") return { error:"只有議價可以引用議價理由。" };
   if (step.skillId && !usesSkill) return { error:"這項操作不能同時使用權柄。" };
-  if (!trade && (step.order?.length || step.followUp || step.price || step.quantity && step.actionType!=="steal") ||
-      !trade && step.actionType!=="steal" && step.itemId &&
+  if (!trade && (step.order?.length || step.followUp || step.price || step.quantity && step.actionType!=="steal" && (!objectTransfer || step.quantity!==1)) ||
+      !trade && step.actionType!=="steal" && !objectTransfer && step.itemId &&
         !(step.actionType === "invoke" && step.method === "strike" && step.itemId === "warning"))
     return { error:"這項操作不接受交易或額外參數。" };
   if (step.evidenceIds.length && !["reason","negotiate"].includes(step.actionType))
     return { error:"這項操作不接受線索參數。" };
   if (step.toolIds.length && !["cross","leverage","carry","force_carry","shift_load"].includes(step.actionType))
     return { error:"這項操作不接受工具參數。" };
-  if (step.method && !["cross","invoke","negotiate","reward_quote","shift_load"].includes(step.actionType))
+  if (step.method && !["cross","invoke","negotiate","reward_quote","shift_load","take_object"].includes(step.actionType))
     return { error:"這項操作沒有這種手段。" };
   let activation = null;
   if (step.skillId) {
@@ -466,11 +497,42 @@ function catOperation(state, step) {
         return "魚販按住貨物，發現你在偷竊。你沒拿到東西，他也拒絕再交易。";
       },{ check:["敏",16],rollIntent:"sneak",fine:true }); break;
     }
+    case "take_object": {
+      const item=worldObjects[step.itemId];
+      if (!item || item.holderId!==step.targetId || !item.methods.includes(step.method))
+        return {error:"這個物件不在指定對象手上、接觸不到，或不支援這種取得方式。沒有轉移物品。"};
+      const stealth=step.method==="stealth";
+      const noticed=step.itemId+"TheftNoticed";
+      if (stealth && Object.hasOwn(q.objects,noticed) && q.objects[noticed])
+        return {error:"對方已察覺你打這件物品的主意，現在無法再用同一種方式。可以交涉或另找路。"};
+      if (!stealth && q.claimedRewards.lieExposed)
+        return {error:"對方已識破先前的說辭。可換其他做法。"};
+      const method=stealth?"theft":"trick";
+      const transfer={objectId:item.id,from:step.targetId,to:"player",actorId:item.actorId,method};
+      const allowed=def.checkObjectTransfer(q,transfer);
+      if (!allowed.ok) return {error:allowed.reason || "目前無法轉移這件物品。"};
+      action=catRule(state, (stealth?"悄悄取走":"試著說服對方交出")+item.label,1,(run,actor,ok)=>{
+        if (!ok){
+          if (stealth) run.objects[noticed]=true;
+          else run.claimedRewards.lieExposed=true;
+          return stealth?"對方察覺你的手伸過去，護住了"+item.label+"。物品仍在對方手上。":"對方察覺說辭不實，沒有交出"+item.label+"。";
+        }
+        const moved=def.transferObject(run,transfer);
+        if (!moved.ok) return moved.reason || "物件狀態已改變，沒有轉移。";
+        return stealth?"你悄悄拿到"+item.label+"，它已不在原持有者手上。":"對方信了你的說辭，把"+item.label+"交給你。";
+      },{check:[stealth?"敏":"魅",16],rollIntent:stealth?"sneak":"lie",fine:stealth,moves:!!item.requiresTravel,
+        failureKey:catFailureKey(step,[item.holderId,item.custody])});
+      break;
+    }
+
     case "deceive":
       if (step.targetId!=="owner" || q.questInventory.key || q.claimedRewards.lieExposed)
         return { error:"老闆認得這套說辭，或你已經持有鑰匙。可查找其他入口。" };
       action=catRule(state,"試著用謊話向老闆借鑰匙",1,(run,actor,ok)=>{
-        if (ok){ run.questInventory.key=1;return "老闆信了你的說辭，交出鑰匙。"; }
+        if (ok){
+          const moved=def.transferObject(run,{objectId:"key",from:"owner",to:"player",actorId:"owner",method:"trick"});
+          return moved.ok?"老闆信了你的說辭，交出鑰匙。":moved.reason;
+        }
         run.claimedRewards.lieExposed=true;
         return "老闆追問證明，聽出說辭不實，收回了鑰匙。";
       },{ check:["魅",16],rollIntent:"lie",moves:true }); break;
@@ -575,4 +637,4 @@ function catOperation(state, step) {
   return action;
 }
 
-export { CAT_WINDOW_REACH, catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows };
+export { CAT_WINDOW_REACH, catOpeningLimits, catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows };

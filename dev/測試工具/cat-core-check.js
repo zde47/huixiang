@@ -1796,6 +1796,36 @@ async function checkInBrowser(){
     verify(catStatusBlock(S,"lift_cat"),"remaining root condition restored");
     equal(S.skills[0].spent,1,"activation spent once");
   });
+  await checkAI("在線施放：沒有固定閃現捷徑，選技能並輸入用途正常結算",async()=>{
+    outside();
+    act("檢查門窗和木箱");
+    S.level=6;
+    const design={protocol:CUSTOM_VERSION,kind:"proposal",name:"跳躍強化",core:"短距閃現",verdict:"限可見落腳點。",
+      stages:[{level:6,uses:1,cooldown:4,effects:[{type:"blink",power:3,attr:"none",scope:"standard"}],costs:[{type:"hp",amount:2}]}]};
+    S.skills=[createCustomAuthority(design,"cat-window-selected-cast")];
+    saveGame();
+    let calls=0;
+    simulated((body)=>{
+      calls++;
+      equal(body.text,"到二樓破窗","player's words are passed through");
+      equal(body.ctx.task.selectedCast.id,"skill_0","form selects the saved skill");
+      equal(body.ctx.task.openings.window.distance,3,"supplies real scene geometry");
+      return v2(authorityStep("invoke","window",{method:"blink",skillId:"skill_0"}));
+    });
+    QuestActions.renderActions();
+    verify(![...document.querySelectorAll("#choices button")].some(b=>b.textContent.includes("閃現穿過破窗")),"no parallel shortcut online");
+    const input=document.querySelector('#choices input[aria-label="描述 跳躍強化 的用途"]');
+    verify(input,"cast field exists");
+    const hp=S.hp;
+    input.value="到二樓破窗";
+    input.form.requestSubmit();
+    await settleV2();
+    equal(calls,1,"single cast request");
+    equal(q().sceneId,"rescue","arrived via the window");
+    equal(S.hp,hp-2,"cast pays the approved fee");
+    equal(S.skills[0].spent,1,"cast consumes once");
+    verify(!q().warehouse.doorOpen,"does not open the door");
+  });
   await checkAI("V2 N06, N07, N08 未接受取消、正式核定與重複提交",async()=>{
     start();
     const meta=loadMeta(), traveler=activeTraveler(meta);

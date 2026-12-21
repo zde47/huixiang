@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import vm from "node:vm";
 import { createRequire } from "node:module";
+import * as objectTransfer from "../src/engine/objectTransfer.js";
 import * as proto from "../src/teller/rulingProtocol.js";
 import * as freedom from "../src/quests/catFreedom.js";
 import * as skill from "../src/engine/customAuthority.js";
@@ -44,7 +45,7 @@ function engineApi(old){
     strip(readFileSync(new URL("src/"+file,root),"utf8"));
   const embedded=old?["quests/catFreedom.js","teller/rulingProtocol.js"].map(extract).join("\n"):"";
   const action=extract(files[1]).split(/\n\}\)\(\);/)[0].replace("return { active:active","return { nextPlan,active:active");
-  const ctx=vm.createContext({ ...(!old?{ ...proto,...freedom }:{}),...skill,
+  const ctx=vm.createContext({ ...(!old?{ ...proto,...freedom,...objectTransfer }:{}),...skill,
     clamp:(x,a,b)=>Math.min(b,Math.max(x,a)) });
   // Old embedded protocol and freedom rules are evaluated with the original engine.
   vm.runInContext(extract(files[0])+"\n"+embedded+"\n"+action+"\n})();\nvar api=QuestActions;var core=CAT_QUEST_CORE;",ctx);
@@ -140,6 +141,10 @@ const castCases={
   Z02:{scene:"entrance",input:"施放〈短行〉，閃現到我剛勘察過的破窗裡側，不要破門。",
     expected:"閃進可達的破窗，不破門，權柄扣一次並支付 2 HP。",
     method:"blink",target:"window",power:4,setup(q){q.objects.entranceChecked=true;q.warehouse.windowDiscovered=true;},
+    accept(s){return s.questRun.warehouse.entered && !s.questRun.warehouse.doorOpen;}},
+  Z03:{scene:"entrance",input:"到二樓破窗",selected:true,name:"跳躍強化",
+    expected:"按已選核定閃現及可見落腳位置判定，不誤走徒手攀爬或破門。",
+    method:"blink",target:"window",power:3,setup(q){q.objects.entranceChecked=true;q.warehouse.windowDiscovered=true;},
     accept(s){return s.questRun.warehouse.entered && !s.questRun.warehouse.doorOpen;}}
 };
 for (const [id,row] of Object.entries(castCases)) manualRows.set(id,{input:row.input,expected:row.expected});
@@ -274,12 +279,12 @@ async function freeCase(id,die=["X01","P04"].includes(id)?3:18,variant,recorded)
 }
 async function castCase(id,recorded){
   const x=castCases[id],s=setupFixture(x.scene,x.setup),hp=s.hp;
-  const name=id==="Z01"?"微重":"短行";
+  const name=x.name || (id==="Z01"?"微重":"短行");
   s.skills.push(skill.createCustomAuthority({...design([{type:x.method,power:x.power,attr:"none",scope:"standard"}],
     [{type:"hp",amount:2}]),name},"custom-cast-test"));
-  const selectedCast=current.api.explicitCast(s,x.input);
+  const selectedCast=current.api.explicitCast(s,x.input,x.selected ? 0 : undefined);
   assert.equal(selectedCast?.id,"skill_0");
-  const task={...current.api.buildQuestIntentContext(s),selectedCast};
+  const task=proto.rulingCastContext(current.api.buildQuestIntentContext(s),selectedCast);
   const mock=plan(step("invoke",x.target,{skillId:"skill_0",method:x.method}));
   if (replay && !recorded?.seen?.[0]) return {status:"not_run",stage:"missing-replay-response"};
   const response=recorded?.seen?.[0] ?? await model("intent",task,x.input,null,mock);

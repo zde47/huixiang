@@ -1,6 +1,6 @@
 /* 找貓支線行動層（QuestActions，保留既有重製）。 */
-import { RULING_VERSION, RULING_BLOCKED, RULING_COMPLETIONS, uncompletedText, completedRulingReason, validateRuling, safeRulingNote, rulingDiagnostic, rulingHasConditionalPurchase, rulingDeclinesPurchase, standaloneWithdrawal, rulingContextError } from '../teller/rulingProtocol.js';
-import { catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows } from './catFreedom.js';
+import { rulingCastContext, RULING_VERSION, RULING_BLOCKED, RULING_COMPLETIONS, uncompletedText, completedRulingReason, validateRuling, safeRulingNote, rulingDiagnostic, rulingHasConditionalPurchase, rulingDeclinesPurchase, standaloneWithdrawal, rulingContextError } from '../teller/rulingProtocol.js';
+import { catOpeningLimits, catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows } from './catFreedom.js';
 import { customSkillStatus, customFee, payCustomAuthority } from '../engine/customAuthority.js';
 
 
@@ -541,8 +541,8 @@ var flowEndings = [
       if (status){
         var effect = check && status.stage.effects.find(e => e.type === "check" &&
           (e.attr === "all" || e.attr === check[0]) && catScopeAllows(e,step));
-        if (!effect || !status.uses || status.cooldown || readAction(fixed,q,state))
-          return { error:"權柄未就緒，或不適用於這個檢定。" };
+        if (!status.uses || status.cooldown) return {error:"這項權柄目前沒有可用次數，或仍在冷卻。"};
+        if (!effect) return {error:"這個提案把你的權柄當成一般行動的檢定加值，但核定效果不相符。未施放，也未消耗。"};
         var fee = customFee(status.stage,state,def.limit);
         if (fee.error) return fee;
         action.activation = { index:Number(index), stage:status.stage, effect, fee };
@@ -615,6 +615,17 @@ var flowEndings = [
     feedback(remaining ? "已完成的前置行動會保留。" + message : message);
     return false;
   }
+  function explicitObjectTheft(text,state){
+    const first=text.normalize("NFKC").split(/[。！!？?；;]|(?:然後|接著|最後)/)[0];
+    const at=/(?:偷(?!偷|看|聽|笑|懶|跑|溜|躲|跟|摸|襲|瞄|藏|換|用|吃|喝)|竊取|強奪|硬搶|搶走)/.exec(first);
+    if (!at || /(?:不要|不想|不會|不打算|不|別|防止|提防|怕|擔心|不准|別人|他說|提醒|有人|誰|要是|如果).{0,8}$/.test(first.slice(0,at.index))) return false;
+    if (at[0]!=="偷" || /^(?:走|拿|取)/.test(first.slice(at.index+1))) return true;
+    const def=definition(state);
+    const labels=[...Object.values(def.items),...Object.values(catFreeFacts(state).worldObjects || {}).map(o=>o.label)];
+    const sought=first.slice(at.index+1,at.index+25);
+    return labels.some(label=>typeof label==="string" && label.length>=2 &&
+      (sought.includes(label.normalize("NFKC")) || sought.includes(label.normalize("NFKC").slice(-2))));
+  }
   function prepareFreeProposal(proposal,text,state){
     var original=proposal.steps[0], q=state.questRun, remainder=proposal.remainder;
     // Keep the text authorization independent of provider intent (no implicit payment).
@@ -667,8 +678,9 @@ var flowEndings = [
       if (!explicitBuy && !/(?:領|拿|收下).{0,12}(?:報酬|工錢|換得)/.test(text))
         return {error:"這句沒有同意購買，不會扣款或發貨。可先詢價或提出交換條件。"};
     }
-    if (/(?:搶走|硬搶|偷走|偷拿|竊取|強奪)/.test(text) && /^(?:borrow_|buy_|trust_|purchase$)/.test(step.actionType))
-      return { error:"你描述的是偷竊或強奪。這個對象不能用借用或購買規則結算。" };
+    if (explicitObjectTheft(text,state) && (/^(?:borrow_|buy_|trust_|purchase$|deceive$)/.test(step.actionType) ||
+        step.actionType==="take_object" && step.method!=="stealth"))
+      return {error:"你描述的是悄悄取物或強奪，不是借用、購買或讓對方交出。這步未結算。"};
     // A purpose for borrowing belongs to the loan. If the cat is elsewhere, it does not authorize another loan.
     if (/^borrow_/.test(step.actionType) && ["offer","investigate"].includes(state.questRun.sceneId) &&
         /^(?:再|接著|然後)?(?:我)?(?:(?:打算|想|會|要|希望)(?:將)?|好|以便|為了)?(?:用|拿)\s*(?:它|牠|這(?:個|件|條|張)|那(?:個|件|條|張)).{0,14}(?:安心|安撫|靠近|放鬆)/.test(remainder) &&
@@ -842,7 +854,7 @@ var flowEndings = [
     if ($("view-game").hidden) return false;
     try { if (!S.devDirty && !sameSlot()){ feedback("存檔已變更，請重新讀取。"); return false; } }
     catch (err){ feedback("目前無法讀取存檔。"); return false; }
-    var task = {...buildQuestIntentContext(S),selectedCast:cast};
+    var task = rulingCastContext(buildQuestIntentContext(S),cast);
     intentRequest = request;
     updateInputState();
     var timer, response, failureCode, expired = false;
@@ -904,6 +916,7 @@ var flowEndings = [
       rulingDiagnostic("cat","response",code || (expired?"timeout":"empty"),{ scene:task.sceneId,protocol:RULING_VERSION });
       var notice={ format:"說書人回覆格式不合格。可將動作分開輸入，或用固定選項。",
         reference:"說書人引用了目前不可用的對象、工具或線索。請選現場已知的手段。",
+        "cast-effect":"說書人提出的做法不符合這項權柄的核定效果，未施放或消耗。請重試或指定目標及落腳處。",
         "skill-availability":"這項權柄目前不可使用。", "skill-authorization":"說書人沒有使用你指定的權柄，這步未結算。", busy:"說書人 API 暫時拒絕請求，請稍後再試。",
         "quest-context":"目前的行動或場景資訊超過說書人能處理的範圍。", key:"說書人 API 未授權。請檢查說書人之席。",
         model:"說書人 API 找不到目前選用的模型。", api:"說書人 API 暫時無法連線。" };
@@ -1498,6 +1511,7 @@ var flowEndings = [
       btn.disabled = q.timeUsed + actionCost(candidate,q) > definition(S).limit;
       btn.onclick = function(){
         if (S !== savedState || S.questRun !== q || inputLocked() || waiting()) return;
+        if (Teller.on && step.skillId) return freeInput(candidate.label,null,Number(step.skillId.slice(6)));
         continuePlan({ protocol:RULING_VERSION,id:q.runId + ":power:" + q.revision,index:0,step:step,remainder:"" });
       };
       panel.appendChild(btn);
@@ -1525,6 +1539,8 @@ var flowEndings = [
         freeInput(use,null,Number(entry.id.slice(6))).then(ok=>{if(ok)castText.value="";}).finally(()=>{castButton.disabled=false;});
       };
       castForm.append(castText,castButton); panel.appendChild(castForm);
+      // Offline fallback only. With a teller, all free casts go through the same input.
+      if (Teller.on) return;
       status.stage.effects.forEach(function(effect){
         if (effect.type === "check"){
           task.actions.filter(a=>a.check && (effect.attr === "all" || a.check[0] === effect.attr) && !a.condition).forEach(function(a){

@@ -69,6 +69,7 @@ const MANIFEST = [
   'teller/byok.js',
   'story/flow.js',
   'story/ledger.js',
+  'engine/objectTransfer.js',
   'data/quests/cat.js',
   'quests/catFreedom.js',
   'engine/authorityIntent.js',

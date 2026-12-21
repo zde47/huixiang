@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import vm from "node:vm";
+import * as objectTransfer from "../src/engine/objectTransfer.js";
 import * as engine from "../src/quests/catFreedom.js";
 import * as skills from "../src/engine/customAuthority.js";
 import * as protocol from "../src/teller/rulingProtocol.js";
@@ -57,7 +58,7 @@ function apiFor(original){
   const quest=strip(read("src/quests/catActions.js")).split("\n})();")[0].replace(
     "return { active:active, init:init", "return { legacyMatch:matchStep, context:buildQuestIntentContext, active:active, init:init");
   const context=vm.createContext({
-    ...engine,...skills,...protocol, ...(original?{}:{ QuestIntentProtocol }),
+    ...engine,...skills,...protocol,...objectTransfer, ...(original?{}:{ QuestIntentProtocol }),
     clamp:(n,min,max)=>Math.min(max,Math.max(min,n))
   });
   vm.runInContext(cat+"\n"+quest+"\n})();\nvar fixtureApi=QuestActions; var fixtureDef=CAT_QUEST_CORE;",context);

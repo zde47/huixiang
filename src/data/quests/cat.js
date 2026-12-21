@@ -1,5 +1,6 @@
 /* 找貓委託資料與場景核心（保留既有重製內容）。禁止 DOM。 */
 import { clamp } from '../../engine/dice.js';
+import { worldObjectSnapshot, validateWorldObjectTransfer, commitWorldObjectTransfer } from '../../engine/objectTransfer.js';
 
 
 /* ---------- 找貓：任務場景與行動 ---------- */
@@ -71,6 +72,40 @@ var CAT_QUEST_CORE = (function(){
   }
   function count(q, id){ return q.questInventory[id] || 0; }
   function give(q, id){ q.questInventory[id] = count(q, id) + 1; }
+  function keyEvidence(q){
+    return !!(q.cluesById.vendor || q.cluesById.trail || q.cluesById.inferredRoute || count(q,"collar"));
+  }
+  const catKeyCustody = Object.freeze({
+    key:{ label:items.key, inventoryId:"key", initialHolderId:"owner", actorId:"owner", holders:["owner","player"],
+      reachable:function(q,holder){
+        // Existing entrance cards include going to the tavern and back.
+        return holder==="player" || !q.result && (q.sceneId==="entrance" ||
+          (["offer","investigate"].includes(q.sceneId) && q.locationId==="tavern"));
+      },
+      methods:{ borrow:{from:"owner",to:"player",allows:keyEvidence}, ledger:{from:"owner",to:"player"},
+        trick:{from:"owner",to:"player"}, theft:{from:"owner",to:"player"} } }
+  });
+  function transferableObjects(q){
+    const key=worldObjectSnapshot(q,catKeyCustody,"key");
+    return key?.reachable ? {key:{...key,requiresTravel:key.holderId==="owner" && q.locationId!=="tavern",
+      dependency:"可開東邊舊倉庫；轉移不會開門或完成任務"}} : {};
+  }
+  function checkObjectTransfer(q,step){
+    return validateWorldObjectTransfer(q,catKeyCustody,step);
+  }
+  function transferObject(q,step){
+    return commitWorldObjectTransfer(q,catKeyCustody,step);
+  }
+  function keyTransferStep(method){
+    return {objectId:"key",from:"owner",to:"player",actorId:"owner",method};
+  }
+  function hasWarehouseKey(q){
+    return worldObjectSnapshot(q,catKeyCustody,"key")?.holderId==="player";
+  }
+  function unavailableKey(q,method){
+    if(hasWarehouseKey(q)) return "";
+    return checkObjectTransfer(q,keyTransferStep(method)).ok ? "" : "現場沒有可向老闆取得的倉庫鑰匙。";
+  }
   function discover(q, id, source){ q.cluesById[id] = source; }
   function visit(q, location){ q.locationId = location; q.visitedLocations[location] = true; }
   function enter(q, method, opened){
@@ -287,9 +322,12 @@ var CAT_QUEST_CORE = (function(){
     cost:1, apply:function(q){ visit(q, "street"); return "你回到街上，可以再找道具或線索。"; }
   });
   add("entrance", "borrow_key", "向老闆出示證據，借鑰匙", {
-    cost:1, guard:function(q){ return !(q.cluesById.vendor || q.cluesById.trail || q.cluesById.inferredRoute || count(q, "collar")) && "需要能證明煤球來過的線索。"; },
-    again:function(q){ return count(q, "key") && "你已經借到了鑰匙。"; },
-    apply:function(q){ give(q, "key"); return "老闆聽完你的線索，從圍裙取下鑰匙。『進去後別碰東邊的貨架，昨天才垮了一半。』你帶著鑰匙回到倉庫。"; }
+    cost:1, guard:function(q){ return (!keyEvidence(q) && !hasWarehouseKey(q) && "需要能證明煤球來過的線索。") || unavailableKey(q,"borrow"); },
+    again:function(q){ return hasWarehouseKey(q) && "倉庫鑰匙已在你手上。"; },
+    apply:function(q){
+      if(!transferObject(q,keyTransferStep("borrow")).ok) return "這次沒有取得鑰匙。";
+      return "老闆聽完你的線索，從圍裙取下鑰匙。『進去後別碰東邊的貨架，昨天才垮了一半。』你帶著鑰匙回到倉庫。";
+    }
   });
   add("entrance", "ask_manager", "問老闆倉庫由誰照看", {
     read:function(){
@@ -297,11 +335,21 @@ var CAT_QUEST_CORE = (function(){
     }
   });
   add("entrance", "ledger", "幫老闆找帳本，再借鑰匙", {
-    cost:2, echo:"help", again:function(q){ return count(q, "key") && "你已經借到了鑰匙。"; },
-    apply:function(q){ give(q, "key"); return "你搬開酒館側門的空箱，在潮濕的木板下找到帳本。老闆擦掉封面上的灰，把倉庫鑰匙交給你。"; }
+    cost:2, echo:"help", guard:function(q){ return unavailableKey(q,"ledger"); },
+    again:function(q){ return hasWarehouseKey(q) && "倉庫鑰匙已在你手上。"; },
+    apply:function(q){
+      if(!transferObject(q,keyTransferStep("ledger")).ok) return "這次沒有取得鑰匙。";
+      return "你搬開酒館側門的空箱，在潮濕的木板下找到帳本。老闆擦掉封面上的灰，把倉庫鑰匙交給你。";
+    }
   });
   add("entrance", "open_key", "用鑰匙開門", {
-    cost:1, item:"key", apply:function(q){ return enter(q, "key", true); }
+    cost:1, item:"key", guard:function(q){ return !hasWarehouseKey(q) && "你還沒有倉庫鑰匙。"; },
+    apply:function(q){
+      if(!hasWarehouseKey(q)) return "沒有可用的鑰匙，鐵鎖仍關著。";
+      // Saved inventory is kept for existing UI, cards and backups; normalize a legacy duplicate on use.
+      if(count(q,"key")>1) q.questInventory.key=1;
+      return enter(q,"key",true);
+    }
   });
   add("entrance", "pick_lock", "用工具打開鐵鎖", {
     cost:1, item:"picks", check:["敏", 12],
@@ -644,7 +692,7 @@ var CAT_QUEST_CORE = (function(){
   function initial(){
     return {
       accepted:false, sceneId:"offer", locationId:"tavern", timeUsed:0,
-      cluesById:{}, visitedLocations:{ tavern:true }, questInventory:{}, claimedRewards:{}, usedTrustActions:{},
+      cluesById:{}, visitedLocations:{ tavern:true }, questInventory:{}, objectCustody:{}, claimedRewards:{}, usedTrustActions:{},
       objects:{ entranceChecked:false, shelfChecked:false },
       warehouse:{ discovered:false, entered:false, doorOpen:false, entryMethod:null, windowDiscovered:false,
                   shelfSupported:false, loadRemoved:false, unstable:false },
@@ -760,6 +808,7 @@ var CAT_QUEST_CORE = (function(){
     climb_boxes:"窗下的疊箱", iron_ring:"牆上可固定繩索的鐵環"
   };
   function hasIntentTool(id, q, state){
+    if (id === "key") return hasWarehouseKey(q);
     if (Object.prototype.hasOwnProperty.call(items, id)) return count(q, id) > 0;
     if (id === "staff" || id === "bandage") return state.inventory.includes(intentTools[id]);
     if (q.sceneId === "entrance" && q.objects.entranceChecked) return id === "climb_boxes" || id === "iron_ring";
@@ -775,6 +824,14 @@ var CAT_QUEST_CORE = (function(){
     if (action === actions.approach_again) return q.cat.location === "far_corner";
     // 其餘前置條件可能在同一提案的前一步達成。
     return true;
+  }
+  // Physical passage facts, not skill-specific action cards.
+  var warehouseWindowDistance = 3;
+  function passages(q){
+    if (q.sceneId !== "entrance") return {};
+    return { window:{ distance:warehouseWindowDistance,
+      inspected:!!(q.objects.entranceChecked && q.warehouse.windowDiscovered),
+      outside:"二樓破窗", landing:"破窗內側可落腳處", open:true, lightArmorOnly:true } };
   }
   function intentSituation(q){
     var states = { warehouse:"", cat:"", dog:"" };
@@ -815,6 +872,7 @@ var CAT_QUEST_CORE = (function(){
         break;
       case "entrance":
         objects = ["上鎖的大門", "腐朽門框", "二樓破窗", "堆疊的木箱"];
+        if (transferableObjects(q).key?.holderId === "owner") objects.push("酒館老闆圍裙上的倉庫鑰匙（可往酒館側門接近）");
         if (q.objects.entranceChecked) objects.push("牆上的鐵環", "維修工具箱");
         break;
       case "rescue":
@@ -881,7 +939,8 @@ var CAT_QUEST_CORE = (function(){
   return { id:"cat", version:1, limit:9, items:items, clues:clues, scenes:scenes, actions:actions,
     sceneInfo:sceneInfo, suggestedActions:suggestedActions, showAction:showAction, actionLabel:actionLabel,
     intentTargets:intentTargets, intentTools:intentTools, hasIntentTool:hasIntentTool,
-    intentVisible:intentVisible, intentSituation:intentSituation,
+    transferableObjects:transferableObjects, checkObjectTransfer:checkObjectTransfer, transferObject:transferObject,
+    intentVisible:intentVisible, intentSituation:intentSituation, passages:passages, warehouseWindowDistance:warehouseWindowDistance,
     initial:initial, next:next, describe:describe, situation:situation, result:result,
     prices:prices, market:market, editMarket:editMarket, marketOrder:marketOrder, marketBuy:marketBuy,
     warehouseProps:warehouseProps, visit:visit, enter:enter, freeCat:freeCat, capture:capture,
