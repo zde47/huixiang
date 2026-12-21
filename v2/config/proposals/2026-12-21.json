@@ -1,0 +1,19 @@
+{
+  "_說明": "2026-12-21 整局模擬後的數值調整建議（只是建議，沒有改進 balance.json）。每一行是「設定檔路徑=新值」，模擬時用 --set 套上去。",
+  "changes": [
+    { "set": "rules.mpBase=15", "白話": "心神上限從「感＋10」改成「感＋15」" },
+    { "set": "monsters.hollowDoll.actions.0.dmg=\"1d4\"", "白話": "虛諾的撲抱從扣心神 1d6 改成 1d4" },
+    { "set": "monsters.whiteMask.actions.0.dmg=\"1d4\"", "白話": "白面的靠近從扣心神 1d6 改成 1d4" },
+    { "set": "monsters.urgeBell.chorusOnlyUnhit=true", "白話": "催鈴的齊鳴只替這一回合沒被打中的催鈴回執念" },
+    { "set": "monsters.scaleGuard.weighMax=2", "白話": "秤衛的衡量最多 +2（原本 +4）" },
+    { "set": "monsters.retuner.actions.0.bonus=3", "白話": "易調者的揮棒從 d20＋4 改成 d20＋3" },
+    { "set": "regions.tower.smallFight.count=[2,2]", "白話": "鈴蟲一次 2 隻（原本 2～3）" },
+    { "set": "regions.nightlamp.smallFight.count=[2,2]", "白話": "虛諾一次 2 隻（原本 2～3）" },
+    { "set": "regions.crown.smallFight.count=[2,3]", "白話": "啞鶯一次 2～3 隻（原本 3～4）" },
+    { "set": "regions.lake.smallFight.count=[2,3]", "白話": "沉百合一次 2～3 朵（原本 3～4）" },
+    { "set": "finalBattle.bySeal.unfinished.dmg=\"1d4\"", "白話": "最後一戰懸言的攻擊從 1d6 改成 1d4" },
+    { "set": "finalBattle.bySeal.leftfirst.dmg=\"1d4\"", "白話": "最後一戰遠影的攻擊從 1d6 改成 1d4" },
+    { "set": "finalBattle.bySeal.lookback.dmg=\"1d4\"", "白話": "最後一戰喚影的攻擊從 1d6 改成 1d4" },
+    { "set": "finalBattle.bySeal.late.dmg=\"1d4\"", "白話": "最後一戰殘刻的攻擊從 1d6 改成 1d4" }
+  ]
+}

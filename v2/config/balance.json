@@ -1,0 +1,1077 @@
+{
+  "_說明": "迴響大陸新版的數值設定檔。遊戲和模擬程式都讀這一份，不另外抄數字。數字來源：設計文件（新版）2026-12-21。標了 _待確認 的是設計文件沒寫清楚、先用的預設值。",
+  "version": "2026-12-21",
+  "rules": {
+    "attrModifier": "floor((屬性 - 10) / 2)",
+    "proficiencyBonus": 2,
+    "hpBase": 10,
+    "mpBase": 10,
+    "defenseBase": 10,
+    "dc": {
+      "easy": 10,
+      "normal": 13,
+      "hard": 16
+    },
+    "defendBonus": 2,
+    "hit": {
+      "damage": 1,
+      "damageAfterSeen": 2,
+      "critBonus": 1
+    },
+    "talk": {
+      "damageAfterSeen": 2,
+      "failDefenseUp": 2,
+      "failDefenseUpStacks": true,
+      "_待確認": "說失敗時防禦 +2 維持整場、可疊加"
+    },
+    "see": {
+      "costHigh": "1d6",
+      "costLow": "1d4",
+      "_說明": "執念在一半以上扣 1d6，以下扣 1d4"
+    },
+    "flee": {
+      "dc": 13,
+      "_待確認": "設計文件沒寫逃跑判定的難度，先用普通 13；用敏捷、熟練看靈巧"
+    },
+    "enrageTalkCount": 3,
+    "regionLossHpRatio": 0.3,
+    "monsterInitiativeBonus": 0,
+    "_待確認_先攻": "憶獸先攻加值 +0",
+    "monsterActionPick": "uniform",
+    "_待確認_動作": "憶獸從能用的動作裡平均隨機挑一個",
+    "seeAppliesToKind": true,
+    "_待確認_看穿": "看穿一隻，同種的都算看穿",
+    "segment1HpFloor": 1,
+    "ferryRope": {
+      "perAccount": 3,
+      "mpRatioAfter": 0.3
+    },
+    "shortRest": {
+      "hp": "1d6+2",
+      "mp": "1d6+2"
+    },
+    "regionSmallFightIsRegionFight": true,
+    "_說明_戰鬥": "地區探索的小怪戰也算地區戰（輸了體力剩開戰時 30%，不迷失）；填充事件的遭遇戰第一段體力最低留 1，第二段起歸零就迷失；頭目執念歸零同場小怪散掉（使用者 12/21 確認）"
+  },
+  "skills": {
+    "力": [
+      "運動",
+      "硬闖"
+    ],
+    "敏": [
+      "隱匿",
+      "靈巧"
+    ],
+    "智": [
+      "調查",
+      "拆解"
+    ],
+    "魅": [
+      "說服",
+      "安撫",
+      "欺瞞"
+    ],
+    "感": [
+      "察覺",
+      "洞察",
+      "急救"
+    ]
+  },
+  "combatChecks": {
+    "hit": {
+      "attrs": [
+        "力",
+        "敏"
+      ],
+      "profs": [
+        "運動",
+        "靈巧"
+      ]
+    },
+    "see": {
+      "attrs": [
+        "智",
+        "感"
+      ],
+      "profs": [
+        "調查",
+        "察覺",
+        "洞察"
+      ]
+    },
+    "talk": {
+      "attrs": [
+        "魅"
+      ],
+      "profs": [
+        "說服",
+        "安撫"
+      ]
+    },
+    "flee": {
+      "attrs": [
+        "敏"
+      ],
+      "profs": [
+        "靈巧"
+      ]
+    }
+  },
+  "identities": {
+    "student": {
+      "name": "學生",
+      "attrs": {
+        "力": 10,
+        "敏": 12,
+        "智": 13,
+        "魅": 12,
+        "感": 13
+      },
+      "profs": [
+        "調查",
+        "察覺"
+      ],
+      "trait": "learnFast",
+      "traitText": "學得快：失敗後，下一次同類判定 +2",
+      "traitBonus": 2
+    },
+    "office": {
+      "name": "上班族",
+      "attrs": {
+        "力": 11,
+        "敏": 11,
+        "智": 13,
+        "魅": 13,
+        "感": 12
+      },
+      "profs": [
+        "說服",
+        "洞察"
+      ],
+      "trait": "insight",
+      "traitText": "察言觀色：洞察判定 +2",
+      "traitBonus": 2,
+      "_待確認": "洞察 +2 也算進看穿"
+    },
+    "nurse": {
+      "name": "護理師",
+      "attrs": {
+        "力": 10,
+        "敏": 11,
+        "智": 13,
+        "魅": 12,
+        "感": 14
+      },
+      "profs": [
+        "急救",
+        "洞察"
+      ],
+      "trait": "firstAid",
+      "traitText": "急救：戰鬥後回 1d4 體力",
+      "traitDice": "1d4"
+    },
+    "courier": {
+      "name": "外送員",
+      "attrs": {
+        "力": 13,
+        "敏": 15,
+        "智": 9,
+        "魅": 11,
+        "感": 12
+      },
+      "profs": [
+        "運動",
+        "靈巧"
+      ],
+      "trait": "pathfinder",
+      "traitText": "認路：找路 +2，逃跑有優勢",
+      "traitBonus": 2
+    },
+    "engineer": {
+      "name": "工程師",
+      "attrs": {
+        "力": 11,
+        "敏": 11,
+        "智": 15,
+        "魅": 11,
+        "感": 12
+      },
+      "profs": [
+        "拆解",
+        "調查"
+      ],
+      "trait": "disarm",
+      "traitText": "拆解：機關、陷阱判定 +2",
+      "traitBonus": 2
+    },
+    "teacher": {
+      "name": "老師",
+      "attrs": {
+        "力": 10,
+        "敏": 10,
+        "智": 13,
+        "魅": 14,
+        "感": 13
+      },
+      "profs": [
+        "說服",
+        "安撫"
+      ],
+      "trait": "persuade",
+      "traitText": "說話有分量：說服、安撫 +2",
+      "traitBonus": 2
+    },
+    "painter": {
+      "name": "畫家",
+      "attrs": {
+        "力": 10,
+        "敏": 13,
+        "智": 12,
+        "魅": 11,
+        "感": 14
+      },
+      "profs": [
+        "察覺",
+        "靈巧"
+      ],
+      "trait": "sketch",
+      "traitText": "描摹：引用線索有優勢，且不消耗心神"
+    }
+  },
+  "seals": {
+    "unfinished": {
+      "name": "沒說完的話",
+      "ability": "說 +2；每場戰鬥可以重擲一次說",
+      "talkBonus": 2,
+      "talkRerollPerFight": 1,
+      "act5Options": [
+        "承擔",
+        "逃避",
+        "沉溺"
+      ]
+    },
+    "late": {
+      "name": "遲到的人",
+      "ability": "戰鬥一定先手，逃跑有優勢",
+      "alwaysFirst": true,
+      "fleeAdvantage": true,
+      "act5Options": [
+        "承擔",
+        "沉溺",
+        "逃避"
+      ]
+    },
+    "lookback": {
+      "name": "回頭的人",
+      "ability": "每場戰鬥一次，讓一次失敗的判定重來",
+      "rerollPerFight": 1,
+      "act5Options": [
+        "承擔",
+        "逃避",
+        "沉溺"
+      ]
+    },
+    "leftfirst": {
+      "name": "先走的人",
+      "ability": "看穿 +2；每場戰鬥先看到憶獸的一條線索",
+      "seeBonus": 2,
+      "freeCluePerFight": true,
+      "act5Options": [
+        "承擔",
+        "釋懷",
+        "逃避"
+      ]
+    }
+  },
+  "startItems": {
+    "pillow": {
+      "name": "枕頭",
+      "entry": "睡夢",
+      "effect": "營火短休時心神多回 2 點",
+      "shortRestMpBonus": 2
+    },
+    "phone": {
+      "name": "手機",
+      "entry": "睡夢",
+      "effect": "每局一次，察覺判定有優勢",
+      "usesPerRun": 1,
+      "check": "察覺"
+    },
+    "key": {
+      "name": "鑰匙",
+      "entry": "開門",
+      "effect": "每局一次，機關或陷阱判定有優勢",
+      "usesPerRun": 1,
+      "check": "trap"
+    },
+    "ticket": {
+      "name": "車票",
+      "entry": "公車上打瞌睡",
+      "effect": "每局一次，逃有優勢",
+      "usesPerRun": 1,
+      "check": "flee"
+    },
+    "umbrella": {
+      "name": "雨傘",
+      "entry": "轉過街角",
+      "effect": "防守時防禦 +3（原本 +2）",
+      "defendBonus": 3
+    },
+    "folder": {
+      "name": "文件袋",
+      "entry": "搭電梯",
+      "effect": "開局多 5 文",
+      "startMoney": 5
+    }
+  },
+  "shop": {
+    "hpPotion": {
+      "name": "回復藥",
+      "price": 5,
+      "heal": "1d6"
+    },
+    "mpIncense": {
+      "name": "安神香",
+      "price": 5,
+      "restore": "1d6"
+    },
+    "toolItem": {
+      "name": "探索道具",
+      "price": 8,
+      "effect": "特定判定有優勢一次"
+    },
+    "charm": {
+      "name": "保命符",
+      "price": 15,
+      "effect": "致命判定可以重擲一次"
+    }
+  },
+  "ferry": {
+    "letterPrice": 3,
+    "letterFreeByStall": true,
+    "paperCharm": {
+      "name": "摺紙護符",
+      "price": 10,
+      "effect": "免除一次心神傷害"
+    },
+    "longRest": true
+  },
+  "money": {
+    "normalFightDrop": [
+      1,
+      3
+    ],
+    "errand": [
+      2,
+      5
+    ],
+    "regionUnlock": 10,
+    "regionDefeat": 6,
+    "companionAwake": 5,
+    "pickup": [
+      1,
+      5
+    ],
+    "bossAlsoDrops": false,
+    "_待確認": "頭目戰只拿 10 或 6 文，不另外掉 1～3 文"
+  },
+  "fill": {
+    "slots": [
+      2,
+      6,
+      9,
+      11,
+      14
+    ],
+    "ferryChance": 0.05,
+    "ferryChanceWithXier": 0.15,
+    "table": [
+      {
+        "event": "encounter",
+        "name": "遭遇戰",
+        "weight": 30
+      },
+      {
+        "event": "campfire",
+        "name": "營火",
+        "weight": 20
+      },
+      {
+        "event": "merchant",
+        "name": "商人",
+        "weight": 20
+      },
+      {
+        "event": "trap",
+        "name": "陷阱",
+        "weight": 15
+      },
+      {
+        "event": "pickup",
+        "name": "拾獲",
+        "weight": 10
+      }
+    ],
+    "_說明": "渡口 5% 先擲，沒中再照上表抽（等同設計文件的 5% 那一格）",
+    "campfireGuaranteeSegments": [
+      2,
+      3
+    ],
+    "travelerMeet": 15,
+    "travelerJoin": 10
+  },
+  "trap": {
+    "dc": {
+      "1": 13,
+      "2": 13,
+      "3": 16
+    },
+    "damage": {
+      "1": "1d4",
+      "2": "1d6",
+      "3": "1d6"
+    },
+    "lethalShareSegment2": 0.5,
+    "options": [
+      "察覺",
+      "靈巧"
+    ]
+  },
+  "echo": {
+    "baseChance": 0.1,
+    "perEscape": 0.1,
+    "maxChance": 0.5,
+    "listenDc": 13,
+    "listenFailMp": "1d4",
+    "act5AnswerMp": 1,
+    "act10AnswerMp": 2,
+    "act10Questions": 2,
+    "act10BlankMp": "1d4",
+    "_待確認": "第 5、10 幕回答問題扣的心神在長休前扣，最低留 1"
+  },
+  "monsters": {
+    "fogShade": {
+      "name": "霧影",
+      "hp": 2,
+      "def": 10,
+      "defBySegment": {
+        "1": 0,
+        "2": 1,
+        "3": 2
+      },
+      "actions": [
+        {
+          "id": "attack",
+          "name": "攻擊",
+          "type": "attack",
+          "bonus": 2,
+          "dmg": "1d4",
+          "track": "hp"
+        }
+      ]
+    },
+    "ownBeast": {
+      "name": "你自己的憶獸",
+      "hp": 2,
+      "def": 11,
+      "defPerEscape": 1,
+      "defPerEscapeMax": 3,
+      "actions": [
+        {
+          "id": "whisper",
+          "name": "低語",
+          "type": "attack",
+          "bonus": 2,
+          "dmg": "1d4",
+          "track": "mp"
+        }
+      ]
+    },
+    "ledgerMoth": {
+      "name": "帳蛾",
+      "hp": 1,
+      "def": 10,
+      "actions": [
+        {
+          "id": "bite",
+          "name": "撲咬",
+          "type": "attack",
+          "bonus": 2,
+          "dmg": "1d4",
+          "track": "hp"
+        }
+      ]
+    },
+    "doorBlocker": {
+      "name": "拒門者",
+      "hp": 4,
+      "def": 11,
+      "actions": [
+        {
+          "id": "push",
+          "name": "推擋",
+          "type": "attack",
+          "bonus": 3,
+          "dmg": "1d6",
+          "track": "hp"
+        },
+        {
+          "id": "charge",
+          "name": "蓄力",
+          "type": "charge"
+        }
+      ],
+      "seen": {
+        "stopsAttacking": true
+      }
+    },
+    "ringBug": {
+      "name": "鈴蟲",
+      "hp": 1,
+      "def": 11,
+      "actions": [
+        {
+          "id": "ring",
+          "name": "鈴響",
+          "type": "attack",
+          "bonus": 2,
+          "dmg": "1d4",
+          "track": "mp"
+        },
+        {
+          "id": "noise",
+          "name": "吵鬧",
+          "type": "debuffNextSee",
+          "disabledWhenSeen": true
+        }
+      ]
+    },
+    "wanderer": {
+      "name": "徘徊者",
+      "hp": 6,
+      "def": 12,
+      "hitDisadvantageUntilSeen": true,
+      "actions": [
+        {
+          "id": "ram",
+          "name": "撞上來",
+          "type": "attack",
+          "bonus": 3,
+          "dmg": "1d6",
+          "track": "hp"
+        },
+        {
+          "id": "whisper",
+          "name": "低語",
+          "type": "attack",
+          "bonus": 3,
+          "dmg": "1d4",
+          "track": "mp"
+        }
+      ]
+    },
+    "hollowDoll": {
+      "name": "虛諾",
+      "hp": 2,
+      "def": 11,
+      "regrowAfterRounds": 2,
+      "noRegrowWhenSeen": true,
+      "actions": [
+        {
+          "id": "hug",
+          "name": "撲抱",
+          "type": "attack",
+          "bonus": 3,
+          "dmg": "1d6",
+          "track": "mp"
+        },
+        {
+          "id": "seeyou",
+          "name": "下次見",
+          "type": "retreat",
+          "disabledWhenSeen": true
+        }
+      ]
+    },
+    "whiteMask": {
+      "name": "白面",
+      "hp": 5,
+      "def": 12,
+      "actions": [
+        {
+          "id": "approach",
+          "name": "靠近",
+          "type": "attack",
+          "bonus": 3,
+          "dmg": "1d6",
+          "track": "mp"
+        },
+        {
+          "id": "stepback",
+          "name": "退後",
+          "type": "defUp",
+          "amount": 2,
+          "disabledWhenSeen": true
+        }
+      ]
+    },
+    "muteBird": {
+      "name": "啞鶯",
+      "hp": 1,
+      "def": 12,
+      "actions": [
+        {
+          "id": "shriek",
+          "name": "尖鳴",
+          "type": "attack",
+          "bonus": 2,
+          "dmg": "1d4",
+          "track": "mp"
+        },
+        {
+          "id": "steal",
+          "name": "奪聲",
+          "type": "debuffNextTalk",
+          "disabledWhenSeen": true
+        }
+      ]
+    },
+    "retuner": {
+      "name": "易調者",
+      "hp": 6,
+      "def": 13,
+      "actions": [
+        {
+          "id": "baton",
+          "name": "揮棒",
+          "type": "attack",
+          "bonus": 4,
+          "dmg": "1d6",
+          "track": "hp"
+        },
+        {
+          "id": "rewind",
+          "name": "倒回",
+          "type": "rewind",
+          "maxPerFight": 2,
+          "disabledWhenSeen": true
+        }
+      ]
+    },
+    "sunkLily": {
+      "name": "沉百合",
+      "hp": 1,
+      "def": 10,
+      "actions": [
+        {
+          "id": "scent",
+          "name": "花香",
+          "type": "attack",
+          "bonus": 2,
+          "dmg": "1d4",
+          "track": "mp"
+        },
+        {
+          "id": "root",
+          "name": "纏根",
+          "type": "playerDefDown",
+          "amount": 2,
+          "disabledWhenSeen": true
+        }
+      ]
+    },
+    "scaleGuard": {
+      "name": "秤衛",
+      "hp": 6,
+      "def": 14,
+      "weighStep": 2,
+      "weighMax": 4,
+      "actions": [
+        {
+          "id": "scale",
+          "name": "秤擊",
+          "type": "attack",
+          "bonus": 4,
+          "dmg": "1d6",
+          "track": "hp"
+        }
+      ]
+    },
+    "urgeBell": {
+      "name": "催鈴",
+      "hp": 2,
+      "def": 11,
+      "chorusHeal": 1,
+      "chorusMin": 2,
+      "actions": [
+        {
+          "id": "screech",
+          "name": "刺耳",
+          "type": "attack",
+          "bonus": 2,
+          "dmg": "1d4",
+          "track": "mp"
+        }
+      ],
+      "chorusOnlyUnhit": false
+    },
+    "silentOne": {
+      "name": "緘默者",
+      "hp": 7,
+      "def": 12,
+      "guardUntilHalf": true,
+      "actions": [
+        {
+          "id": "heavy",
+          "name": "重手",
+          "type": "attack",
+          "bonus": 3,
+          "dmg": "1d6",
+          "track": "hp"
+        }
+      ]
+    }
+  },
+  "finalBattle": {
+    "hp": 8,
+    "attackBonus": 3,
+    "defPerEscape": 1,
+    "defPerEscapeMax": 3,
+    "bySeal": {
+      "unfinished": {
+        "name": "懸言",
+        "def": 13,
+        "track": "mp",
+        "dmg": "1d6",
+        "special": "swallow",
+        "swallowHeal": 2
+      },
+      "leftfirst": {
+        "name": "遠影",
+        "def": 14,
+        "track": "mp",
+        "dmg": "1d6",
+        "special": "lookback",
+        "lookbackRounds": [
+          2,
+          4
+        ],
+        "defAfterSeen": 11
+      },
+      "late": {
+        "name": "殘刻",
+        "def": 12,
+        "track": "hp",
+        "dmg": "1d6",
+        "special": "doorClose",
+        "doorRound": 4,
+        "doorDefUp": 3
+      },
+      "lookback": {
+        "name": "喚影",
+        "def": 13,
+        "track": "mp",
+        "dmg": "1d6",
+        "special": "call",
+        "callEvery": 2,
+        "callHeal": 2
+      }
+    },
+    "_說明": "使用者 12/21 確認：執念一律 8，本局每逃避一次防禦 +1（最多 +3）；防禦、攻擊和特殊能力照各心印劇本"
+  },
+  "companions": {
+    "bato": {
+      "name": "巴托",
+      "attackBonus": 2,
+      "avoidLethalPerRun": 1
+    },
+    "xier": {
+      "name": "希兒",
+      "attackBonus": 3,
+      "ferryChance": 0.15
+    },
+    "_說明": "同伴的攻擊不會讓執念歸零（最低剩 1）；白面戰不攻擊"
+  },
+  "regions": {
+    "lamp": {
+      "name": "長燈旅舍",
+      "segment": 1,
+      "clueCheck": {
+        "skill": "察覺",
+        "dc": 13,
+        "clue": "燙疤",
+        "autoClues": [
+          "茶漬"
+        ]
+      },
+      "smallFight": {
+        "monster": "ledgerMoth",
+        "count": [
+          2,
+          2
+        ]
+      },
+      "boss": {
+        "monsters": [
+          {
+            "monster": "doorBlocker",
+            "count": 1
+          }
+        ]
+      },
+      "unlock": "seeThenTalk",
+      "reward": "oldCoin"
+    },
+    "tower": {
+      "name": "墨塔學庭",
+      "segment": 1,
+      "autoClues": [
+        "腳步聲"
+      ],
+      "smallFight": {
+        "monster": "ringBug",
+        "count": [
+          2,
+          3
+        ]
+      },
+      "stairs": {
+        "skill": "運動",
+        "dc": 13,
+        "failDmg": "1d4",
+        "base": 1
+      },
+      "boss": {
+        "monsters": [
+          {
+            "monster": "wanderer",
+            "count": 1
+          }
+        ]
+      },
+      "fleeAdvantage": true,
+      "unlock": "zeroNoFleeWithTalk",
+      "lossEscape": 1,
+      "reward": "duskTongue"
+    },
+    "nightlamp": {
+      "name": "眠燈之城",
+      "segment": 2,
+      "clueCheck": {
+        "skill": "察覺",
+        "dc": 13,
+        "clue": "髮夾",
+        "fallbackAfter": "approach"
+      },
+      "smallFight": {
+        "monster": "hollowDoll",
+        "count": [
+          2,
+          3
+        ]
+      },
+      "boss": {
+        "monsters": [
+          {
+            "monster": "whiteMask",
+            "count": 1
+          }
+        ],
+        "companionsNoAttack": true
+      },
+      "unlock": "talkCiteHairpin",
+      "inn": {
+        "fullRestore": true,
+        "forgetAt": 2,
+        "stayOfferAt": 3,
+        "drownFrom": 2
+      },
+      "reward": "hairpin"
+    },
+    "crown": {
+      "name": "金冠慶典",
+      "segment": 2,
+      "autoClues": [
+        "只知道那一晚之前",
+        "碰拳",
+        "豎琴"
+      ],
+      "smallFight": {
+        "monster": "muteBird",
+        "count": [
+          3,
+          4
+        ]
+      },
+      "boss": {
+        "monsters": [
+          {
+            "monster": "retuner",
+            "count": 1
+          },
+          {
+            "monster": "muteBird",
+            "count": 2
+          }
+        ],
+        "endWhenDown": "retuner"
+      },
+      "resing": {
+        "offerCrownAt": 3
+      },
+      "unlock": "zeroWithTalkNoResing",
+      "reward": "ribbon"
+    },
+    "lake": {
+      "name": "瑟薇湖堡",
+      "segment": 3,
+      "autoClues": [
+        "白百合",
+        "蠟筆畫"
+      ],
+      "memoryItems": 2,
+      "smallFight": {
+        "monster": "sunkLily",
+        "count": [
+          3,
+          4
+        ]
+      },
+      "boss": {
+        "monsters": [
+          {
+            "monster": "scaleGuard",
+            "count": 1
+          }
+        ]
+      },
+      "fadeFromRound": 3,
+      "unlock": "zeroThenItems",
+      "drawingTalk": {
+        "dc": 13,
+        "disadvantage": true,
+        "_說明": "戰鬥後的判定（使用者 12/21 確認）"
+      },
+      "reward": "crayon"
+    },
+    "bell": {
+      "name": "白鐘聖堂",
+      "segment": 3,
+      "autoClues": [
+        "積灰的鈴",
+        "嘴唇動了一下"
+      ],
+      "smallFight": {
+        "monster": "urgeBell",
+        "count": [
+          2,
+          2
+        ]
+      },
+      "boss": {
+        "monsters": [
+          {
+            "monster": "silentOne",
+            "count": 1
+          },
+          {
+            "monster": "urgeBell",
+            "count": 2
+          }
+        ],
+        "endWhenDown": "silentOne"
+      },
+      "unlock": "ringThenTalk",
+      "reward": "rosary"
+    }
+  },
+  "segments": {
+    "1": {
+      "regions": [
+        "lamp",
+        "tower"
+      ],
+      "regionActs": [
+        3,
+        4
+      ]
+    },
+    "2": {
+      "regions": [
+        "nightlamp",
+        "crown"
+      ],
+      "regionActs": [
+        7,
+        8
+      ]
+    },
+    "3": {
+      "regions": [
+        "lake",
+        "bell"
+      ],
+      "regionActs": [
+        12,
+        13
+      ]
+    }
+  },
+  "rewards": {
+    "oldCoin": {
+      "name": "老人的硬幣",
+      "effect": "每局一次，在商人那裡免費拿一樣 8 文以內的東西"
+    },
+    "duskTongue": {
+      "name": "黃昏鐘的鐘舌",
+      "effect": "每局一次，讓一次逃跑判定自動成功"
+    },
+    "hairpin": {
+      "name": "米菈的星星髮夾",
+      "effect": "每局一次，引用自己迴響的細節時不扣心神"
+    },
+    "ribbon": {
+      "name": "綁豎琴的緞帶",
+      "effect": "每局一次，抵銷一次劣勢"
+    },
+    "crayon": {
+      "name": "褪色的蠟筆",
+      "effect": "每局一次，讓一條已經褪掉的線索重新可用"
+    },
+    "rosary": {
+      "name": "修士的念珠",
+      "effect": "每局一次，讓一次心神傷害減半"
+    }
+  },
+  "targets": {
+    "smallFightRounds": [
+      1,
+      3
+    ],
+    "bossRoundsWeakest": [
+      6,
+      7
+    ],
+    "bossRoundsStrongest": [
+      3.5,
+      4.5
+    ],
+    "bossWinWeakest": [
+      0.6,
+      0.8
+    ],
+    "bossWinStrongest": [
+      0.9,
+      0.98
+    ],
+    "segmentEndHp": [
+      0.2,
+      0.6
+    ],
+    "ropeSegment1Max": 0.1,
+    "moneyPerRun": [
+      30,
+      50
+    ]
+  }
+}

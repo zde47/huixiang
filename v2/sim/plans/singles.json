@@ -1,0 +1,47 @@
+{
+ "現行": [],
+ "心神上限改成感＋15": [
+  "rules.mpBase=15"
+ ],
+ "虛諾、白面的心神攻擊改 1d4": [
+  "monsters.hollowDoll.actions.0.dmg=\"1d4\"",
+  "monsters.whiteMask.actions.0.dmg=\"1d4\""
+ ],
+ "齊鳴只替沒被打中的回": [
+  "monsters.urgeBell.chorusOnlyUnhit=true"
+ ],
+ "秤衛衡量最多 +2": [
+  "monsters.scaleGuard.weighMax=2"
+ ],
+ "易調者揮棒 +3": [
+  "monsters.retuner.actions.0.bonus=3"
+ ],
+ "小怪隻數減少": [
+  "regions.tower.smallFight.count=[2,2]",
+  "regions.nightlamp.smallFight.count=[2,2]",
+  "regions.crown.smallFight.count=[2,3]",
+  "regions.lake.smallFight.count=[2,3]"
+ ],
+ "最後一戰攻擊改 1d4": [
+  "finalBattle.bySeal.unfinished.dmg=\"1d4\"",
+  "finalBattle.bySeal.leftfirst.dmg=\"1d4\"",
+  "finalBattle.bySeal.lookback.dmg=\"1d4\"",
+  "finalBattle.bySeal.late.dmg=\"1d4\""
+ ],
+ "全部一起": [
+  "rules.mpBase=15",
+  "monsters.hollowDoll.actions.0.dmg=\"1d4\"",
+  "monsters.whiteMask.actions.0.dmg=\"1d4\"",
+  "monsters.urgeBell.chorusOnlyUnhit=true",
+  "monsters.scaleGuard.weighMax=2",
+  "monsters.retuner.actions.0.bonus=3",
+  "regions.tower.smallFight.count=[2,2]",
+  "regions.nightlamp.smallFight.count=[2,2]",
+  "regions.crown.smallFight.count=[2,3]",
+  "regions.lake.smallFight.count=[2,3]",
+  "finalBattle.bySeal.unfinished.dmg=\"1d4\"",
+  "finalBattle.bySeal.leftfirst.dmg=\"1d4\"",
+  "finalBattle.bySeal.lookback.dmg=\"1d4\"",
+  "finalBattle.bySeal.late.dmg=\"1d4\""
+ ]
+}
