@@ -547,7 +547,7 @@ function handleFreeInnerCore(textOverride, parseOverride){
   if (((parse.llm && parse.llm.risky) || /(跳進|跳下|跳崖|縱身|引怪物|弄大營火|把營火弄大|點燃自己|衝進火|跳進湖|跳進水|徒手攀|爬上峭壁)/.test(text)) &&
       (S.phase === "event" || S.phase === "guardian") && (!intent || intent.id !== "flee")){
     if (parse.echo) recordEcho(parse.echo, text, S.current ? S.current.npcId : null);
-    resolveAction({ attr:"敏", dc:14, noTurn:S.phase === "guardian",
+    resolveAction({ attr:"力", dc:14, noTurn:S.phase === "guardian",
       special:S.phase === "guardian" ? "risky" : null,
       label:"自由行動：" + text, input:text, parse:parse, intent:"move",
       evName:S.phase === "guardian" ? "地區之魘·" + regionNow().guardian : S.current.skel.name,
@@ -580,7 +580,7 @@ function handleFreeInnerCore(textOverride, parseOverride){
     } else if (typeof GuardianPath !== "undefined" && GuardianPath.classify){
       var gCl = GuardianPath.classify(text, null, parse);
       if (gCl.path === "challenge") intent = { id:"attack", attr:"力" };
-      else if (gCl.path === "answer") intent = { id:"think", attr:"智" };
+      else if (gCl.path === "answer") intent = { id:"search", attr:"感" };
       else if (gCl.path === "promise") intent = { id:"promise", attr:"魅" };
       else if (gCl.path === "companion") intent = { id:"talk", attr:"魅" };
     }

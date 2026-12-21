@@ -434,3 +434,47 @@ test('卡關一回歸：v63 含舊 NPC（nova／rim／kain）與舊身分的存�
   assert.equal(res.hasNovaKey, false);
   assert.equal(res.identity, 'office');
 });
+
+test('屬性與技能判定表對齊：主線事件、6 區守護者與自由輸入意圖全數合表（酒館維持原樣）', async () => {
+  const { INTENTS } = await import('../src/engine/intent.js');
+  const { REGIONS } = await import('../src/data/regions.js');
+  const { SKELETONS, EXTRA_SKELS, STORY_SKELS, TAVERN_SKELS } = await import('../src/data/events.js');
+  // 1. 意圖表：急救＝感、運動／硬闖＝力
+  const byIntent = Object.fromEntries(INTENTS.map((x) => [x.id, x.attr]));
+  assert.equal(byIntent.heal, '感', '急救意圖應對應感');
+  assert.equal(byIntent.move, '力', '運動／攀爬意圖應對應力');
+  assert.equal(byIntent.attack, '力');
+  assert.equal(byIntent.sneak, '敏');
+  assert.equal(byIntent.think, '智');
+  assert.equal(byIntent.search, '感');
+  assert.equal(byIntent.talk, '魅');
+  // 2. 6 區守護者統一：打硬闖＝力、看穿洞察＝感、安撫說話＝魅
+  for (const r of REGIONS) {
+    assert.deepEqual(r.trial.map((t) => t.attr), ['力', '感', '魅'], `守護者 ${r.id} 應為 [力, 感, 魅]`);
+  }
+  // 3. 主線關鍵修正事件對齊檢查
+  const sk = Object.fromEntries(SKELETONS.map((s) => [s.id, s]));
+  const ex = Object.fromEntries(EXTRA_SKELS.map((s) => [s.id, s]));
+  const st = Object.fromEntries(STORY_SKELS.map((s) => [s.id, s]));
+  assert.equal(sk.traveler.options[0].attr, '感', '受困旅人急救包紮應為感');
+  assert.equal(sk.disaster.options[0].attr, '敏', '躲進掩護應為敏');
+  assert.equal(sk.disaster.options[1].attr, '力', '全速衝過去應為力');
+  assert.equal(sk.campfire.options[2].attr, '感', '處理擦傷泡熱飲應為感');
+  assert.equal(sk.liar.options[2].attr, '魅', '上前質問應為魅');
+  assert.equal(sk.altar.options[0].attr, null, '靜坐平復應免判定');
+  assert.equal(sk.altar.options[2].attr, null, '留零錢應免判定');
+  assert.equal(sk.lostpack.options[0].attr, '智', '檢查包內物品應為智');
+  assert.equal(ex.dicestall.o[0][1], '敏', '打彈珠試手氣應為敏');
+  assert.equal(ex.eyrie.o[1][1], '感', '替小貓包紮應為感');
+  assert.equal(ex.bridge.o[0][1], '力', '天橋快步衝過去應為力');
+  assert.equal(st.wolves.o[1][1], '感', '低語魘看穿點破應為感');
+  assert.equal(st.comp_bard.o[2][1], '魅', '婉拒同行請阿哲彈琴應為魅');
+  assert.equal(st.comp_thief.o[1][1], '感', '看穿小葵把戲應為感');
+  assert.equal(st.comp_mason.o[2][1], '魅', '陪阿凱聊天應為魅');
+  assert.equal(st.chain_gang.o[2][1], '魅', '勸退互助會應為魅');
+  assert.equal(st.chain_liar2.o[1][1], '智', '照地圖試走查證應為智');
+  assert.equal(st.chain_faction2.o[1][1], '智', '沿路線往回查應為智');
+  // 4. 酒館模式維持原樣不動
+  const qherb5 = Array.isArray(TAVERN_SKELS) ? TAVERN_SKELS.find((s) => s.id === 'qherb5') : TAVERN_SKELS.qherb5;
+  assert.equal(qherb5.options[0].attr, '智', '酒館模式維持原樣不動');
+});

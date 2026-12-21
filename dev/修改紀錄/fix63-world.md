@@ -58,6 +58,12 @@
   - `src/state/storage.js` 新增 `migrateLegacySaveState`，於載入 v63 舊存檔時自動將 `nova`/`rim`/`kain` 遷移為 `jianglai`/`xiaoman`/`lin`（含 `current`、`schedule`、`attitudes`、`metNpc`、`npcMem`、`echoes`、`log`）並遷移舊身分、重掛新版事件與地區定義；清除 `drawer.js`／`resolver.js` 殘留 `rng.pick(["rim","kain"])` 並補齊全部 `NPCS[...]` 存取防呆。
   - `src/engine/intent.js` 補齊現代戰鬥／守護者動作詞彙（擊退、逼退、打散、硬闖、撞開、頂開、硬撐、揮動、出手、削弱等），`src/ui/present.js` 在守護者階段補上 `guardianTrialMatch`／`GuardianPath` 補底，6 區全部 18 張守護者建議卡不再回「霧把你的話吞了半句」。
   - `src/dev/devPanel.js` 補上 `document.readyState` 備援並同步至本機工作區，確保 `?dev=1` 開發者快捷列、浮動「Dev 工具」鈕與寬版面板正常顯示。
+- 屬性與技能判定表全面對齊（力：運動／硬闖；敏：隱匿／靈巧；智：調查／拆解；魅：說服／安撫／欺瞞；感：察覺／洞察／急救；酒館模式保留不動）：
+  - `src/engine/intent.js`：`heal` 改為 `感`、`move` 改為 `力`、`ATTR_INTENT["敏"]` 改為 `sneak`。
+  - `src/data/regions.js`：6 座地區守護者全面統一為 `[力（硬闖）, 感（洞察）, 魅（安撫）]`。
+  - `src/data/events.js`：修正 `traveler`／`eyrie`／`campfire`（急救／照護→`感`）、`disaster`／`bridge`／`belltower`（運動／硬闖→`力`，躲避→`敏`）、`liar`／`comp_bard`／`comp_mason`／`chain_gang`（說服／安撫→`魅`）、`lostpack`／`chain_liar2`／`chain_faction2`／`act2`（調查／拆解→`智`）、`dicestall`（靈巧→`敏`）、`wolves`／`comp_thief`（洞察→`感`）、`altar`（靜坐與留零錢改免判定）。
+  - `src/ui/present.js`：主動冒險（攀爬跳躍）改為 `力`，守護者答題補底改為 `感`。
+  - `tests/engine.test.mjs` 新增「屬性與技能判定表對齊」回歸測試，全套 **63 / 63** 測試通過。
 
 ## 未驗
 - 真瀏覽器／真手機實機觸控與響應式捲動目視未在本輪實測。
