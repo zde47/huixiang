@@ -71,11 +71,10 @@ var SkillEvaluator = {
     if (/(治療|藥劑|回復|療傷|萬能藥)/.test(text)) effect = { kind:"heal", val:8, label:"藥劑特色" };
     else if (/(歌聲|魅惑|說服|安撫|低語)/.test(text)) effect = { kind:"bond", val:1, label:"話語特色" };
     else if (/(洞察|看穿|預知|讀情緒|讀心|鷹眼)/.test(text)) effect = { kind:"insight", val:1, label:"洞察特色" };
-    var unlock = power >= 6 ? "完整形態於 Lv." + (level + 2) + " 解鎖；現在只能用封印版。" : "";
     var grantedName = name;
     if (seals.length && seals[0].sealed !== "有限權柄" && name.indexOf(seals[0].kw[0]) >= 0)
       grantedName = name.replace(seals[0].kw[0], seals[0].sealed);
-    var sealNotes = seals.map(function(r){ return r.note; });
+    var sealNotes = seals.length ? ["離線天平可核定屬性加值和下列特色效果。"] : [];
     var OUTWORLD = /(系統|管理員|管理者|GM|ＧＭ|開發|後台|作弊|外掛|程式|代碼|代码|bug|存檔|主控台|控制台|admin|prompt|指令|數值|修改器|AI)/i;
     if (OUTWORLD.test(grantedName)){
       grantedName = ({ "力":"蠻力之印", "敏":"疾行之印", "智":"博識之印", "魅":"巧言之印", "感":"洞察之印" })[attr] || "無名之印";
@@ -86,7 +85,7 @@ var SkillEvaluator = {
     return {
       name:grantedName, originalName:name, desc:desc, attr:attr, bonus:bonus,
       requested:requested, maxBonus:maxBonus, over:over, hits:hits,
-      uses:uses, cooldown:cooldown, debuff:debuff, unlock:unlock, effect:effect,
+      uses:uses, cooldown:cooldown, debuff:debuff, effect:effect,
       seals:sealNotes,
       benchmark:"技能庫對照：專精技能 +3（3 次/冷卻 2 幕）、全屬性 +2。Lv." + level + " 權柄上限 +" + maxBonus + "。"
     };
@@ -94,13 +93,13 @@ var SkillEvaluator = {
 };
 
 function skillUsable(sk){
-  return sk && sk.uses > 0 && S.turnsUsed >= (sk.cdUntil || 0);
+  return sk && !sk.authority && sk.uses > 0 && S.turnsUsed >= (sk.cdUntil || 0);
 }
 
 
 /* ---------- 成因三：說明與規則用同一份計算 ---------- */
 function skillFits(sk, attr){
-  if (!sk) return false;
+  if (!sk || sk.authority) return false;
   if (sk.attrs && sk.attrs.length) return sk.attrs.indexOf(attr) >= 0;
   return sk.attr === "all" || sk.attr === attr;
 }

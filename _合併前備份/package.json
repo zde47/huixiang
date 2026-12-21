@@ -1,0 +1,19 @@
+{
+  "name": "huixiang-teller",
+  "version": "1.0.0",
+  "private": true,
+  "description": "回響大陸 說書人代理伺服器",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "mock": "LLM_PROVIDER=mock node server.js",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

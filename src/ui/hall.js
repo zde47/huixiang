@@ -345,7 +345,6 @@ function authReportHtml(v, t, trades){
   if (sk.debuff) rows.push("⑥ 代價：" + sk.debuff + "。");
   if (v.effect) rows.push("⑦ 特色保留：" + v.effect.label + "——" +
     (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。");
-  if (v.unlock) rows.push("⑧ 成長：" + v.unlock);
   var tradeBtns = AUTH_TRADES.map(function(tr){
     var on = trades.indexOf(tr.id) >= 0;
     var noUses = tr.id === "uses" && v.uses <= 1;
@@ -368,7 +367,7 @@ function authAction(act, arg){
   /* 其餘 auth-* 由下方權柄之座 hook 處理；這裡只留 auth-trade。 */
   var m = loadMeta(), t = activeTraveler(m);
   if (!t){ openAuthority(); return; }
-  if (act === "auth-trade" && AUTH_V){
+  if (act === "auth-trade" && AUTH_V?.trades){
     var i = AUTH_V.trades.indexOf(arg);
     if (i >= 0) AUTH_V.trades.splice(i, 1);
     else if (AUTH_V.trades.length < 1) AUTH_V.trades.push(arg);
@@ -474,6 +473,104 @@ var openAuthority;
 (function(){
   if (typeof authAction !== "function") return;
   var DRAFT = null, DEL = null, LIB_MAX = 12;
+  var authorityRequest = null;
+  function proposalHtml(approved){
+    var design = approved.design;
+    return "<div class='verdict-card'><h3>〈" + esc(design.name) + "〉</h3>" +
+      sysNote("主神核准下列權柄。每次選用當前階段的一項能力；適用對象、條件與風險依場景裁定。") +
+      design.stages.map(function(stage){
+        return "<p><b>Lv." + stage.level + "</b>　" + esc(customStageText(stage)) + "</p>";
+      }).join("") + sysNote(esc(design.verdict)) +
+      "<label for='auth-terms'>重新談判的條件</label><textarea id='auth-terms' maxlength='240' placeholder='寫下應調整的效果或願意承擔的代價'></textarea>" +
+      "<div class='auth-trades'><button type='button' class='btn sys-btn' data-sys='auth-accept'>接受這份權柄</button>" +
+      "<button type='button' class='btn ghost sys-btn' data-sys='auth-negotiate'>重新裁定</button>" +
+      "<button type='button' class='btn ghost sys-btn' data-sys='auth-cancel'>取消草案</button></div>" +
+      "<p role='status' id='auth-model-status'></p></div>";
+  }
+  async function requestAuthority(t, previous){
+    if (authorityRequest) return;
+    if (!Teller.on){ toast("說書人目前離線，已有的權柄仍可使用。"); return; }
+    if (t.level < 2){ toast("升至 Lv.2 後才可提出權柄願望。"); return; }
+    var status = $("auth-model-status");
+    var request = { traveler:t.id, level:t.level, wish:DRAFT.desc };
+    DRAFT.alternative = "";
+    authorityRequest = request;
+    status.textContent = "主神正在裁定並比對各階效果。";
+    try {
+      var response = await Teller._post("authority",{ request:{
+        name:DRAFT.name,wish:DRAFT.desc,terms:DRAFT.terms || "",level:t.level,
+        previous:previous?.design || null, owned:(t.skills || []).map(function(sk){
+          var stage=customStage(sk.authority,t.level);
+          return { name:sk.name,attr:sk.attr,bonus:sk.bonus,
+            uses:stage?.uses || sk.maxUses, cooldown:stage?.cooldown || sk.cooldown,
+            effects:stage?.effects.map(e=>e.type) || [],costs:stage?.costs || [] };
+        })
+      } },75000);
+      if (authorityRequest !== request || !status.isConnected || $("home-modal").hidden ||
+          activeTraveler(loadMeta())?.id !== request.traveler || activeTraveler(loadMeta())?.level !== request.level) return;
+      if (response?.ok && verifiedAuthority(response.result,t.level,request.wish)){
+        AUTH_V = { approved:response.result, traveler:t.id, level:t.level, wish:request.wish };
+        openAuthority();
+      } else {
+        var authorityMessages={
+          "authority-api":"說書人 API 呼叫失敗。可以稍後重試。",
+          "authority-generation-format":"生成回覆格式不合格，技能尚未核定。",
+          "authority-rules":"提案的效果、代價或成長規則超出引擎允許範圍。",
+          "authority-balance":"程式無法在相關事件驗證提案有效，或偵測到過度優勢。",
+          "authority-review-format":"獨立評審回覆缺少有效事件或比較依據。",
+          "authority-review":"獨立評審要求調整。",
+          "authority-context":"願望資料或重新談判的原草案無法驗證。",
+          "authority-intent":"目前無法確認願望的核心與對象。",
+          "authority-intent-mismatch":"目前的草案與願望不符，尚未核定。"
+        };
+        var authorityReasons={
+          growth:"第一階須配合目前等級，後續每隔兩級成長。",
+          "growth-core":"成長時至少保留前一階的一種核心效果。",
+          bounds:"可縮小作用範圍、倍率或次數，並使用目錄支援的代價。",
+          duplicate:"同一階不可重複列出同種效果或代價。",
+          "resource-loop":"回復生命的權柄須採用其他代價，避免用回復抵銷自身消耗。",
+          "brace-requires-root":"代替支撐物時需承擔至少兩幕的定身。",
+          "unpriced-peak":"強效果需要明確代價，或限制為一次且至少冷卻三幕。",
+          "unpriced-breadth":"同階有兩種效果時須有代價，且上限兩次。",
+          "missing-execution-evidence":"至少一個相關事件須能實際發動每階效果。可調整距離、負重或適用對象。",
+          "broad-dominance":"提案在多項相關事件都優於同級技能。可保留核心效果並限制使用頻率。"
+        };
+        var reasons = typeof response?.feedback === "string" ? response.feedback.split("、")
+          .filter(code=>Object.hasOwn(authorityReasons,code)) : [];
+        var details=Array.isArray(response?.details) ? response.details.slice(0,3).map(row=>{
+          var field=safeRulingNote(row?.field), suggestion=safeRulingNote(row?.suggestion);
+          function value(x){
+            if (Array.isArray(x)) return x.map(value).filter(Boolean).join("、");
+            if (x && typeof x==="object") return Object.entries(x).map(([k,v])=>safeRulingNote(k)+" "+value(v)).join("、");
+            return typeof x==="number" ? String(x) : safeRulingNote(x) || "空白";
+          }
+          return field && suggestion ? field+" 目前為 "+value(row.actual)+"，允許 "+value(row.allowed)+"。"+suggestion : "";
+        }).filter(Boolean).join(" ") : "";
+        var note=safeRulingNote(response?.note || response?.result?.design?.verdict) ||
+          details || reasons.map(code=>authorityReasons[code]).join(" ");
+        rulingDiagnostic("authority",response?.stage || "result",response?.error || response?.result?.design?.kind || "invalid",
+          { reasons:reasons,attempts:Array.isArray(response?.attempts) ? response.attempts.map(a=>({ phase:a.phase,error:a.error || a.outcome || "" })) : [] });
+        status.textContent = ((response?.ok && ["unsupported","reject"].includes(response.result?.design?.kind)) ?
+          "目前無法核定這個願望。" : authorityMessages[response?.error] || "核定結果無法驗證。") +
+          (note ? " " + note : "") + (previous ? " 原草案仍可接受或重新談判。" : "");
+        if (!previous && response?.ok && response.result?.design?.kind==="unsupported"){
+          var alternative=safeRulingNote(response.result.alternative);
+          if (alternative){
+            DRAFT.alternative=alternative;
+            var button=document.createElement("button");
+            button.type="button";button.className="btn ghost sys-btn";button.dataset.sys="auth-alternative";
+            button.textContent="以替代願望重新送審："+alternative;
+            status.append(document.createElement("br"),button);
+            button.addEventListener("click",()=>sysAction("auth-alternative",null,button));
+          }
+        }
+      }
+    } catch (err){
+      if (authorityRequest === request) status.textContent = "說書人 API 連線失敗或逾時。可稍後重試。";
+    } finally {
+      if (authorityRequest === request) authorityRequest = null;
+    }
+  }
   function lib(t){
     t.customLib = t.customLib || [];
     /* 舊存檔：以前自創後直接帶在身上的權柄，補進技能庫，放回去也不會不見 */
@@ -483,18 +580,20 @@ var openAuthority;
     return t.customLib;
   }
   function attrTxt(a){ return a === "all" ? "任意" : ATTR_NAME[a]; }
-  function card(sk, pts, custom){
+  function card(sk, pts, custom, level){
     var dis = pts ? "" : " disabled";
+    var stage = customStage(sk.authority,level);
     var h = "<div class='auth-libcard'><button type='button' class='lvl-card sys-btn' data-sys='auth-lib' data-arg='" + esc(sk.id) + "'" + dis + ">" +
       "<span class='kind'>" + (custom ? "自 創" : "技 能 庫") + "</span><span class='mark'>" + esc(sk.icon || "✦") + "</span>" +
-      "<span class='name'>" + esc(sk.name) + "</span><span class='desc'>" + esc(sk.desc || "") + "<br />" +
+      "<span class='name'>" + esc(sk.name) + "</span><span class='desc'>" + (stage ?
+      "Lv." + stage.level + " · " + esc(customStageText(stage)) : esc(sk.desc || "") + "<br />" +
       attrTxt(sk.attr) + "判定 +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + " 幕" +
-      (sk.debuff ? "<br />代價：" + esc(sk.debuff) : "") + "</span></button>";
+      (sk.debuff ? "<br />代價：" + esc(sk.debuff) : "")) + "</span></button>";
     if (custom){
       h += DEL === sk.id
         ? "<div class='auth-del'><button type='button' class='btn ghost sys-btn' data-sys='auth-delok' data-arg='" + esc(sk.id) + "'>確定抹去〈" + esc(sk.name) + "〉</button>" +
           "<button type='button' class='btn ghost sys-btn' data-sys='auth-delno'>留著</button></div>"
-        : "<div class='auth-del'><button type='button' class='btn ghost sys-btn' data-sys='auth-edit' data-arg='" + esc(sk.id) + "'>改寫</button>" +
+        : "<div class='auth-del'>" + (sk.authority ? "" : "<button type='button' class='btn ghost sys-btn' data-sys='auth-edit' data-arg='" + esc(sk.id) + "'>改寫</button>") +
           "<button type='button' class='btn ghost sys-btn' data-sys='auth-del' data-arg='" + esc(sk.id) + "'>從技能庫抹去</button></div>";
     }
     return h + "</div>";
@@ -508,13 +607,19 @@ var openAuthority;
     }
     var before = JSON.stringify(t.customLib || null), L = lib(t);
     if (JSON.stringify(L) !== before) saveMeta(m);
-    if (AUTH_V){ h += authReportHtml(AUTH_V.v, t, AUTH_V.trades); openHomeModal("權柄之座", h); bindModalButtons(); return; }
+    if (AUTH_V?.approved && (AUTH_V.traveler !== t.id || AUTH_V.level !== t.level)) { AUTH_V = null; DRAFT = null; }
+    if (AUTH_V){
+      h += AUTH_V.approved ? proposalHtml(AUTH_V.approved) : authReportHtml(AUTH_V.v,t,AUTH_V.trades);
+      openHomeModal("權柄之座",h); bindModalButtons(); return;
+    }
     var pts = authorityPoints(t), owned = t.skills || [];
     h += sysNote("旅人每升 2 級，主神多給一份權柄。從技能庫挑選帶在身上；放回技能庫就能換一份。帶在身上的權柄跟著這位旅人進每一趟試煉，開局時次數回滿。" +
       "目前旅人 <b>" + esc(t.name) + "</b> Lv." + (t.level || 1) + "，還能挑 <b>" + pts + "</b> 份。");
     h += "<div class='sys-row'><span class='sys-shop-main'><b>帶在身上的權柄</b><br /><small>" +
       (owned.length ? owned.map(function(sk){
-        return esc((sk.icon || "✦") + " " + sk.name) + "（" + (sk.attrs && sk.attrs.length ? skillAttrName(sk) : attrTxt(sk.attr)) + " +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + "）" +
+        var stage = customStage(sk.authority,t.level);
+        return esc((sk.icon || "✦") + " " + sk.name) + (stage ? "（Lv." + stage.level + "，新版找貓）" :
+          "（" + (sk.attrs && sk.attrs.length ? skillAttrName(sk) : attrTxt(sk.attr)) + " +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + "）") +
           " <button type='button' class='btn ghost sys-btn auth-unpick' data-sys='auth-unpick' data-arg='" + esc(sk.id) + "'>放回技能庫</button>";
       }).join("<br />") : "還沒有。") + "</small></span></div>";
     if (!pts && Math.floor((t.level || 1) / 2) === 0){
@@ -526,14 +631,16 @@ var openAuthority;
     var base = SKILL_LIBRARY.filter(function(x){ return ids.indexOf(x.id) < 0; });
     var mine = L.filter(function(x){ return ids.indexOf(x.id) < 0; });
     h += "<p class='sys-note'><b>技能庫</b>：" + (pts ? "挑一份帶在身上。" : (Math.floor((t.level || 1) / 2) === 0 ? "Lv.2 解鎖第一格後才能挑。" : "現在沒有空位，先放回一份才能挑。")) + "</p><div class='lvl-grid'>" +
-      base.map(function(sk){ return card(sk, pts, false); }).join("") + mine.map(function(sk){ return card(sk, pts, true); }).join("") + "</div>";
+      base.map(function(sk){ return card(sk, pts, false, t.level); }).join("") + mine.map(function(sk){ return card(sk, pts, true,t.level); }).join("") + "</div>";
     var d = DRAFT || { name:"", desc:"" };
     if (d.replaces){ var rp = L.filter(function(x){ return x.id === d.replaces; })[0]; if (rp) h += sysNote("正在改寫〈" + esc(rp.name) + "〉：重新交給規則天平裁定，接受後會取代技能庫裡原本那一份。"); }
     h += "<div class='skill-form'><b>自創權柄</b>" +
-      "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='16' autocomplete='off' placeholder='例如：讀心術' value='" + esc(d.name) + "' />" +
-      "<label for='auth-desc'>技能描述（寫清楚它能做什麼）</label><textarea id='auth-desc' maxlength='120' placeholder='例如：能讀取所有人的心思，隨時使用'>" + esc(d.desc) + "</textarea>" +
-      "<div style='margin-top:10px'><button type='button' class='btn sys-btn' data-sys='auth-eval'>交給規則天平裁定</button></div>" +
-      "<p class='sys-note'>主神秤過之後，這份權柄會放進技能庫，再從技能庫挑選帶上。太重的願望會被削弱或封印，你也可以自己提出代價換更強。</p></div>";
+      "<label for='auth-name'>技能名稱</label><input id='auth-name' type='text' maxlength='24' autocomplete='off' value='" + esc(d.name) + "' />" +
+      "<label for='auth-desc'>技能描述</label><textarea id='auth-desc' maxlength='240'>" + esc(d.desc) + "</textarea>" +
+      "<label for='auth-terms'>願意承擔的代價（選填）</label><textarea id='auth-terms' maxlength='240'>" + esc(d.terms || "") + "</textarea>" +
+      "<div class='auth-trades'><button type='button' class='btn sys-btn' data-sys='auth-create'>主神裁定與評審</button>" +
+      "<button type='button' class='btn ghost sys-btn' data-sys='auth-eval'>離線規則天平</button></div>" +
+      "<p role='status' id='auth-model-status'></p></div>";
     openHomeModal("權柄之座", h); bindModalButtons();
   };
   
@@ -560,9 +667,16 @@ var openAuthority;
       toast("〈" + s.name + "〉放回了技能庫。"); return;
     }
     if (act === "auth-del"){ DEL = arg; openAuthority(); return; }
-    if (act === "auth-cancel"){ AUTH_V = null; DRAFT = null; openAuthority(); return; }
+    if (act === "auth-cancel"){ authorityRequest = null; AUTH_V = null; DRAFT = null; openAuthority(); return; }
+    if (act === "auth-alternative" && !authorityRequest && DRAFT?.alternative){
+      DRAFT={ ...DRAFT,desc:DRAFT.alternative,alternative:"",terms:"" };
+      AUTH_V=null;
+      openAuthority();
+      return requestAuthority(t,null);
+    }
     if (act === "auth-edit"){
       var ed = L.filter(function(x){ return x.id === arg; })[0];
+      if (ed?.authority) return;
       if (ed && (t.skills || []).some(function(x){ return x.id === arg; })){ toast("先把〈" + ed.name + "〉放回技能庫，才能改寫。"); return; }
       if (ed){ AUTH_V = null; DRAFT = { name:ed.name, desc:ed.desc || "", replaces:ed.id }; }
       openAuthority(); return;
@@ -576,12 +690,21 @@ var openAuthority;
       saveMeta(m); openAuthority();
       toast("〈" + g.name + "〉從技能庫抹去了。"); return;
     }
-    if (act === "auth-eval"){
+    if (act === "auth-negotiate" && AUTH_V?.approved && AUTH_V.traveler === t.id && AUTH_V.level === t.level){
+      if (authorityRequest) return;
+      var terms = $("auth-terms").value.trim();
+      if (!terms){ toast("請寫下想重新談判的條件。"); return; }
+      DRAFT.terms = terms;
+      return requestAuthority(t,AUTH_V.approved);
+    }
+    if (act === "auth-create" || act === "auth-eval"){
+      if (authorityRequest) return;
       var name = stripTags(($("auth-name") || {}).value || "").trim();
       var desc = stripTags(($("auth-desc") || {}).value || "").trim();
-      DRAFT = { name:name, desc:desc, replaces:(DRAFT && DRAFT.replaces) || null };
+      DRAFT = { name:name, desc:desc, terms:$("auth-terms").value.trim(), replaces:(DRAFT && DRAFT.replaces) || null };
       if (!name || !desc){ toast("先寫下技能名稱與描述，主神才能裁定。"); return; }
-      if (L.length >= LIB_MAX && !DRAFT.replaces){ toast("技能庫已經放滿了，先抹去一份自創權柄。"); return; }
+      if (L.length >= LIB_MAX && (act === "auth-create" || !DRAFT.replaces)){ toast("技能庫已經放滿了，先抹去一份自創權柄。"); return; }
+      if (act === "auth-create") return requestAuthority(t,null);
       AUTH_V = { v:SkillEvaluator.evaluate(name, desc, t.level || 1), trades:[] };
       openAuthority(); return;
     }
@@ -590,6 +713,24 @@ var openAuthority;
       AUTH_V = null; openAuthority(); return;
     }
     if (act === "auth-accept" && AUTH_V){
+      if (AUTH_V.approved){
+        if (authorityRequest || t.id !== AUTH_V.traveler || t.level !== AUTH_V.level || L.length >= LIB_MAX ||
+            !verifiedAuthority(AUTH_V.approved,t.level,AUTH_V.wish)) return;
+        var design = AUTH_V.approved.design;
+        var signature = stages => JSON.stringify(stages.map(s=>[s.uses,s.cooldown,
+          s.effects.map(e=>[e.type,e.attr,e.power,e.scope].join(":")).sort(),s.costs.map(c=>[c.type,c.amount].join(":")).sort()]));
+        if (L.some(sk=>sk.authority && signature(sk.authority.stages) === signature(design.stages))){
+          toast("技能庫已經保存相同的核定能力。"); return;
+        }
+        var entry = createCustomAuthority(design,"custom-" + newClientRunId());
+        entry.review = AUTH_V.approved.review;
+        entry.balanceVersion = AUTH_V.approved.balanceVersion;
+        t.customLib = L.concat(entry);
+        try { StorageAdapter.set(META_KEY,JSON.stringify(m)); }
+        catch (err){ toast("這份權柄尚未存入。可以重試接受。"); return; }
+        AUTH_V = null; DRAFT = null; openAuthority(); refreshHallSystems();
+        toast("〈" + entry.name + "〉放進了技能庫。"); return;
+      }
       var v = AUTH_V.v, k = authApplyTrades(v, AUTH_V.trades);
       if (DRAFT && DRAFT.replaces && !(t.skills || []).some(function(x){ return x.id === DRAFT.replaces; })) L = L.filter(function(x){ return x.id !== DRAFT.replaces; });
       L.push({ id:"custom-" + Date.now(), name:v.name, icon:"✦", attr:v.attr, bonus:k.bonus,

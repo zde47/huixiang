@@ -202,7 +202,16 @@ if (!devRun) saveMeta(meta);
 var startLevel = grown ? (profile.level || 1) : 1;
 var startXp = grown ? (profile.xp || 0) : 0;
 var startSkills = grown ? JSON.parse(JSON.stringify(profile.skills || [])) : [];
-startSkills.forEach(function(sk){ sk.uses = sk.maxUses || sk.uses || 1; sk.cdUntil = 0; });
+startSkills.forEach(function(sk){
+  var stage = sk.authority ? customStage(sk.authority, startLevel) : null;
+  if (stage) {
+    sk.spent = 0;
+    sk.maxUses = stage.uses;
+    sk.cooldown = stage.cooldown;
+  }
+  sk.uses = sk.maxUses || sk.uses || 1;
+  sk.cdUntil = 0;
+});
 var maxHp = 100 + (talent.id === "tough"? 20: 0);
 var ident = IDENTITIES[0];
 IDENTITIES.forEach(function(it){ if (it.id === ch.avatar) ident = it; });

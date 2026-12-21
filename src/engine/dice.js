@@ -37,6 +37,10 @@ function skelById(id){ for (var i=0;i<SKELETONS.length;i++) if (SKELETONS[i].id=
 function regionNow(){ for (var i=0;i<REGIONS.length;i++) if (REGIONS[i].id===S.regions[S.regionIdx]) return REGIONS[i]; return REGIONS[0]; }
 
 function attrMod(score){ return Math.floor((score - 10) / 2); }
+function checkOutcome(d20,total,dc){
+  return d20 === 20 ? "crit" : d20 === 1 ? "fumble" : total >= dc ? "success" : "fail";
+}
+export { checkOutcome };
 
 function fmtSigned(v){ return (v > 0 ? "+" : "") + v; }
 

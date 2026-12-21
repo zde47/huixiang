@@ -373,7 +373,10 @@ function checkScene(raw, ctx, payload){
 }
 async function handleApi(kind, body, signal){
   const ctx = (body && typeof body.ctx === "object" && body.ctx) || {};
+  const run = (k,j,p) => runJob(k,j,p,signal);
+  if (kind === "authority") return handleCustomAuthority(body.request,run);
   if (kind === "intent"){
+    if (ctx.task?.protocol === RULING_VERSION) return handleRuling(ctx.task,body.text,run);
     const text = clean(body.text, 240);
     if (!text) return { ok:false };
     if (ctx.task && ctx.task.protocol === QuestIntentProtocol.protocol)
@@ -418,6 +421,7 @@ async function handleApi(kind, body, signal){
     if (!SAMPLE) throw new Error("no-sample");
     var input = job.system + "\n\n" + job.user + "\n\n只輸出一個 JSON 物件，不要其他文字。";
     var r = await SAMPLE(input, { modelTier:"quick", cache:false, signal: signal || (current ? current.signal : undefined) });
+    if (job.strictRuling) return r && r.text;
     return parseJsonLoose(r && r.text);
   }
   function call(kind, body, ms){
@@ -444,9 +448,11 @@ TellerPipeline.postBase = function(kind, body, ms){
   var self = this;
   if (!this.on) return Promise.reject(new Error("teller-off"));
   return WebTeller.call(kind, body, Math.max(ms || 12000, 12000) + 8000).then(function(j){
+    if (kind === "authority" || body.ctx?.task?.protocol === RULING_VERSION) return j;
     if (j && j.ok){ self._misses = 0; return j; }
     throw Object.assign(new Error((j && (j.error || j.reason)) || "teller-miss"), { code:(j && (j.error || j.reason)) || "bad" });
   }).catch(function(e){
+    if (kind === "authority" || body.ctx?.task?.protocol === RULING_VERSION) throw e;
     self._misses++;
     if (e && (e.code === "rate_limited" || e.code === "not_granted")){
       WebTeller.markTired(); self.on = false;

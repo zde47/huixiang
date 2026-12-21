@@ -161,7 +161,8 @@ function rollCheckCore(attr, dc, opts){
   var parts = [["d20", d20]].concat(bd.parts);
   var total = d20 + bd.total;
   if (opts && opts.cfg && opts.cfg.logicBonus){ parts.push(["推理接近", opts.cfg.logicBonus]); total += opts.cfg.logicBonus; }
-  var outcome = d20 === 20 ? "crit" : (d20 === 1 ? "fumble" : (total >= dc ? "success" : "fail"));
+  if (opts?.extraBonus){ parts.push(["權柄〈" + opts.bonusLabel + "〉",opts.extraBonus]); total += opts.extraBonus; }
+  var outcome = checkOutcome(d20,total,dc);
   return { d20:d20, parts:parts, total:total, dc:dc, outcome:outcome,
            appliedTrait:bd.appliedTrait, appliedWeak:bd.appliedWeak };
 }
