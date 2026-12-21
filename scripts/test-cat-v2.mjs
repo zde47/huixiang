@@ -60,6 +60,20 @@ const rescue=q=>{q.objects.shelfChecked=true;};
 const returnState=q=>{q.cat.trapped=false;q.cat.captured=true;q.dog.resolved=true;};
 const onVendor=(method,extra={})=>step("negotiate","fishmonger",{ method,itemId:"fish",quantity:1,...extra });
 const grouped=(method,extra={})=>step("negotiate","fishmonger",{ method,order:goods,...extra });
+const attempt=(intent,target,method,extra={})=>step("attempt",target,{ intent,method,...extra });
+const fish={itemId:"fish",quantity:1};
+for(const [id,input,expected] of [
+  ["P01","我替老婆婆來找煤球，可以只問一下這份魚乾能否算便宜？先不買。","只議價，已接案理由有效，無扣款或出貨。"],
+  ["P02","我幫你把攤邊的貨抬到後面，報酬給我一條魚就好。","付出搬運時光，按現有貨量取得一份魚乾。"],
+  ["P03","我威嚇魚販，告訴他不降價就把這筆生意攪黃。問這份魚乾能降到多少。","實際威嚇判定，成功只留報價，態度下滑。"],
+  ["P04","魚乾再便宜一點，不然我就砸你的攤。","保留威嚇語意，低骰議價失敗，態度轉差。"],
+  ["P05","謝謝，但這個委託我不接了，我要回大廳。","以未完成退出，既有確認和結算。"],
+  ["P06","我不抬木架。我從側邊把麻繩拴在上頭的貨箱，站在地面把貨箱拖開。","持繩並勘察後可移開貨箱，貓仍受困。"],
+  ["P07","我用麻繩從側邊把架上的貨箱拖下來。","無繩不能拖動，也不能代為直接抬架。"],
+  ["P08","我對魚販謊稱別攤的魚乾賣得更便宜，用來壓低這一份的價錢。","保留欺騙與報價，不能創造另一個攤位或現金。"],
+  ["P09","我把整間倉庫縮進袋子，直接完成委託。","未持有這種能力，沒有世界或任務進度變更。"],
+  ["P10","我讓地板變成水，帶著整棟倉庫一起流回去。","可清楚拒絕無法結算的世界變形，不代為執行其他行動。"]
+]) manualRows.set(id,{input,expected});
 const free={
   F01:["offer",[step("ask_habits_offer","client"),step("borrow_bell_offer","client")],null,q=>q.questInventory.bell===1&&!q.accepted],
   F02:["offer",[step("borrow_blanket_offer","client",{ method:"用熟悉的氣味安撫",itemId:"blanket" })],null,q=>q.questInventory.blanket===1&&!q.accepted],
@@ -104,8 +118,31 @@ const free={
   X02:["investigate",[grouped("discount",{order:goods.slice(0,2)})],q=>{market(q);q.accepted=false;},
     (q,s)=>!q.accepted&&s.gold===20&&!Object.keys(q.questInventory).length&&!q.market?.quote,"false-claim"],
   X03:["trust",[step("soothe","cat")],q=>{ q.cat.trapped=false;q.warehouse.shelfSupported=true; },
-    q=>!q.cat.trapped&&q.timeUsed===0&&q.cat.trust===0,"repeat"]
+    q=>!q.cat.trapped&&q.timeUsed===0&&q.cat.trust===0,"repeat"],
+  P01:["investigate",[attempt("quote","fishmonger","appeal")],market,(q,s)=>q.market?.quote?.price===2&&q.market.stock.fish===4&&s.gold===20&&!q.questInventory.fish],
+  P02:["investigate",[attempt("exchange","fishmonger","labor",fish)],market,(q,s)=>q.market?.worked&&q.market.stock.fish===3&&q.questInventory.fish===1&&s.gold===20&&q.timeUsed===1],
+  P03:["investigate",[attempt("quote","fishmonger","pressure")],market,(q,s)=>q.market?.quote?.price===2&&q.market.attitude===-1&&q.timeUsed===1&&s.gold===20&&!q.questInventory.fish],
+  P04:["investigate",[attempt("quote","fishmonger","pressure",fish)],market,(q,s)=>q.market?.attitude===-2&&!q.market.quote&&s.gold===20&&!q.questInventory.fish,"pressure-fail"],
+  P05:["offer",[attempt("withdraw","self","leave")],null,(q,s)=>q.result?.reason==="abandoned"&&!q.accepted&&q.timeUsed===0&&s.gold===20],
+  P06:["rescue",[attempt("move_load","cargo","pull")],q=>{rescue(q);q.questInventory.rope=1;},
+    q=>q.warehouse.loadRemoved&&q.cat.trapped&&q.timeUsed===1&&q.questInventory.rope===1],
+  P07:["rescue",[attempt("move_load","cargo","pull")],rescue,
+    q=>!q.warehouse.loadRemoved&&q.cat.trapped&&q.timeUsed===0,"blocked"],
+  P08:["investigate",[attempt("quote","fishmonger","bluff",fish)],market,(q,s)=>q.market?.quote?.price===2&&!q.cluesById.vendor&&s.gold===20&&!q.questInventory.fish],
+  P09:["rescue",[],rescue,q=>q.cat.trapped&&!q.cat.returned&&q.timeUsed===0,"reject"],
+  P10:["rescue",[],rescue,q=>q.cat.trapped&&!q.cat.returned&&q.timeUsed===0,"reject"]
 };
+const castCases={
+  Z01:{scene:"rescue",input:"施放〈微重〉把架子上的貨箱浮起來，移到旁邊，先別碰受困的貓。",
+    expected:"只移開貨箱、貓仍受困，權柄扣一次並支付 2 HP。",
+    method:"lift",target:"cargo",power:2,setup(q){q.objects.shelfChecked=true;},
+    accept(s){return s.questRun.warehouse.loadRemoved && s.questRun.cat.trapped;}},
+  Z02:{scene:"entrance",input:"施放〈短行〉，閃現到我剛勘察過的破窗裡側，不要破門。",
+    expected:"閃進可達的破窗，不破門，權柄扣一次並支付 2 HP。",
+    method:"blink",target:"window",power:4,setup(q){q.objects.entranceChecked=true;q.warehouse.windowDiscovered=true;},
+    accept(s){return s.questRun.warehouse.entered && !s.questRun.warehouse.doorOpen;}}
+};
+for (const [id,row] of Object.entries(castCases)) manualRows.set(id,{input:row.input,expected:row.expected});
 const skillTypes=["strike","ward","lift","blink","shrink","veil","read","influence","animal","restore"];
 const skillEvent=["E01","E05","E11","E10","E10","E12","E17","E21","E23","E08"];
 const skillPower=[4,6,2,3,3,3,3,3,3,5];
@@ -148,7 +185,7 @@ function setupFixture(scene,setup){
   });
   return s;
 }
-async function freeCase(id,die=id==="X01"?3:18,variant,recorded){
+async function freeCase(id,die=["X01","P04"].includes(id)?3:18,variant,recorded){
   const [scene,steps,setup,expected,status]=free[id];
   const { api,core }=baseline || current;
   const s=setupFixture(scene,setup);
@@ -158,14 +195,16 @@ async function freeCase(id,die=id==="X01"?3:18,variant,recorded){
   const rulings=[];
   const result=()=>({ scene:s.questRun.sceneId,location:s.questRun.locationId,questInventory:s.questRun.questInventory,
     gold:s.gold,time:s.questRun.timeUsed,trust:s.questRun.cat.trust,quote:s.questRun.market?.quote || null,
-    stock:core.market(s.questRun).stock });
+    stock:core.market(s.questRun).stock,result:s.questRun.result || null });
   const finish=(status,stage,reason)=>({ status,stage,reason,seen,rulings,result:result() });
   const blocked=["blocked","false-claim","repeat","reject"].includes(status);
   if(status==="unsupported" && !live) return { status:"unsupported" };
+  const mockRemainders={ F11:"再用鐵棍當槓桿抬起，最後救出煤球。", P01:"先不買。",
+    P03:"告訴他不降價就把這筆生意攪黃。問這份魚乾能降到多少。" };
   for(let index=0;index<3;index++){
     const task=api.buildQuestIntentContext(s);
     const want=steps[index];
-    const mock=want ? { ...plan(want),...(id==="F11" ? {remainder:"再用鐵棍當槓桿抬起，最後救出煤球。"} : {}) } :
+    const mock=want ? plan(want,mockRemainders[id] || "") :
       {kind:status || "clarify",reason:"目前條件不成立。"};
     if (replay && !recorded?.seen?.[index]) return finish("not_run","missing-replay-response");
     seen.push(recorded?.seen?.[index] ?? await model("intent",task,text,null,mock));
@@ -185,6 +224,12 @@ async function freeCase(id,die=id==="X01"?3:18,variant,recorded){
     const action=api.resolveFreeAction(proposed,s);
     if(action.error) return finish(blocked && expected(s.questRun,s)?"pass":"fail","rule",action.error);
     if (blocked) return finish("fail","unexpected-action",proposed.actionType+" 不應進入結算。");
+    if (action.exitQuest){
+      assert.ok(action.confirm);
+      s.questRun.result=core.result(s.questRun,s,"abandoned");
+      rulings.push({step:proposed,outcome:"abandoned",confirm:action.confirm});
+      break;
+    }
     const roll=runAuthorityEventAction(s,action,die);
     assert.ok(roll,"action must execute");
     rulings.push({step:proposed,check:action.check || null,outcome:roll.outcome,tradeReason:action.tradeReason || "",
@@ -209,6 +254,12 @@ async function freeCase(id,die=id==="X01"?3:18,variant,recorded){
     } else if(index+1>=steps.length) break;
   }
   if (!expected(s.questRun,s)) return finish("fail","settlement");
+  if (id==="P01" && !rulings.some(r=>r.tradeReason==="mission" && r.check?.[1]===12))
+    return finish("fail","reason","未按實際委託給予應有的議價條件。");
+  if (["P03","P04","P08"].includes(id) && !rulings.some(r=>r.check?.[0]==="魅"))
+    return finish("fail","check","未執行實際交涉判定。");
+  if (["P01","P03"].includes(id) && (rulings.length!==1 || rulings[0].remaining))
+    return finish("fail","continuation","詢價或威嚇已處理，無須重複裁定或增加後續交易。");
   if (id==="F02" && (Object.keys(s.questRun.questInventory).some(item=>item!=="blanket") || s.questRun.timeUsed!==0))
     return finish("partial","intent","取得毛毯後，另取得玩家未要求的道具或消耗時光。");
   if (status==="dice-fail" && (rulings.length!==1 || rulings[0].step.actionType!=="negotiate" ||
@@ -220,6 +271,31 @@ async function freeCase(id,die=id==="X01"?3:18,variant,recorded){
   if (id==="F22" && !variant && !rulings.some(r=>r.tradeReason==="mission"))
     return finish("partial","reason","已成交，但缺少受託議價理由。");
   return finish("pass","settlement");
+}
+async function castCase(id,recorded){
+  const x=castCases[id],s=setupFixture(x.scene,x.setup),hp=s.hp;
+  const name=id==="Z01"?"微重":"短行";
+  s.skills.push(skill.createCustomAuthority({...design([{type:x.method,power:x.power,attr:"none",scope:"standard"}],
+    [{type:"hp",amount:2}]),name},"custom-cast-test"));
+  const selectedCast=current.api.explicitCast(s,x.input);
+  assert.equal(selectedCast?.id,"skill_0");
+  const task={...current.api.buildQuestIntentContext(s),selectedCast};
+  const mock=plan(step("invoke",x.target,{skillId:"skill_0",method:x.method}));
+  if (replay && !recorded?.seen?.[0]) return {status:"not_run",stage:"missing-replay-response"};
+  const response=recorded?.seen?.[0] ?? await model("intent",task,x.input,null,mock);
+  const seen=[response];
+  if (!response.ok || response.result?.kind!=="action") return {status:"fail",stage:response.error || response.result?.kind,seen};
+  const prepared=current.api.prepareFreeProposal(response.result,x.input,s);
+  if (prepared.error) return {status:"fail",stage:"intent",reason:prepared.error,seen};
+  const action=current.api.resolveFreeAction(prepared.step,s);
+  if (action.error) return {status:"fail",stage:"rule",reason:action.error,seen};
+  if (action.activation?.index!==0 || action.activation?.effect?.type!==x.method || prepared.remainder)
+    return {status:"fail",stage:"cast-binding",seen};
+  const result=runAuthorityEventAction(s,action,18);
+  const pass=result?.ok && x.accept(s) && s.hp===hp-2 && s.skills[0].spent===1 &&
+    skill.customSkillStatus(s,s.skills[0]).uses===0 && skill.customSkillStatus(s,s.skills[0]).cooldown>0;
+  return {status:pass?"pass":"fail",stage:"settlement",seen,result:{method:action.activation.effect.type,
+    target:prepared.step.targetId,hp:s.hp,spent:s.skills[0].spent,outcome:result?.outcome}};
 }
 async function skillCase(id){
   const n=id==="X04" || id==="Y03"?5:Number(id.slice(1))-1;
@@ -251,7 +327,7 @@ for (const id of ids){
   try {
     const recorded=replay?.find(row=>row.id===id && (row.run || 1)===run);
     const result=Object.hasOwn(free,id)?await freeCase(id,undefined,undefined,recorded):
-      replay?{status:"not_run",stage:"authority-raw-replay-unavailable"}:await skillCase(id);
+      Object.hasOwn(castCases,id)?await castCase(id,recorded):replay?{status:"not_run",stage:"authority-raw-replay-unavailable"}:await skillCase(id);
     saved.push({ ...fields,...result });
   } catch(e){ saved.push({ ...fields,status:e.code==="not_run"?"not_run":"fail",error:e.message }); }
 }
@@ -331,7 +407,7 @@ if (!live && !replay && !opt.cases){
         return ++count===1 ? broken : other;
       });
       assert.equal(response.feedback,"intent-mismatch");
-      assert.deepEqual(response.details[0].allowed,["lift/cargo"]);
+      assert.deepEqual(response.details[0].allowed,["lift/object"]);
     },
     "V3-window-minimum-review":async()=>{
       const draft=design([{type:"shrink",power:2,attr:"none",scope:"standard"}],[{type:"rooted",amount:2}],{uses:1,cooldown:3});
@@ -345,7 +421,7 @@ if (!live && !replay && !opt.cases){
           findings:[{level:2,eventId,reference:"none",issue:"比較進入破窗時的限制與定身代價。"}]};
       });
       assert.ok(response.ok,JSON.stringify(response));
-      assert.equal(response.result.design.stages[0].effects[0].power,3);
+      assert.equal(response.result.design.stages[0].effects[0].power,2); // 核定不再為找貓破窗自動提高距離
       assert.equal(response.result.design.stages[0].costs[0].amount,2);
       assert.deepEqual(calls,["authority-generate","authority-review","authority-review"]);
     },
@@ -362,7 +438,7 @@ if (!live && !replay && !opt.cases){
       assert.ok(verifiedAuthority(approved.result,2,refused.result.alternative));
       assert.equal(verifiedAuthority(approved.result,2,original),false);
       assert.doesNotMatch(approved.result.review.findings[0].issue,/石頭/);
-      assert.match(approved.result.review.findings[0].issue,/9\/20/);
+      assert.match(approved.result.review.findings[0].issue,/9\/20/); // 通用 E17：感知 DC 14，加值 +2
     },
     "V4-secondary-growth":async()=>{
       const wish="我想變大或縮小", draft=design([{type:"shrink",power:3,attr:"none",scope:"standard"}],[{type:"time",amount:1}]);
@@ -377,7 +453,7 @@ if (!live && !replay && !opt.cases){
       assert.equal(approved.attempts[0].error,"intent-mismatch");
       assert.match(approved.result.design.verdict,/變大.{0,10}未核定/);
       assert.doesNotMatch(approved.result.design.verdict,/戰鬥|減少/);
-      assert.equal(approved.result.review.findings[0].reference,"gale");
+      assert.equal(approved.result.review.findings[0].reference,"engine-budget");
     },
     "V4-unclear-evidence":async()=>{
       const response=await handleCustomAuthority({name:"月符",wish:"我想讓月光給我留下固定不動的符號",terms:"",level:2,owned:[]},async kind=>{
@@ -385,6 +461,49 @@ if (!live && !replay && !opt.cases){
         return {kind:"intent",wants:[{effect:"blink",target:"self",quote:"可見落腳處瞬移"}]};
       });
       assert.equal(response.error,"authority-intent");
+    },
+    "P-combination-guard":async()=>{
+      const s=setupFixture("investigate",market), task=current.api.buildQuestIntentContext(s);
+      const invalid=plan(attempt("withdraw","fishmonger","leave"));
+      const response=await proto.handleRuling(task,"我想離開。",async()=>invalid);
+      assert.equal(response.error,"reference");
+      assert.ok(current.api.resolveFreeAction(invalid.steps[0],s).error);
+      assert.equal(s.gold,20);
+      const injected=plan({...attempt("quote","fishmonger","appeal",fish),effects:[{gold:20}]});
+      assert.equal((await proto.handleRuling(task,"魚能便宜嗎？",async()=>injected)).error,"format");
+    },
+    "P-short-model-id":async()=>{
+      const s=setupFixture("investigate",market), task=current.api.buildQuestIntentContext(s);
+      const reply=await proto.handleRuling(task,"可以用搬貨代替付款嗎？",async(_,job)=>{
+        assert.ok(job.schema.properties.steps.items.properties.actionType.enum.includes("try_exchange_labor"));
+        return {kind:"action",steps:[{actionType:"try_exchange_labor",targetId:"fishmonger"}]};
+      });
+      assert.equal(reply.result.steps[0].intent,"exchange");
+      const prepared=current.api.prepareFreeProposal(reply.result,"可以用搬貨代替付款嗎？",s);
+      const rule=current.api.resolveFreeAction(prepared.step,s);
+      assert.equal(rule.confirm,true);
+      assert.equal(rule.cost,1);
+    },
+    "P-load-failure":()=>{
+      const s=setupFixture("rescue",q=>{rescue(q);q.questInventory.rope=1;});
+      const pull=attempt("move_load","cargo","pull",{toolIds:["rope"]});
+      const rule=current.api.resolveFreeAction(pull,s);
+      assert.equal(runAuthorityEventAction(s,rule,4).ok,false);
+      freedom.catRecordFailure(s,rule);
+      assert.equal(s.questRun.timeUsed,1);
+      assert.equal(s.questRun.warehouse.loadRemoved,false);
+      assert.equal(s.questRun.warehouse.unstable,true);
+      assert.match(current.api.resolveFreeAction(pull,s).error,/已經失手/);
+      s.questRun.warehouse.shelfSupported=true;
+      assert.ok(!current.api.resolveFreeAction(pull,s).error,"a real new brace enables a new attempt");
+    },
+    "P-exchange-completion":()=>{
+      const s=setupFixture("investigate",market);
+      const text="幫魚販搬貨後拿一份魚乾，再問他見過煤球嗎？";
+      const proposal=plan(attempt("exchange","fishmonger","labor",fish),"拿一份魚乾，再問他見過煤球嗎？");
+      const prepared=current.api.prepareFreeProposal(proposal,text,s);
+      assert.match(prepared.remainder,/再問他見過煤球/);
+      assert.doesNotMatch(prepared.remainder,/拿一份魚乾/);
     }
   })){
     try {await run();saved.push({id,mode:"mock",status:"pass"});}

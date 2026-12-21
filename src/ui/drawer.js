@@ -523,7 +523,7 @@ chips.push({ icon:"◇", name:"弱點〈" + S.weakness.name + "〉", desc:S.weak
   var status = customSkillStatus(S,sk);
   if (status){
     chips.push({ icon:sk.icon || "✦",name:"權柄〈" + sk.name + "〉",
-      desc:"Lv." + status.stage.level + " · " + customStageText(status.stage) + "剩 " + status.uses + " 次。可在新版找貓發動。",weak:false });
+      desc:"Lv." + status.stage.level + " · " + customStageText(status.stage) + "剩 " + status.uses + " 次。請在支援的場景指定權柄與用途。",weak:false });
     return;
   }
   chips.push({ icon:sk.icon || "✦", name:"權柄〈" + sk.name + "〉",

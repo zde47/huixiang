@@ -3,19 +3,19 @@ import { rulingObject, rulingArray, rulingEnum, rulingString, rulingParse, rulin
 
 // Wishes refer to the subject of the effect. The in-scene target of self movement is a landing point.
 const AUTH_WISH_TARGETS = {
-  check:["self"], strike:["enemy"], ward:["self"], brace:["frame"], lift:["cargo","frame"],
+  check:["self"], strike:["enemy"], ward:["self"], brace:["frame"], lift:["object","cargo","frame"],
   blink:["self"], shrink:["self"], veil:["self"], influence:["npc"], read:["npc"],
-  animal:["cat","dog"], restore:["self"], focus:["lock"]
+  animal:["animal","cat","dog"], restore:["self"], focus:["lock"]
 };
 const AUTH_UNSUPPORTED = {
-  memory:{ label:"記錄或回述聲音、記憶", reason:"副本沒有儲存聲音或讀取物件記憶的機制。探查在場人物的任務線索是另一種能力。", alternative:"試探在場 NPC 知道的任務線索" },
-  enlarge:{ label:"變大", reason:"副本沒有改變體型為更大的結算規則。", alternative:"縮小自己，攀到狹窄開口後通過" },
+  memory:{ label:"記錄或回述聲音、記憶", reason:"目前規則不能讓物件儲存或回述聲音、記憶。查問知情者是不同能力。", alternative:"試探知情人物已知的情報" },
+  enlarge:{ label:"變大", reason:"目前規則沒有放大體型的結算能力。", alternative:"縮小自己，攀到狹窄開口後通過" },
   phase:{ label:"穿過實牆或不可見障礙", reason:"現有閃現只能到可見且可抵達的落腳處。", alternative:"短距閃現到看得見的落腳處" },
   revive:{ label:"復活或使其他對象回復", reason:"現有回復只作用於自己，無法復活或治療其他對象。", alternative:"回復自身現有傷勢" },
-  invisibility:{ label:"完全隱身", reason:"副本沒有透明或保證不被看見的狀態。", alternative:"用有限的掩行加值避開觀察" },
-  petrify:{ label:"真正石化", reason:"副本沒有將生物變成石頭的狀態。", alternative:"以定身為代價降低當次遭遇的生命損失" },
-  domination:{ label:"無條件支配", reason:"副本只能檢定交涉或安撫，無法讓其他角色無條件服從。", alternative:"試著說服在場魚販給折扣" },
-  prediction:{ label:"預知將來", reason:"副本只驗證已發生或角色已知道的線索，沒有預知結算。", alternative:"試探在場魚販知道的任務線索" },
+  invisibility:{ label:"完全隱身", reason:"目前規則不支援透明或保證不被看見。", alternative:"用有限的掩行加值避開觀察" },
+  petrify:{ label:"真正石化", reason:"目前規則沒有將生物變成石頭的狀態。", alternative:"以定身為代價降低當次遭遇的生命損失" },
+  domination:{ label:"無條件支配", reason:"可以檢定交涉或安撫，但無法讓其他角色無條件服從。", alternative:"試著說服願意交涉的人" },
+  prediction:{ label:"預知將來", reason:"目前規則只驗證已發生或知情者已知道的線索，沒有預知結算。", alternative:"試探知情人物掌握的情報" },
   other:{ label:"缺乏相符的能力或對象", reason:"目前可執行的效果無法保留這個願望所需的能力與作用對象。", alternative:"" }
 };
 const AUTH_INTENT_SCHEMA = rulingObject({
@@ -36,25 +36,28 @@ const WISH_RULES = [
   ["enlarge","self",/(?:變大|放大|增大|巨大化|變巨人)/],
   ["shrink","self",/(?:縮小|變小|縮形|縮身|縮.{0,4}體型)/],
   ["blink","self",/(?:瞬移|瞬間移動|閃現|短距.{0,4}傳送)/],
-  ["lift","cargo",/(?:浮托|懸浮|懸起|浮起|失重|操控重力|讓.{0,12}浮起)/],
+  ["lift","object",/(?:浮托|懸浮|懸起|浮起|失重|操控重力|讓.{0,12}浮起)/],
   ["brace","frame",/(?:支撐|撐住|頂住).{0,8}(?:架|棚|梁)/],
   ["ward","self",/(?:抵銷|減少|吸收|擋住).{0,12}(?:傷害|損傷|攻擊)|護盾|護體|以身抵擋/],
   ["strike","enemy",/(?:攻擊.{0,5}(?:敵人|對手|野狗)|逼退|擊退|威嚇|雷光打|施放雷擊)/],
   ["veil","self",/(?:掩行|潛行|藏.{0,5}氣息|氣息藏|(?:避開|躲開|繞過).{0,8}(?:觀察|巡視|巡查|巡邏|監視|視線|耳目)|減少.{0,7}(?:被發現|察覺))/],
   ["read","npc",/(?:讀心|想法|探知.{0,10}(?:線索|情報)|探查.{0,8}證詞|試探.{0,20}線索)/],
   ["influence","npc",/(?:說服|影響態度|討價|交涉|讓別人聽我的話|魅惑)/],
-  ["animal","animal",/(?:馴獸|控制動物|安撫.{0,8}(?:動物|煤球|野狗|貓|犬)|理解.{0,8}(?:貓|野狗|動物).{0,5}(?:意圖|感受))/],
+  ["animal","animal",/(?:馴獸|控制.{0,3}(?:動物|野獸)|獸語|(?:與|跟).{0,8}(?:動物|野獸|馬匹|鳥兒|貓|狗).{0,6}(?:交流|溝通|對話)|安撫.{0,8}(?:動物|野獸|煤球|野狗|貓|犬|馬|鳥|狐狸)|理解.{0,8}(?:動物|野獸|馬匹|鳥兒|貓|犬).{0,5}(?:意圖|感受))/],
   ["restore","self",/(?:傷口.{0,8}(?:復原|癒合)|回復.{0,5}(?:自身|自己|生命)|自癒|再生|癒合.{0,6}(?:傷口|擦傷))/],
   ["focus","lock",/(?:手指|雙手|穩定|精準).{0,18}(?:開鎖|鎖芯)|撬鎖|精細.{0,6}開鎖/]
 ];
 
 function targetFor(effect,target,wish){
   if(effect==="read" && /(?:物件|石頭|晶石|雕像|器具|石像|物品)/.test(wish)) return "object";
-  if(["read","influence"].includes(effect) && /(?:守衛|衛兵|守門人|老婆婆|其他村民)/.test(wish) && !/魚販/.test(wish)) return "other";
+
   if(["blink","shrink"].includes(effect) && /(?:讓|把|帶著|帶領|連同|使).{0,10}(?:敵人|隊友|同伴|夥伴|朋友|煤球|野狗|其他人|貨箱|自己以外).{0,12}(?:瞬移|移動|傳送|閃現|縮小|變小)/.test(wish)) return "other";
-  if(effect==="lift" && /(?:木架|框架|架體|架腳)/.test(wish) && !/(?:貨箱|貨物|重物)/.test(wish)) return "frame";
+  if(effect==="lift"){
+    if(/(?:棚架|木架|框架|架體|架腳|承重梁)/.test(wish) && !/(?:貨箱|貨物)/.test(wish)) return "frame";
+    if(/(?:貨箱|貨物)/.test(wish) && !/(?:棚架|木架|框架|架體|架腳|承重梁)/.test(wish)) return "cargo";
+  }
   if(effect==="animal"){
-    if(/(?:鳥兒|馬匹|狐狸|老鼠|老鷹|兔子)/.test(wish) && !/(?:煤球|野狗|犬|貓)/.test(wish)) return "other";
+
     if(/(?:煤球|貓)/.test(wish) && !/(?:狗|犬)/.test(wish)) return "cat";
     if(/(?:狗|犬)/.test(wish) && !/(?:煤球|貓)/.test(wish)) return "dog";
   }
@@ -89,7 +92,7 @@ function sameAuthorityWants(left,right){
 
 function authorityWishSupported(want){
   const targets=AUTH_WISH_TARGETS[want.effect];
-  return !!targets && (targets.includes(want.target) || want.effect==="animal" && want.target==="animal");
+  return !!targets && targets.includes(want.target);
 }
 
 function authorityWishStatus(intent){
@@ -105,10 +108,15 @@ function authorityWishStatus(intent){
 
 function effectFitsWish(effect,want){
   if (effect.type!==want.effect) return false;
-  if (effect.scope==="frame") return want.target==="frame" || want.effect==="lift" && !/(?:貨箱|貨物)/.test(want.quote);
-  if (effect.scope==="cargo") return want.target==="cargo";
-  if (effect.scope==="feline") return ["animal","cat"].includes(want.target);
-  if (effect.scope==="canine") return ["animal","dog"].includes(want.target);
+  if (effect.type==="lift") {
+    if (want.target==="frame" || want.target==="cargo") return effect.scope===want.target;
+    return ["standard","frame","cargo"].includes(effect.scope);
+  }
+  if (effect.type==="animal") {
+    if (want.target==="cat") return effect.scope==="feline";
+    if (want.target==="dog") return effect.scope==="canine";
+    return ["standard","feline","canine"].includes(effect.scope);
+  }
   return true;
 }
 

@@ -1,6 +1,6 @@
 /* 找貓支線行動層（QuestActions，保留既有重製）。 */
-import { RULING_VERSION, RULING_BLOCKED, RULING_COMPLETIONS, uncompletedText, completedRulingReason, validateRuling, safeRulingNote, rulingDiagnostic, rulingHasConditionalPurchase, rulingDeclinesPurchase, rulingContextError } from '../teller/rulingProtocol.js';
-import { catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows } from './catFreedom.js';
+import { RULING_VERSION, RULING_BLOCKED, RULING_COMPLETIONS, uncompletedText, completedRulingReason, validateRuling, safeRulingNote, rulingDiagnostic, rulingHasConditionalPurchase, rulingDeclinesPurchase, standaloneWithdrawal, rulingContextError } from '../teller/rulingProtocol.js';
+import { catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows } from './catFreedom.js';
 import { customSkillStatus, customFee, payCustomAuthority } from '../engine/customAuthority.js';
 
 
@@ -470,9 +470,15 @@ var flowEndings = [
     if (q.sceneId === "investigate" && (q.warehouse.discovered || q.cluesById.alleyDirection))
       targets.warehouse = def.intentTargets.warehouse;
     targets.self = "旅人自己";
+    for (const rule of facts.affordances) if (def.intentTargets[rule.targetId]) targets[rule.targetId]=def.intentTargets[rule.targetId];
+    for (const ability of Object.values(facts.abilities)) for (const id of ability.targets)
+      if (def.intentTargets[id]) targets[id]=def.intentTargets[id];
+    for (const [targetId,note] of Object.entries(targets)) if (targetId!=="self")
+      facts.affordances.push({id:"try_observe_look",intent:"observe",targetId,method:"look",note});
     return { ...facts, sceneId:q.sceneId, locationId:q.locationId,
       scene:state.current.skel.desc, goal:"找到煤球、安全帶回酒館交給老婆婆",
       timeLeft:def.limit - q.timeUsed, gold:state.gold, situation:def.intentSituation(q),
+      actor:{ level:state.lv ?? state.level ?? 1, attributes:Object.fromEntries(["力","敏","感","魅","智"].map(attr=>[attr,state.stats?.[attr] ?? state.attrs?.[attr]])) },
       targets:targets, clues:clues, tools:{ ...available, ...facts.tools }, skills:skills,
       actions:Object.keys(actions).map(function(id){ return Object.assign({ actionType:id }, actions[id]); }) };
   }
@@ -503,6 +509,8 @@ var flowEndings = [
     return "";
   }
   function resolveFreeAction(step, state){
+    step=catAttemptStep(step,state);
+    if (step.error) return step;
     var q = state.questRun, def = definition(state), id = step.actionType;
     var action = catOperation(state,step);
     if (!action){
@@ -608,9 +616,41 @@ var flowEndings = [
     return false;
   }
   function prepareFreeProposal(proposal,text,state){
-    var step=proposal.steps[0], remainder=proposal.remainder;
+    var original=proposal.steps[0], q=state.questRun, remainder=proposal.remainder;
+    // Keep the text authorization independent of provider intent (no implicit payment).
+    const market=q.sceneId==="investigate" && q.locationId==="vendor" && original.targetId==="fishmonger";
+    const explicitBuy=/(?:我(?:要|想|願意)?|直接|我要|請幫我)?(?:購買|買下|買(?:一|兩|二|三|這|那|魚|肉|麻|根|份|條|個|束|$)|結帳|付(?:錢|款)|成交)/.test(text) && !rulingDeclinesPurchase(text);
+    if (market && ["purchase","buy_fish","buy_jerky","buy_rope"].includes(original.actionType) && !explicitBuy && !rulingDeclinesPurchase(text)){
+      const method=/(?:搬|抬|卸|卸下|幫忙).{0,8}(?:貨|箱|忙).{0,12}(?:換|抵|報酬)/.test(text) ? "work_exchange" :
+        /(?:不.{0,5}(?:賣|降價|便宜|讓價).{0,12}(?:就|便|否則)|威嚇|威脅)/.test(text) ? "pressure" :
+        /(?:便宜|降價|折扣|議價|報價|算多少)/.test(text) ? "discount" : "";
+      if (method) original={...original,actionType:"negotiate",method,itemId:original.itemId || (/^buy_/.test(original.actionType) ? original.actionType.slice(4) : ""),price:0,followUp:""};
+    }
+    var step=catAttemptStep(original,state);
+    if (step.error) return step;
     var completed=completedRulingReason({ world:catFreeFacts(state).world,sceneId:state.questRun.sceneId },text);
     if (completed) return { error:completed };
+    if (step.actionType==="negotiate" && step.targetId==="fishmonger"){
+      const hasItems=step.itemId || step.order?.length;
+      // The merchant's established labor contract has one output; an omitted field cannot change it.
+      if (!hasItems && ["labor","work_exchange"].includes(step.method))
+        step={...step,method:"work_exchange",itemId:"fish",quantity:1,tradeReason:"",followUp:""};
+      if (step.method==="threat" && hasItems && /(?:降價|折扣|便宜|讓價|價錢|價碼|出價)/.test(text))
+        step={...step,method:"pressure"};
+      if (!hasItems && ["discount","mission","pressure","bluff"].includes(step.method) && !rulingHasConditionalPurchase(text) &&
+          !/(?:[2-9二兩三四五六七八九十幾]|多份).{0,3}(?:份|條|根|個|束)/.test(text)){
+        const named=Object.entries({fish:/(?:魚乾|(?:份|條)魚|魚(?=肉乾|[、，。！？,]|能|可|要|算|多少|怎麼|$))/,jerky:/肉乾/,rope:/(?:麻繩|繩索|繩子)/})
+          .filter(([,name])=>name.test(text)).map(([itemId])=>itemId);
+        if (named.length===1) step={...step,itemId:named[0],quantity:1};
+        // Infer only a one-of-each information request from explicit merchandise names.
+        // This cannot authorize a purchase or create a quantity from a vague plural.
+        if (named.length>1 && !explicitBuy && !original.followUp) step={...step,order:named.map(itemId=>({itemId,quantity:1}))};
+      }
+      if (["pressure","bluff"].includes(step.method)){
+        step={...step,tradeReason:"",followUp:""};
+        if (step.method==="pressure" && /^(?:不然|否則|要不然)/.test(remainder)) remainder="";
+      }
+    }
     if (step.actionType==="negotiate" && ["discount","mission"].includes(step.method)){
       var claim=/(?:委託|受託|托我|託我|替.{1,10}(?:找|尋|救).{0,5}(?:貓|煤球)|幫.{1,10}(?:找|尋|救).{0,5}(?:貓|煤球))/.test(text) &&
         !/(?:沒有|並未|還沒|尚未)(?:接|接受|受託)/.test(text);
@@ -618,12 +658,14 @@ var flowEndings = [
         followUp:rulingHasConditionalPurchase(text) ? "buy_if_agreed" : "" };
       if (step.followUp && /^(?:如果|若|談成|同意|買下|就買|成交)/.test(remainder)) remainder="";
     }
-    if (proposal.steps[0].followUp && !step.followUp || step.followUp &&
+    if (proposal.steps[0].followUp && !step.followUp && step.actionType!=="negotiate" || step.followUp &&
         (step.actionType!=="negotiate" || step.method!=="discount"))
       return { error:"結帳需要你明確授權，這次不會成交。" };
     if (step.actionType==="purchase" || step.actionType.startsWith("buy_")){
       if (rulingDeclinesPurchase(text)) return { error:"你這次只詢價。沒有成交，可再問魚販能否給折扣。" };
       if (rulingHasConditionalPurchase(text)) return { error:"你要求談成才買。必須先取得這筆訂單的折扣報價。" };
+      if (!explicitBuy && !/(?:領|拿|收下).{0,12}(?:報酬|工錢|換得)/.test(text))
+        return {error:"這句沒有同意購買，不會扣款或發貨。可先詢價或提出交換條件。"};
     }
     if (/(?:搶走|硬搶|偷走|偷拿|竊取|強奪)/.test(text) && /^(?:borrow_|buy_|trust_|purchase$)/.test(step.actionType))
       return { error:"你描述的是偷竊或強奪。這個對象不能用借用或購買規則結算。" };
@@ -631,10 +673,50 @@ var flowEndings = [
     if (/^borrow_/.test(step.actionType) && ["offer","investigate"].includes(state.questRun.sceneId) &&
         /^(?:再|接著|然後)?(?:我)?(?:(?:打算|想|會|要|希望)(?:將)?|好|以便|為了)?(?:用|拿)\s*(?:它|牠|這(?:個|件|條|張)|那(?:個|件|條|張)).{0,14}(?:安心|安撫|靠近|放鬆)/.test(remainder) &&
         !/[，。！？；,!?;].*\S/.test(remainder)) remainder="";
-    return { step,remainder:uncompletedText(remainder,completedActionParts(state,step)) };
+    return { step,remainder:unresolvedCatText(remainder,state,step) };
+  }
+  function unresolvedCatText(text,state,step){
+    if (step?.actionType==="leave_quest") return "";
+    let rest=uncompletedText(text,state && completedActionParts(state,step));
+    if (rest && step?.skillId && ["invoke","cross"].includes(step.actionType)){
+      // A cast's destination and constraints are part of that one activation, not later actions.
+      const parts=rest.split(/[，。！？；,!?;]+/u).filter(part=>part.trim());
+      let i=0;
+      for (;i<parts.length;i++){
+        const part=parts[i].trim();
+        const constraint=/^(?:先|暫時|請)?(?:不(?:要|必|需|用)|別|勿|切勿)(?:再)?(?:碰|傷害|打擾|破壞|打破|破門|打碎|賣|買|攻擊)/u.test(part)
+          && !/(?:而要|但要|而是|改成|然後|接著|再去)/u.test(part);
+        const sameLift=step.method==="lift" && step.targetId==="cargo" &&
+          /^(?:再|然後|接著|並)?(?:將|把)?(?:貨箱|箱子|它)?(?:移|放|挪|抬)(?:到|至|去|在)?(?:旁邊|一旁|旁側|地上|地面|開|下來)$/u.test(part);
+        const sameCross=["blink","shrink"].includes(step.method) && step.targetId==="window" &&
+          /^(?:然後|接著|再)?(?:閃現|瞬移|通過|穿過|鑽過|縮小後(?:鑽|通)過)(?:到|進|過)?(?:我(?:剛|先前)?勘察過的)?(?:二樓)?(?:破窗|窗口|窗戶)(?:的)?(?:內|內側|裡|裡側|裏側|落點|落腳處)?$/u.test(part);
+        if (!constraint && !sameLift && !sameCross) break;
+      }
+      if (i===parts.length) return "";
+      if (i>0) {
+        const remaining=parts[i].trim();
+        const from=rest.indexOf(remaining);
+        if (from>=0) rest=rest.slice(from);
+      }
+    }
+    if (rest && /^(?:return_tavern)$/.test(step?.actionType || "")){
+      // The actual movement already covers a short question about that same passage.
+      const remaining=rest.replace(/[。！？.!?]+$/u,"").trim();
+      if (/^(?:那|現在|接著)?(?:我(?:們)?|旅人)?(?:可不可以|能不能|可以|能|請讓我)?(?:直接|安全地|就)?(?:通過(?:巷口|這裡)?|走過去|過去|回去|回(?:到)?酒館)(?:了|嗎|吧)?$/u.test(remaining))
+        rest="";
+    }
+    if (rest && step?.actionType==="negotiate" && ["discount","pressure","bluff"].includes(step.method)){
+      const remaining=rest.replace(/[。！？.!?]+$/u,"").trim();
+      if (/^(?:我(?:們)?)?(?:只(?:是|想)|先|就)?(?:想)?(?:問(?:問|一下)?)?(?:能不能|可不可以|是否能|能否|可以|能)?(?:給(?:個|一點)?|算)?(?:打折|便宜(?:一點)?|折扣|降價)(?:嗎|呢)?$/u.test(remaining))
+        rest="";
+    }
+    return rest;
   }
   function completedActionParts(state,step){
     if (step?.actionType==="leverage") return ["pry","free",...(step.toolIds.some(id=>["brace_box","packing_wedge"].includes(id)) ? ["brace"] : [])];
+    if (step?.actionType==="negotiate" && step.method==="work_exchange") return ["labor_reward"];
+    if (step?.actionType==="negotiate" && ["discount","pressure","bluff"].includes(step.method)) return ["market_quote"];
+    if (step?.actionType==="shift_load") return ["move_load"];
     return definition(state).actions[step?.actionType]?.completes;
   }
   function nextPlan(plan,state){
@@ -643,7 +725,7 @@ var flowEndings = [
         var purchase=catConditionalPurchase(plan.step,state);
         if (purchase) return { protocol:RULING_VERSION,id:plan.id,index:plan.index+1,step:purchase,remainder:"" };
       }
-      var remainder=uncompletedText(plan.remainder,state && completedActionParts(state,plan.step));
+      var remainder=unresolvedCatText(plan.remainder,state,plan.step);
       return remainder && plan.index < 2 ?
         { protocol:RULING_VERSION, id:plan.id, index:plan.index + 1, text:remainder } : null;
     }
@@ -674,7 +756,7 @@ var flowEndings = [
       var def = definition(S);
       var singleCard = plan.index === 0 && !plan.remainder && !ruled.activation && !!def.actions[plan.step.actionType];
       if (!singleCard && q.timeUsed + actionCost(ruled,q) > def.limit) return stopPlan("剩餘時光不足。");
-      if (ruled.confirm && !window.confirm("確定" + ruled.label + "？")) return stopPlan("已取消交易。");
+      if (ruled.confirm && !window.confirm("確定" + ruled.label + "？")) return stopPlan("已取消本次行動。");
       return submit({ actionId:plan.step.actionType, runId:q.runId, revision:q.revision,
         id:plan.id + ":" + plan.index }, plan);
     }
@@ -712,12 +794,32 @@ var flowEndings = [
     feedback("目前由規則之書講述。可以點選或輸入目前的行動卡名稱。");
     return false;
   }
-  async function freeInput(textOverride, continuation){
+  function explicitCast(state,text,index){
+    if (index!==undefined){
+      const skill=state.skills[index];
+      return Number.isSafeInteger(index) && index>=0 && customSkillStatus(state,skill) ? {id:skillId(index),name:skill.name} : {error:"你沒有選擇可用的自創權柄。"};
+    }
+    const normalized=text.normalize("NFKC").trim();
+    const starts=/^(?:我(?:想|要|試著|打算|先)?)?\s*(?:施放|施展|使用|發動|啟動|用)\s*(?:權柄\s*[：:]?\s*)?[「『〈【"]?/.exec(normalized);
+    const named=starts ? normalized.slice(starts[0].length) : /^\s*[「『〈【"]/.test(normalized) ? normalized.slice(1) : "";
+    if (!named) return null;
+    const matches=state.skills.map((skill,i)=>({skill,i,name:skill.name?.normalize("NFKC")}))
+      .filter(e=>e.name && customSkillStatus(state,e.skill) && named.startsWith(e.name))
+      .sort((a,b)=>b.name.length-a.name.length);
+    if (!matches.length) return /^(?:我)?\s*(?:施放|施展|發動|啟動|使用權柄)/.test(normalized) ? {error:"沒有找到這項已核定的自創權柄。"} : null;
+    if(matches[1]?.name.length===matches[0].name.length) return {error:"有多項同名權柄，請從權柄面板選擇。"};
+    return {id:skillId(matches[0].i),name:matches[0].skill.name};
+  }
+  async function freeInput(textOverride, continuation, castIndex){
     if (inputLocked(continuation) || waiting()) return false;
     var input = $("free-input");
     var text = (typeof textOverride === "string" ? textOverride : input.value).trim();
     if (!text) return false;
     if (text.length > 240){ feedback("請將行動縮短到 240 個字元內。"); return false; }
+    const cast=explicitCast(S,text,castIndex);
+    if (cast?.error) return stopPlan(cast.error);
+    const castStatus=cast && customSkillStatus(S,S.skills[Number(cast.id.slice(6))]);
+    if (cast && (!castStatus?.uses || castStatus.cooldown)) return stopPlan("這項權柄目前尚未解鎖、次數已用完或正在冷卻。");
     input.value = "";
     if (QuestIntentProtocol.blocked.test(text) || RULING_BLOCKED.test(text)){
       feedback("自由行動不能直接改寫金幣、骰值或任務結果。請描述旅人在現場的做法。");
@@ -725,7 +827,12 @@ var flowEndings = [
     }
     var completed=completedRulingReason({world:catFreeFacts(S).world,sceneId:S.questRun.sceneId},text);
     if (completed) return stopPlan(completed);
+    if (!cast && !continuation && standaloneWithdrawal(text)){
+      return continuePlan({protocol:RULING_VERSION,id:S.questRun.runId+":free:"+S.questRun.revision,index:0,
+        step:authorityStep("leave_quest","self"),remainder:""});
+    }
     if (!Teller.on){
+      if (cast) return stopPlan("自由描述施放需要在線說書人；離線時可用已有的施放選項。");
       if (continuation) { feedback("說書人目前離線，已完成的步驟仍保留。可以稍後繼續。"); return false; }
       var sent = offlineInput(text);
       if (!sent && !input.value) input.value = text;
@@ -735,7 +842,7 @@ var flowEndings = [
     if ($("view-game").hidden) return false;
     try { if (!S.devDirty && !sameSlot()){ feedback("存檔已變更，請重新讀取。"); return false; } }
     catch (err){ feedback("目前無法讀取存檔。"); return false; }
-    var task = buildQuestIntentContext(S);
+    var task = {...buildQuestIntentContext(S),selectedCast:cast};
     intentRequest = request;
     updateInputState();
     var timer, response, failureCode, expired = false;
@@ -780,6 +887,7 @@ var flowEndings = [
       var prepared=prepareFreeProposal(proposal,text,S);
       if (prepared.error) return stopPlan(prepared.error);
       var proposedStep=prepared.step;
+      if (proposedStep.skillId!==(cast?.id || "")) return stopPlan("這步沒有使用你選定的權柄，未結算或消耗資源。");
       if (index === 2 && prepared.remainder) return stopPlan("一則行動最多三步，請將後續行動分開輸入。");
       if (index===2 && proposedStep.followUp) return stopPlan("這筆條件交易需留下成交步驟。請另行議價。");
       var checked = resolveFreeAction(proposedStep, S);
@@ -789,14 +897,14 @@ var flowEndings = [
       return continuePlan({ protocol:RULING_VERSION, id:continuation?.id || request.runId + ":free:" + request.revision,
         index:index, step:proposedStep, remainder:prepared.remainder, continuation:continuation });
     }
-    var result = response && response.ok && QuestIntentProtocol.validate(response.result);
+    var result = !cast && response && response.ok && QuestIntentProtocol.validate(response.result);
     if (!result){
       if (!input.value) input.value = text;
       var code=response?.error || failureCode;
       rulingDiagnostic("cat","response",code || (expired?"timeout":"empty"),{ scene:task.sceneId,protocol:RULING_VERSION });
       var notice={ format:"說書人回覆格式不合格。可將動作分開輸入，或用固定選項。",
         reference:"說書人引用了目前不可用的對象、工具或線索。請選現場已知的手段。",
-        "skill-availability":"這項權柄目前不可使用。", busy:"說書人 API 暫時拒絕請求，請稍後再試。",
+        "skill-availability":"這項權柄目前不可使用。", "skill-authorization":"說書人沒有使用你指定的權柄，這步未結算。", busy:"說書人 API 暫時拒絕請求，請稍後再試。",
         "quest-context":"目前的行動或場景資訊超過說書人能處理的範圍。", key:"說書人 API 未授權。請檢查說書人之席。",
         model:"說書人 API 找不到目前選用的模型。", api:"說書人 API 暫時無法連線。" };
       feedback(expired ? "說書人判讀逾時，可以重試或使用固定選項。" : notice[code] || "說書人未能判讀，可以重試或使用固定選項。");
@@ -837,6 +945,7 @@ var flowEndings = [
     var why = action?.error || guard(action, S, request.actionId);
     if (why){ feedback(why); return false; }
     if (S.hp <= 0) return terminate("hp", request.id);
+    if (action.exitQuest) return terminate("abandoned",request.id,true);
     var read = readAction(action, q, S);
     if (read){
       if (!plan){ showRead(read); return true; }
@@ -1052,13 +1161,16 @@ var flowEndings = [
     state.log.push({ type:"ending", turn:state.turnsUsed, ending:state.ending, quest:state.quest,
       grade:result.grade || null, reason:reason || null, timeUsed:q.timeUsed });
   }
-  function terminate(reason, id){
+  function terminate(reason, id, returnToHall){
     var draft = clone(S);
     draft.questRun.lastActionId = id;
     draft.questRun.revision++;
     markResult(draft, reason);
     if (!persist(draft)) return false;
-    finish();
+    if (finish() && returnToHall){
+      showView("start");
+      showHallHome();
+    }
     return true;
   }
   function creditResult(state){
@@ -1397,6 +1509,22 @@ var flowEndings = [
         (status.cooldown ? " · 冷卻 " + status.cooldown + " 幕" : "") + "。" + customStageText(status.stage);
       panel.appendChild(line);
       if (!status.uses || status.cooldown) return;
+      const castForm=document.createElement("form");
+      const castText=document.createElement("input");
+      const castButton=document.createElement("button");
+      castText.type="text"; castText.maxLength=240;
+      castText.placeholder="描述想用這項權柄做什麼、對誰使用";
+      castText.setAttribute("aria-label","描述 "+entry.skill.name+" 的用途");
+      castButton.type="submit"; castButton.className="btn ghost"; castButton.textContent="施放「"+entry.skill.name+"」";
+      castForm.onsubmit=function(event){
+        event.preventDefault();
+        if (S!==savedState || S.questRun!==q || inputLocked() || waiting()) return;
+        const use=castText.value.trim();
+        if (!use) { castText.focus(); return; }
+        castButton.disabled=true;
+        freeInput(use,null,Number(entry.id.slice(6))).then(ok=>{if(ok)castText.value="";}).finally(()=>{castButton.disabled=false;});
+      };
+      castForm.append(castText,castButton); panel.appendChild(castForm);
       status.stage.effects.forEach(function(effect){
         if (effect.type === "check"){
           task.actions.filter(a=>a.check && (effect.attr === "all" || a.check[0] === effect.attr) && !a.condition).forEach(function(a){
@@ -1558,7 +1686,8 @@ var flowEndings = [
       return freeInput(textOverride);
     },
     renderDialogue:renderCatDialogue, clearView:clearView, inputFeedback:inputFeedback, showHallFlow:showHallFlow,
-    buildQuestIntentContext:buildQuestIntentContext, resolveFreeAction:resolveFreeAction, prepareFreeProposal:prepareFreeProposal };
+    buildQuestIntentContext:buildQuestIntentContext, resolveFreeAction:resolveFreeAction, prepareFreeProposal:prepareFreeProposal,
+    castInput:function(index,text){ return freeInput(text,null,index); }, explicitCast:explicitCast };
 })();
 
 

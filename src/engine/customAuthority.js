@@ -3,17 +3,17 @@ import { CUSTOM_VERSION, RULING_ATTRS, rulingObject, rulingEnum, rulingArray, ru
 
 const CUSTOM_EFFECTS = Object.freeze({
   check:{ label:"指定屬性檢定加值", unit:"點", max:4 },
-  strike:{ label:"對野狗的正面應對或威嚇檢定加值", unit:"點", max:5 },
-  ward:{ label:"應付野狗時抵銷當次失敗造成的生命損失", unit:"HP", max:8 },
-  brace:{ label:"以身體暫時支撐木架（下一動作仍受定身）", unit:"重量", max:6 },
-  lift:{ label:"短暫浮托貨箱或木架，總重量上限", unit:"重量", max:4 },
-  blink:{ label:"自身閃現到勘察過的破窗落腳處，不能穿牆，距離上限", unit:"公尺", max:6 },
-  veil:{ label:"避開野狗觀察的敏捷檢定加值", unit:"點", max:5 },
-  influence:{ label:"向魚販議價的交涉檢定加值", unit:"點", max:5 },
-  read:{ label:"試探在場魚販未告知的任務線索，檢定加值", unit:"點", max:5 },
-  animal:{ label:"安撫可接近的煤球或理解野狗，檢定加值", unit:"點", max:5 },
+  strike:{ label:"正面應對或威嚇的檢定加值", unit:"點", max:5 },
+  ward:{ label:"抵銷適用遭遇失敗造成的生命損失", unit:"HP", max:8 },
+  brace:{ label:"以身體暫時支撐結構（下一動作仍受定身）", unit:"重量", max:6 },
+  lift:{ label:"短暫浮托可移動物件或結構，總重量上限", unit:"重量", max:4 },
+  blink:{ label:"自身閃現到可見且可用的落點，不能穿牆，距離上限", unit:"公尺", max:6 },
+  veil:{ label:"避開觀察的敏捷檢定加值", unit:"點", max:5 },
+  influence:{ label:"交易等交涉的檢定加值", unit:"點", max:5 },
+  read:{ label:"探查在場人物知道的未知線索，檢定加值", unit:"點", max:5 },
+  animal:{ label:"安撫或理解可接近的動物，檢定加值", unit:"點", max:5 },
   restore:{ label:"回復自身生命（受最大值限制）", unit:"HP", max:8 },
-  shrink:{ label:"自己縮小，通過勘察過的破窗，仍須攀爬；距離上限", unit:"公尺", max:4 },
+  shrink:{ label:"縮小自身以通過勘察過的窄口，仍須完成適用檢定；距離上限", unit:"公尺", max:4 },
   focus:{ label:"持開鎖工具時的檢定加值", unit:"點", max:4 }
 });
 const CUSTOM_COSTS = Object.freeze({
@@ -214,6 +214,32 @@ function customFee(stage, state, limit) {
   return fee;
 }
 
+// Shared by runtime scene adapters and the universal skill review. Facts come from code,
+ // never from the model's proposed DC, assumed state, description or promised outcome.
+function authorityEffectFits(effect, facts) {
+  if (!effect || !Object.hasOwn(CUSTOM_EFFECTS,effect.type) || !Number.isSafeInteger(effect.power) ||
+      effect.power<1 || effect.power>CUSTOM_EFFECTS[effect.type].max ||
+      !facts || facts.reachable===false || !facts.effects?.includes(effect.type)) return false;
+  if (effect.scope!=="standard" && !facts.scopes?.includes(effect.scope)) return false;
+  if (effect.type==="check" && (!RULING_ATTRS.includes(facts.attr) ||
+      effect.attr!=="all" && effect.attr!==facts.attr || effect.attr==="all" && effect.power>CUSTOM_LIMITS.checkAllMax)) return false;
+  const activeLimits=effect.type==="blink" || effect.type==="shrink" ? ["distance"] :
+    effect.type==="lift" || effect.type==="brace" ? ["load"] : [];
+  return activeLimits.every(key=>facts[key]===undefined || Number.isFinite(facts[key]) && facts[key]>=0 && effect.power>=facts[key]);
+}
+
+function customCastActivation(state, id, type, limit) {
+  const match=typeof id==="string" && /^skill_(0|[1-9]\d*)$/.exec(id);
+  const index=match ? Number(match[1]) : -1;
+  const skill=Number.isSafeInteger(index) && index>=0 ? state.skills?.[index] : null;
+  const status=customSkillStatus(state,skill);
+  const effect=status?.stage.effects.find(e=>e.type===type);
+  if (!effect || !status.uses || status.cooldown)
+    return { error:"權柄未持有、未解鎖、耗盡、仍在冷卻，或不包含這項用法。" };
+  const fee=customFee(status.stage,state,limit);
+  return fee.error ? fee : { index,stage:status.stage,effect,fee };
+}
+
 function payCustomAuthority(state, activation) {
   const skill = state.skills[activation.index], stage = activation.stage, fee = activation.fee;
   skill.spent = (skill.spent || 0) + 1;
@@ -228,4 +254,4 @@ function payCustomAuthority(state, activation) {
   }
 }
 
-export { CUSTOM_EFFECTS, CUSTOM_COSTS, CUSTOM_SCOPES, CUSTOM_SCOPE_OPTIONS, CUSTOM_LIMITS, CUSTOM_SKILL_SCHEMA, CUSTOM_GENERATION_SCHEMA, CUSTOM_REVIEW_SCHEMA, validateCustomSkill, prepareGeneratedSkill, customStage, customStageText, createCustomAuthority, customSkillStatus, customFee, payCustomAuthority };
+export { CUSTOM_EFFECTS, CUSTOM_COSTS, CUSTOM_SCOPES, CUSTOM_SCOPE_OPTIONS, CUSTOM_LIMITS, CUSTOM_SKILL_SCHEMA, CUSTOM_GENERATION_SCHEMA, CUSTOM_REVIEW_SCHEMA, validateCustomSkill, prepareGeneratedSkill, customStage, customStageText, createCustomAuthority, customSkillStatus, customFee, authorityEffectFits, customCastActivation, payCustomAuthority };

@@ -1,6 +1,6 @@
 
 import { CAT_QUEST_CORE } from '../data/quests/cat.js';
-import { CUSTOM_EFFECTS, customSkillStatus, customFee } from '../engine/customAuthority.js';
+import { CUSTOM_EFFECTS, customSkillStatus, customCastActivation, authorityEffectFits } from '../engine/customAuthority.js';
 import { RULING_VERSION } from '../teller/rulingProtocol.js';
 
 const CAT_FREE = {
@@ -18,8 +18,42 @@ const CAT_FREE = {
   reward_quote:{ scenes:["return"], note:"交付前談謝禮，targetId=client，method 可省略或填 threat；本步不交付、不領錢。" },
   identify_cat:{ scenes:["return"], note:"請老婆婆核對已安全帶回的貓，targetId=client，不結算。" },
   invoke:{ scenes:["investigate","entrance","rescue","trust","dog","return"], note:"發動一種當前階段的特殊效果。method=能力 type、skillId=持有權柄。按當前 abilities 公開對象與範圍選用。" },
-  wait:{ scenes:["investigate","entrance","rescue","trust","dog","return","offer"], note:"原地等一幕。targetId=self。消耗委託時間並推進冷卻或副作用。" }
+  wait:{ scenes:["investigate","entrance","rescue","trust","dog","return","offer"], note:"原地等一幕。targetId=self。消耗委託時間並推進冷卻或副作用。" },
+  shift_load:{ scenes:["rescue"], internal:true },
+  leave_quest:{ scenes:["offer","investigate","entrance","rescue","trust","dog","return"], internal:true }
 };
+// Domain adapters bind a reusable player goal and method to a world-owned operation.
+const CAT_ATTEMPTS = [
+  {intent:"quote",targetId:"fishmonger",method:"appeal",actionType:"negotiate",ruleMethod:"discount",scene:"investigate",at:"vendor",note:"按商品與已知理由議價，成功只報價。"},
+  {intent:"quote",targetId:"fishmonger",method:"pressure",actionType:"negotiate",ruleMethod:"pressure",scene:"investigate",at:"vendor",note:"嘗試威嚇以取得報價，冒著關係惡化的代價。"},
+  {intent:"quote",targetId:"fishmonger",method:"bluff",actionType:"negotiate",ruleMethod:"bluff",scene:"investigate",at:"vendor",note:"以說辭爭取報價，虛構說法不會變成線索。"},
+  {intent:"exchange",targetId:"fishmonger",method:"labor",actionType:"negotiate",ruleMethod:"work_exchange",scene:"investigate",at:"vendor",note:"魚販只同意搬貨換一份魚乾。確認後工作並領取。"},
+  {intent:"inquire",targetId:"fishmonger",method:"ask",actionType:"vendor",scene:"investigate",at:"vendor",note:"詢問魚販已知的線索，不交易。"},
+  {intent:"access",targetId:"owner",method:"bluff",actionType:"deceive",scene:"entrance",note:"向老闆說謊借鑰匙，可能被識破。"},
+  {intent:"access",targetId:"window",method:"climb",actionType:"cross",ruleMethod:"climb",scene:"entrance",note:"經實際破窗攀入，可使用疊箱或穩固繩索。"},
+  {intent:"move_load",targetId:"cargo",method:"push",actionType:"shift_load",ruleMethod:"push",scene:"rescue",note:"從安全地面徒手推移可接近的貨箱；重量、支撐與角色力量決定檢定，不能改成拉繩。"},
+  {intent:"move_load",targetId:"cargo",method:"pull",actionType:"shift_load",mustUse:"rope",scene:"rescue",note:"仍有貨箱、已勘察木架且持有麻繩時，拉開貨箱而不抬木架。"},
+  {intent:"free_target",targetId:"shelf",method:"lever",actionType:"leverage",scene:"rescue",note:"用實際能承力的槓桿或支點救援。"},
+  {intent:"withdraw",targetId:"self",method:"leave",actionType:"leave_quest",note:"拒絕或中止委託並返回大廳；需玩家確認。"}
+];
+
+function catAvailableAttempts(q){
+  return CAT_ATTEMPTS.filter(rule=>(!rule.scene || rule.scene===q.sceneId) && (!rule.at || rule.at===q.locationId));
+}
+
+function catAttemptStep(step,state){
+  if (step.actionType!=="attempt") return step;
+  if (step.intent==="observe" && step.method==="look") {
+    const {intent,...rest}=step;
+    return { ...rest,actionType:"inspect",method:"" };
+  }
+  const rule=CAT_ATTEMPTS.find(row=>row.intent===step.intent && row.targetId===step.targetId && row.method===step.method);
+  if (!rule) return { error:"理解你提出的方法，但這個對象目前沒有可驗證的對應效果。" };
+  if (!catAvailableAttempts(state.questRun).includes(rule)) return { error:"這個位置還不能接觸指定對象。先到對方所在位置再嘗試。" };
+  const {intent,...rest}=step;
+  const toolIds=!step.toolIds.length && rule.mustUse && state.questRun.questInventory[rule.mustUse] ? [rule.mustUse] : step.toolIds;
+  return { ...rest,actionType:rule.actionType,method:rule.ruleMethod || "",toolIds };
+}
 const CAT_CAPABILITY_TARGETS = {
   strike:{ dog:["dog"] }, ward:{ dog:["dog"] }, brace:{ rescue:["shelf"] },
   lift:{ rescue:["cargo","shelf"] }, blink:{ entrance:["window"] }, veil:{ dog:["alley_exit"] },
@@ -89,7 +123,7 @@ function catFreeFacts(state) {
   return {
     protocol:RULING_VERSION, tools, abilities, statuses:{ rooted:Math.max(0,b.rooted-state.turnsUsed),
       numb:Math.max(0,b.numb-state.turnsUsed), temporarySupport:b.supportUntil > state.turnsUsed },
-    operations:Object.entries(CAT_FREE).filter(([id,rule]) => rule.scenes.includes(q.sceneId) &&
+    operations:Object.entries(CAT_FREE).filter(([id,rule]) => !rule.internal && rule.scenes.includes(q.sceneId) &&
       !catStatusBlock(state,id) &&
       (!CAT_MARKET_OPERATIONS.includes(id) || (market && !market.caughtStealing)) &&
       (id!=="visit_market" || !market) &&
@@ -99,6 +133,7 @@ function catFreeFacts(state) {
       })))
       .map(([actionType,rule]) => ({ actionType, description:rule.note,
         ...(CAT_MARKET_OPERATIONS.includes(actionType) ? {targetIds:["fishmonger"]} : {}) })),
+    affordances:catAvailableAttempts(q).map(({intent,targetId,method,note})=>({id:`try_${intent}_${method}`,intent,targetId,method,note})),
     stock:market ? { items:def.items, prices:def.prices, stock:market.stock, attitude:market.attitude,
       quote:market.quote, laborAvailable:!market.worked } : null,
     world:{ commissionAccepted:q.accepted, catFreed:!q.cat.trapped && q.warehouse.entered,
@@ -153,7 +188,7 @@ function catDiscount(state, step, activation) {
     return { error:"先到魚販攤位，才能和魚販商量貨價。" };
   if (shop.caughtStealing) return { error:"魚販發現偷竊，拒絕與你交易。" };
   const lines=catOrder(step,def);
-  if (!lines || !lines.length && step.method!=="threat") return { error:"請指定有效品項及數量。同一商品只能列一次。" };
+  if (!lines || !lines.length && !["threat","pressure"].includes(step.method)) return { error:"請指定有效品項及數量。同一商品只能列一次。" };
   const short=lines.find(line=>line.quantity>shop.stock[line.itemId]);
   if(short) return { error:def.items[short.itemId]+"庫存不足（剩 "+shop.stock[short.itemId]+" 份）。" };
   const id=lines[0]?.itemId;
@@ -185,7 +220,7 @@ function catDiscount(state, step, activation) {
         return quote?.labor ? "魚販交給你搬貨換得的"+title+"。" : "你付了 "+due+" 金幣，取得"+title+"。";
       }, { confirm:true });
   }
-  if (!["discount","mission","labor","threat"].includes(step.method) ||
+  if (!["discount","mission","labor","threat","pressure","bluff","work_exchange"].includes(step.method) ||
       (activation && !["discount","mission"].includes(step.method)))
     return { error:"請使用魚販可接受的協商條件。" };
   if (step.method === "threat") {
@@ -198,11 +233,27 @@ function catDiscount(state, step, activation) {
     }, { partial:true });
   }
   if (shop.attitude <= -2) return { error:"魚販只願按牌價出售。" };
+  if (step.method==="pressure" && !lines.length){
+    return catRule(state,"威嚇魚販要求讓步",1,(run,actor,ok)=>{
+      const m=def.editMarket(run);
+      m.attitude=ok?Math.max(-2,m.attitude-1):-2;
+      if (!m.quote?.labor) m.quote=null;
+      return ok?"魚販被嚇住，問你究竟要問哪件商品。尚未報價或成交。":"魚販拒絕讓步，態度轉為敵對。沒有成交。";
+    },{check:["魅",shop.attitude<0?18:16],confirm:true,rollIntent:"threaten",failureKey:catFailureKey(step,[shop.attitude])});
+  }
   const mission=step.tradeReason==="mission" || step.method==="mission";
   if (mission && !q.accepted) return { error:"你還沒有接下老婆婆的委託，魚販不採用受託理由。可以按普通買賣議價。" };
-  if (step.method === "labor") {
+  if (["labor","work_exchange"].includes(step.method)) {
     if (shop.worked || id !== "fish" || qty !== 1 || step.price) return { error:"魚販只願換一次，搬貨換一份魚乾。" };
     if (activation) return { error:"用搬貨條件交換不需權柄。" };
+    if (step.method==="work_exchange") return catRule(state,"搬貨換取一份魚乾",1,run=>{
+      const m=def.editMarket(run);
+      m.worked=true;
+      m.stock.fish--;
+      if (m.quote?.item==="fish" || m.quote?.order?.some(line=>line.itemId==="fish")) m.quote=null;
+      run.questInventory.fish=(run.questInventory.fish || 0)+1;
+      return "你把貨搬到攤後。魚販按約交給你一份魚乾。";
+    },{moves:true,confirm:true});
     return catRule(state,"替魚販搬貨，換一份魚乾的兌換資格",1,run => {
       const m = def.editMarket(run);
       m.worked = true;
@@ -216,6 +267,27 @@ function catDiscount(state, step, activation) {
   const minimum = Math.max(qty, price - (qty > 1 ? 2 : 1));
   if (step.price && (step.price < minimum || step.price >= price))
     return { error:"魚販只會考慮有限折扣。" };
+  if (["pressure","bluff"].includes(step.method)) {
+    if (quote && quote.price<=(step.price || minimum)) return catRule(state,"查看已取得的魚販報價",0,
+      () => "魚販維持剛才的報價，共 " + quote.price + " 金幣。尚未成交。");
+    if (step.method==="bluff" && shop.lieExposed) return {error:"魚販先前已識破你的說法，不接受同類說辭。"};
+    const pressure=step.method==="pressure";
+    return catRule(state,pressure?"威嚇魚販要求折扣":"用虛構說辭爭取折扣",1,(run,actor,ok)=>{
+      const m=def.editMarket(run);
+      if (pressure || !ok){
+        m.attitude=ok ? Math.max(-2,m.attitude-1) : -2;
+        if (!ok && !pressure) m.lieExposed=true;
+      }
+      if (!ok){
+        m.quote=null;
+        return pressure?"魚販拒絕降價，態度轉為敵對。":"魚販識破說辭，拒絕議價。";
+      }
+      const offered=step.price || minimum;
+      m.quote=lines.length===1 ? {item:id,quantity:qty,price:offered} : {order:lines,price:offered};
+      return (pressure?"魚販勉強讓價，但態度轉冷。":"魚販暫且相信你的說法。")+"總價 "+offered+" 金幣，尚未成交。";
+    },{check:["魅",(pressure?16:15)+(shop.attitude<0?2:0)],confirm:true,rollIntent:pressure?"threaten":"lie",
+      failureKey:catFailureKey(step,[orderKey,shop.attitude])});
+  }
   const dc = 13 - (mission ? 1 : 0) - (qty > 1 ? 1 : 0) + (shop.attitude < 0 ? 2 : 0);
   const grounds = mission ? "你說明已接下找貓委託。" : "";
   if (quote && quote.price <= (step.price || minimum)) return catRule(state,"詢問現有報價",0,
@@ -245,7 +317,7 @@ function catCross(state, step, activation) {
   const armored = state.equip?.armor === "舊皮甲";
   if (step.method === "blink" || step.method === "shrink") {
     const effect = activation?.effect;
-    if (!effect || effect.type !== step.method || !q.objects.entranceChecked || effect.power < CAT_WINDOW_REACH ||
+    if (!effect || effect.type !== step.method || !authorityEffectFits(effect,{effects:[step.method],scopes:["standard"],reachable:q.objects.entranceChecked,distance:CAT_WINDOW_REACH}) ||
         (armored && effect.type === "blink") || step.toolIds.length)
       return { error:"需要相符的權柄、足夠距離、看得見的落腳處與可通過的窗框。" };
     if (effect.type==="shrink"){
@@ -326,15 +398,15 @@ function catInvoke(state, step, activation) {
       });
     case "lift": {
       const load = def.warehouseProps.crateWeight, rack = def.warehouseProps.rackWeight;
-      if ((step.targetId === "cargo" && (q.warehouse.loadRemoved || e.power < load)) ||
-          (step.targetId === "shelf" && e.power < rack + (q.warehouse.loadRemoved ? 0 : load)))
+      if ((step.targetId === "cargo" && q.warehouse.loadRemoved) || !authorityEffectFits(e,{effects:["lift"],
+        scopes:step.targetId==="cargo"?["cargo"]:["frame"],load:step.targetId==="cargo"?load:rack + (q.warehouse.loadRemoved ? 0 : load)}))
         return { error:"重量超過這一階的浮托上限，或物件已經移開。" };
       return catRule(state,"浮托" + (step.targetId === "cargo" ? "貨箱" : "木架"),1,(run,actor) =>
         step.targetId === "cargo" ? def.actions.remove_load.apply(run,actor) : def.freeCat(run));
     }
     case "brace": {
       const load = def.warehouseProps.rackWeight + (q.warehouse.loadRemoved ? 0 : def.warehouseProps.crateWeight);
-      if (load > e.power || q.warehouse.shelfSupported || catFreeState(q).supportUntil > state.turnsUsed)
+      if (!authorityEffectFits(e,{effects:["brace"],scopes:["frame"],load}) || q.warehouse.shelfSupported || catFreeState(q).supportUntil > state.turnsUsed)
         return { error:"目前的木架不需支撐或超過核定承重。" };
       return catRule(state,"以身體支住木架",1,(run,actor) => {
         editCatFreeState(run).supportUntil = catFreeState(run).rooted;
@@ -363,21 +435,16 @@ function catOperation(state, step) {
     return { error:"這項操作不接受交易或額外參數。" };
   if (step.evidenceIds.length && !["reason","negotiate"].includes(step.actionType))
     return { error:"這項操作不接受線索參數。" };
-  if (step.toolIds.length && !["cross","leverage","carry","force_carry"].includes(step.actionType))
+  if (step.toolIds.length && !["cross","leverage","carry","force_carry","shift_load"].includes(step.actionType))
     return { error:"這項操作不接受工具參數。" };
-  if (step.method && !["cross","invoke","negotiate","reward_quote"].includes(step.actionType))
+  if (step.method && !["cross","invoke","negotiate","reward_quote","shift_load"].includes(step.actionType))
     return { error:"這項操作沒有這種手段。" };
   let activation = null;
   if (step.skillId) {
-    const index = /^skill_(\d+)$/.exec(step.skillId)?.[1];
-    const status = index == null ? null : customSkillStatus(state,state.skills[index]);
     const type = step.actionType === "negotiate" ? "influence" : step.method;
-    const effect = status?.stage.effects.find(effect => effect.type === type);
-    if (!effect || !status.uses || status.cooldown) return { error:"權柄未持有、未解鎖、耗盡或仍在冷卻。" };
-    if (!catScopeAllows(effect,step)) return { error:"手段或目標超出權柄的核定範圍。" };
-    const fee = customFee(status.stage,state,def.limit);
-    if (fee.error) return fee;
-    activation = { index:Number(index),stage:status.stage,effect,fee };
+    activation=customCastActivation(state,step.skillId,type,def.limit);
+    if (activation.error) return activation;
+    if (!catScopeAllows(activation.effect,step)) return { error:"手段或目標超出權柄的核定範圍。" };
   }
   let action;
   switch (step.actionType) {
@@ -428,6 +495,25 @@ function catOperation(state, step) {
       action=catRule(state,"請老婆婆確認煤球",0,()=>"老婆婆認出煤球尾尖的白毛。牠仍在你的照料下，還未交付。"); break;
     case "cross": action = catCross(state,step,activation); break;
     case "leverage": action = catLeverage(state,step); break;
+    case "shift_load": {
+      if (step.targetId!=="cargo" || !q.cat.trapped || q.warehouse.loadRemoved)
+        return {error:"沒有仍需移開的貨箱。"};
+      const push=step.method==="push";
+      if (step.method && !push) return {error:"移動貨箱需要指定可執行手段。"};
+      if (!q.objects.shelfChecked || push && step.toolIds.length || !push && (!q.questInventory.rope || step.toolIds.length!==1 || step.toolIds[0]!=="rope"))
+        return {error:push?"要先勘察貨箱並站到能直接推動的位置。":"要先勘察木架旁的貨箱，並用自己持有的麻繩從地面拉動。"};
+      action=catRule(state,push?"徒手推離貨箱":"用麻繩從地面把貨箱拖離木架",1,(run,actor,ok)=>{
+        if (ok) return def.actions.remove_load.apply(run);
+        run.warehouse.unstable=true;
+        return "貨箱沒有拖開，木架被拉得晃動。煤球仍受困。";
+      },{moves:true,check:["力",(q.warehouse.shelfSupported?10:12)+(push?def.warehouseProps.crateWeight:0)],rollIntent:"help",
+        failureKey:catFailureKey(step,[q.warehouse.shelfSupported])});
+      break;
+    }
+    case "leave_quest":
+      if (step.targetId!=="self" || q.result || q.cat.returned) return {error:"目前沒有可以中止的委託。"};
+      action=catRule(state,q.accepted?"中止委託並返回大廳":"拒絕委託並返回大廳",0,()=>"",
+        {confirm:true,exitQuest:true}); break;
     case "invoke": action = catInvoke(state,step,activation); break;
     case "carry": {
       const error = def.captureGuard(q);
@@ -489,4 +575,4 @@ function catOperation(state, step) {
   return action;
 }
 
-export { CAT_WINDOW_REACH, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows };
+export { CAT_WINDOW_REACH, catAttemptStep, catFreeFacts, catFreeState, editCatFreeState, catStatusBlock, catOperation, catConditionalPurchase, catFixedAttemptKey, catRepeatedFailure, catRecordFailure, catScopeAllows };

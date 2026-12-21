@@ -72,6 +72,7 @@ const MANIFEST = [
   'data/quests/cat.js',
   'quests/catFreedom.js',
   'engine/authorityIntent.js',
+  'engine/authorityUniversal.js',
   'engine/authorityBalance.js',
   'quests/catActions.js',
   'engine/guard.js',

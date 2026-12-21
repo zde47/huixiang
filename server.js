@@ -421,7 +421,7 @@ async function callOpenAI(job){
   const full = { model, messages, max_tokens: job.maxOut || job.maxTokens || 2000 };
   if (!c.noTemp && !job.noTemperature) full.temperature = job.temperature ?? 0.2;
   full.response_format = { type:"json_schema", json_schema:{ name:"teller", strict:false, schema: job.schema } };
-  if (c.effort || /qwen3|deepseek|gpt-5|^o[134]/i.test(model)) full.reasoning_effort = "low";
+  if (!/^gpt-4\.1(?:-|$)/i.test(model) && (c.effort || /qwen3|deepseek|gpt-[56]|^o[134]/i.test(model))) full.reasoning_effort = "low";
   const headers = Object.assign({ "content-type":"application/json" }, key ? { authorization:"Bearer " + key } : {});
   if (PROVIDER === "openrouter") headers["x-title"] = "huixiang";
   const request = async (body,mode) => {
@@ -805,7 +805,8 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/api/teller/config" || url.pathname === "/api/teller/config/test" || url.pathname === "/api/teller/config/models"){
     if (!CONFIG_ON || !localOnly(req)) return send(res, 404, { ok:false });
     if (req.method === "GET" && url.pathname === "/api/teller/config") return send(res, 200,
-      { ...configView(),authorityVersion:(await sharedAuthority).AUTH_BALANCE_VERSION });
+      { ...configView(),authorityVersion:(await sharedAuthority).AUTH_BALANCE_VERSION,
+        freeActionVersion:(await sharedRuling).RULING_POLICY_VERSION });
     if (req.method !== "POST" || !/^application\/json/.test(req.headers["content-type"] || "")) return send(res, 400, { ok:false });
     let body;
     try { body = await readBody(req); } catch (e){ return send(res, 400, { ok:false }); }

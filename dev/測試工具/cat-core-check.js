@@ -915,7 +915,7 @@ async function checkInBrowser(){
     try {
       WebTeller.setPref("claude");
       WebTeller.setSample(async (prompt, params) => {
-        verify(prompt.includes("free-action-v2") && prompt.includes("不可虛構"), "new intent prompt used");
+        verify(prompt.includes("free-action-v2") && prompt.includes("affordances") && prompt.includes("assessment.purpose") && prompt.includes("可驗證效果"), "new intent prompt used");
         equal(params.modelTier, "quick", "existing artifact model setting");
         return { text:JSON.stringify(result) };
       });
@@ -1785,9 +1785,11 @@ async function checkInBrowser(){
     saveGame();
     simulated(()=>v2(authorityStep("invoke","shelf",{ method:"brace",skillId:"skill_0" }),"用鐵棍撬開這端"));
     const post=Teller._post;
-    Teller._post=(kind,body)=>body.text==="用鐵棍撬開這端" ?
+    Teller._post=(kind,body)=>/^(?:再)?用鐵棍撬開這端$/.test(body.text) ?
       Promise.resolve(v2(authorityStep("leverage","shelf",{ toolIds:["iron_bar"] }))) : post(kind,body);
-    verify(await say("石化抵住木架再用鐵棍撬開這端"),"brace starts");
+    equal(await say("用身體抵住木架"),false,"unrequested power proposal is blocked");
+    equal(S.skills[0].spent,0,"unrequested power was not spent");
+    verify(await say("施放〈背負岩脊〉抵住木架，再用鐵棍撬開這端"),"brace starts");
     await settleV2();
     verify(!q().cat.trapped && !q().warehouse.shelfSupported,"temporary support releases without becoming a permanent brace");
     verify(loadGame(),"resume after skill use");
@@ -1856,6 +1858,46 @@ async function checkInBrowser(){
     equal(requests.join("/"),unsupported+"/"+alternative,"player consent creates a new review of the visible wish");
     equal(activeTraveler(loadMeta()).customLib.length,0,"consent alone does not grant the new skill");
     closeHomeModal();
+  });
+
+  await checkAI("自由裁定：搬運交換工作、庫存及重複領取",async()=>{
+    investigate();act("詢問魚販");
+    const text="我替攤主把貨物搬到後頭，換一份魚乾。";
+    const confirm=window.confirm;
+    try {
+      simulated(({ctx})=>{
+        verify(ctx.task.affordances.some(a=>a.intent==="exchange" && a.method==="labor"),"trade affordance appears at the market");
+        return v2(authorityStep("attempt","fishmonger",{intent:"exchange",method:"labor",itemId:"fish",quantity:1}));
+      });
+      const before=snap(),time=q().timeUsed,gold=S.gold;
+      window.confirm=()=>false;
+      equal(await say(text),false,"cancel does not work or claim fish");
+      equal(snap(),before,"cancellation changes no save data");
+      window.confirm=()=>true;
+      verify(await say(text),"work submitted");
+      equal(q().timeUsed,time+1,"one measure of work");
+      equal(S.gold,gold,"no gold debit");
+      equal(q().questInventory.fish,1,"one fish handed over");
+      equal(q().market.stock.fish,3,"actual stock decremented");
+      verify(loadGame(),"reuse the saved market state");
+      equal(await say(text),false,"a second claim is denied after reload");
+      equal(q().questInventory.fish,1,"no duplicate reward");
+    } finally { window.confirm=confirm; }
+  });
+  await checkAI("自由裁定：拒絕委託，確認後返回大廳",async()=>{
+    start();
+    const text="我婉拒尋貓的邀請，想回大廳。";
+    const confirm=window.confirm;
+    try {
+      simulated(()=>v2(authorityStep("attempt","self",{intent:"withdraw",method:"leave"})));
+      window.confirm=()=>false;
+      equal(await say(text),false,"cancelled withdrawal");
+      verify(!q().result && !$("view-game").hidden,"still in the original offer");
+      window.confirm=()=>true;
+      verify(await say(text),"confirmed withdrawal");
+      equal(q().result.reason,"abandoned","uses the existing settlement path");
+      verify(!q().accepted && !q().result.completed && !$("view-start").hidden && !$("hall-home").hidden,"returns to hall without completing the quest");
+    } finally { window.confirm=confirm; }
   });
 
   const output = document.createElement("pre");

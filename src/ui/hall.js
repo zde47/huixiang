@@ -476,18 +476,11 @@ var openAuthority;
   var authorityRequest = null;
   function proposalHtml(approved){
     var design = approved.design;
-    var compared = approved.review.findings.map(function(finding){
-      var event = /^E/.test(finding.eventId) ? AUTH_EVENT_NAMES[Number(finding.eventId.slice(1))-1] :
-        { C01:"戰鬥後的精細操作",C02:"支撐後的救援",C03:"取證後的議價" }[finding.eventId];
-      var reference = SKILL_LIBRARY.find(sk=>sk.id===finding.reference)?.name || "無技能";
-      return "Lv." + finding.level + "・" + event + "・" + reference + "。" + finding.issue;
-    });
     return "<div class='verdict-card'><h3>〈" + esc(design.name) + "〉</h3>" +
-      sysNote("主神核准下列效果。可在新版找貓發動，每次從當階選用一項。") +
+      sysNote("主神核准下列權柄。每次選用當前階段的一項能力；適用對象、條件與風險依場景裁定。") +
       design.stages.map(function(stage){
         return "<p><b>Lv." + stage.level + "</b>　" + esc(customStageText(stage)) + "</p>";
       }).join("") + sysNote(esc(design.verdict)) +
-      compared.map(line=>sysNote(esc(line))).join("") +
       "<label for='auth-terms'>重新談判的條件</label><textarea id='auth-terms' maxlength='240' placeholder='寫下應調整的效果或願意承擔的代價'></textarea>" +
       "<div class='auth-trades'><button type='button' class='btn sys-btn' data-sys='auth-accept'>接受這份權柄</button>" +
       "<button type='button' class='btn ghost sys-btn' data-sys='auth-negotiate'>重新裁定</button>" +
@@ -593,7 +586,7 @@ var openAuthority;
     var h = "<div class='auth-libcard'><button type='button' class='lvl-card sys-btn' data-sys='auth-lib' data-arg='" + esc(sk.id) + "'" + dis + ">" +
       "<span class='kind'>" + (custom ? "自 創" : "技 能 庫") + "</span><span class='mark'>" + esc(sk.icon || "✦") + "</span>" +
       "<span class='name'>" + esc(sk.name) + "</span><span class='desc'>" + (stage ?
-      "Lv." + stage.level + " · " + esc(customStageText(stage)) + "<br />新版找貓" : esc(sk.desc || "") + "<br />" +
+      "Lv." + stage.level + " · " + esc(customStageText(stage)) : esc(sk.desc || "") + "<br />" +
       attrTxt(sk.attr) + "判定 +" + sk.bonus + " · " + (sk.maxUses || sk.uses) + " 次 · 冷卻 " + sk.cooldown + " 幕" +
       (sk.debuff ? "<br />代價：" + esc(sk.debuff) : "")) + "</span></button>";
     if (custom){

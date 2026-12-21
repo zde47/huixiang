@@ -141,7 +141,7 @@ async function handleApi(kind, body, signal){
     var messages = [{ role:"system", content:job.system }, { role:"user", content:job.user }];
     var full = { model:model, messages:messages, temperature:job.temperature ?? 0.2, max_tokens: job.maxOut || job.maxTokens || 2000 };
     full.response_format = { type:"json_schema", json_schema:{ name:"teller", strict:false, schema:job.schema } };
-    if (p.effort || /qwen3|deepseek|gpt-5|^o[134]/i.test(model)) full.reasoning_effort = "low";
+    if (!/^gpt-4\.1(?:-|$)/i.test(model) && (p.effort || /qwen3|deepseek|gpt-[56]|^o[134]/i.test(model))) full.reasoning_effort = "low";
     var headers = { "content-type":"application/json", authorization:"Bearer " + c.key };
     if (c.provider === "openrouter") headers["x-title"] = "huixiang";
     var rr = await httpJson(p.base + "/chat/completions", { method:"POST", headers:headers, body:JSON.stringify(full) }, ms, signal);
