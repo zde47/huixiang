@@ -564,6 +564,214 @@ html body #btn-abandon{ min-width:6.2em; text-align:center; }
 html body .statusbar > span.partytag{ flex:0 0 auto; min-width:auto; overflow:visible; }
 #free-input:disabled{ opacity:.55; }
 #free-send:disabled{ opacity:.5; }
+
+/* ===== 動漫風格戰鬥系統（拳印／眼睛／嘴巴／盾牌／逃跑分鏡） ===== */
+.stage.battle-mode{ border-color:rgba(255,107,107,.55); box-shadow:0 12px 42px rgba(8,10,18,.78), inset 0 0 42px rgba(230,57,70,.16); }
+.battle-speedlines{
+  position:absolute; inset:-18%; z-index:2; pointer-events:none; opacity:.22;
+  background:repeating-conic-gradient(from 0deg at 52% 48%, rgba(255,255,255,.16) 0deg 1.1deg, transparent 1.1deg 6.8deg);
+  mask-image:radial-gradient(circle at 52% 48%, transparent 26%, rgba(0,0,0,.9) 76%);
+  -webkit-mask-image:radial-gradient(circle at 52% 48%, transparent 26%, rgba(0,0,0,.9) 76%);
+  animation:bfxSpeedSpin 14s linear infinite;
+}
+.stage.battle-active .battle-speedlines{ opacity:.62; animation-duration:2.6s; }
+
+/* 動漫斜切對峙 HUD */
+.battle-hud{
+  position:absolute; left:10px; right:10px; top:42px; z-index:7;
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px;
+  pointer-events:none;
+}
+.bh-side{
+  background:linear-gradient(135deg, rgba(10,14,22,.86), rgba(18,24,36,.78));
+  border:2px solid rgba(255,255,255,.22); border-radius:4px;
+  padding:5px 9px; transform:skewX(-10deg);
+  box-shadow:3px 3px 0 rgba(5,8,14,.82);
+}
+.bh-side > *{ transform:skewX(10deg); }
+.bh-player{ border-left:4px solid #ff6b6b; }
+.bh-foe{ border-right:4px solid #c77dff; text-align:right; }
+.bh-name{ font-size:.76rem; font-weight:800; color:#f8fafc; letter-spacing:.06em; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 3px #000; }
+.bh-bar{ position:relative; height:14px; background:rgba(5,9,15,.88); border:1px solid rgba(255,255,255,.22); border-radius:2px; overflow:hidden; margin-top:3px; }
+.bh-bar .bh-fill{ position:absolute; inset:0 auto 0 0; transition:width .42s cubic-bezier(.22,1,.36,1); }
+.bh-foe .bh-bar .bh-fill{ left:auto; right:0; }
+.bh-bar.hp .bh-fill{ background:linear-gradient(90deg, #e63946, #ff9f1c); }
+.bh-bar.mind .bh-fill{ background:linear-gradient(90deg, #0077b6, #64dfdf); }
+.bh-bar.foe .bh-fill{ background:linear-gradient(90deg, #7209b7, #f72585); }
+.bh-bar b{ position:relative; z-index:1; display:block; padding:0 5px; font-size:.66rem; line-height:13px; color:#fff; text-shadow:0 1px 2px #000; letter-spacing:.03em; }
+.bh-vs{
+  font-family:'Impact','Arial Black',sans-serif; font-style:italic; font-weight:900; font-size:1.05rem;
+  color:#ffd166; background:#14090f; border:2px solid #ffd166; padding:3px 8px;
+  transform:skewX(-12deg); box-shadow:3px 3px 0 #e63946; letter-spacing:.06em;
+}
+
+/* 動漫出招斜切橫幅 Cut-In */
+.bfx-cutin{
+  position:absolute; left:-8%; right:-8%; top:34%; z-index:14; pointer-events:none;
+  display:flex; align-items:baseline; justify-content:center; gap:14px;
+  padding:10px 20px; transform:rotate(-4deg) skewX(-12deg);
+  border-top:3px solid #fff; border-bottom:3px solid #fff;
+  box-shadow:0 10px 28px rgba(0,0,0,.68);
+  animation:bfxCutIn .9s cubic-bezier(.16,1,.3,1) both;
+}
+.bfx-cutin.bfx-attack{ background:linear-gradient(90deg, rgba(160,16,32,.92), rgba(255,115,24,.94), rgba(160,16,32,.92)); }
+.bfx-cutin.bfx-see{ background:linear-gradient(90deg, rgba(3,46,94,.92), rgba(0,180,216,.94), rgba(3,46,94,.92)); }
+.bfx-cutin.bfx-say{ background:linear-gradient(90deg, rgba(122,26,56,.92), rgba(255,158,109,.94), rgba(122,26,56,.92)); }
+.bfx-cutin.bfx-defend{ background:linear-gradient(90deg, rgba(8,44,82,.92), rgba(72,202,228,.94), rgba(8,44,82,.92)); }
+.bfx-cutin.bfx-flee{ background:linear-gradient(90deg, rgba(12,72,62,.92), rgba(6,214,160,.94), rgba(12,72,62,.92)); }
+.bfx-cutin-jp{ font-size:1.45rem; font-weight:900; color:#fff; letter-spacing:.22em; text-shadow:3px 3px 0 #090d14; }
+.bfx-cutin-en{ font-family:'Impact','Arial Black',sans-serif; font-style:italic; font-size:.95rem; color:#fff3b0; letter-spacing:.14em; text-shadow:2px 2px 0 #090d14; }
+
+/* 特效主舞台層 */
+.bfx-stage-fx{ position:absolute; inset:0; z-index:13; pointer-events:none; overflow:hidden; }
+.bfx-emblem{ position:absolute; pointer-events:none; filter:drop-shadow(0 6px 18px rgba(0,0,0,.65)); }
+.bfx-svg{ display:block; width:100%; height:100%; overflow:visible; }
+
+/* 1. 打：拳印衝擊敵人 */
+.bfx-emblem-foe{ right:6%; top:14%; width:min(42%, 230px); height:min(58%, 230px); animation:bfxFistSlam .95s cubic-bezier(.14,1.25,.32,1) both; }
+.bfx-slash-trail{
+  position:absolute; left:18%; top:46%; width:56%; height:16px; border-radius:999px;
+  background:linear-gradient(90deg, transparent, rgba(255,214,102,.92), #ff595e, #fff);
+  transform-origin:left center; transform:rotate(-8deg);
+  animation:bfxTrailZip .42s ease-out both;
+}
+.bfx-fist-svg .bfx-shock-ring{ transform-origin:110px 110px; animation:bfxRingExpand .65s ease-out .08s both; }
+.bfx-fist-svg .bfx-ring-2{ animation-delay:.16s; }
+.bfx-fist-svg .bfx-burst-poly{ transform-origin:110px 110px; animation:bfxBurstPop .55s cubic-bezier(.2,1.4,.4,1) both; }
+
+/* 2. 看穿：覺醒之眼鎖定 */
+.bfx-emblem-center{ left:50%; top:10%; width:min(52%, 270px); height:auto; transform:translateX(-50%); animation:bfxEyeOpen 1.05s cubic-bezier(.16,1,.3,1) both; }
+.bfx-eye-svg .bfx-eye-iris{ transform-origin:130px 75px; animation:bfxIrisSpin 1.05s ease-out both; }
+.bfx-scan-beam{
+  position:absolute; left:46%; top:36%; width:36%; height:6px;
+  background:linear-gradient(90deg, rgba(100,223,223,.95), rgba(255,209,102,.95), transparent);
+  box-shadow:0 0 18px #64dfdf; transform-origin:left center; transform:rotate(14deg);
+  animation:bfxBeamSweep .75s ease-out .12s both;
+}
+.bfx-reticle{
+  position:absolute; right:8%; top:24%; width:min(34%, 190px); height:min(54%, 190px);
+  animation:bfxReticleLock .85s cubic-bezier(.2,1.25,.35,1) .1s both;
+}
+.bfx-reticle i{ position:absolute; width:26px; height:26px; border:4px solid #64dfdf; box-shadow:0 0 10px rgba(100,223,223,.85); }
+.bfx-reticle i:nth-child(1){ left:0; top:0; border-right:0; border-bottom:0; }
+.bfx-reticle i:nth-child(2){ right:0; top:0; border-left:0; border-bottom:0; }
+.bfx-reticle i:nth-child(3){ left:0; bottom:0; border-right:0; border-top:0; }
+.bfx-reticle i:nth-child(4){ right:0; bottom:0; border-left:0; border-top:0; }
+
+/* 3. 說：動漫嘴巴＋音波 */
+.bfx-emblem-player{ left:14%; top:18%; width:min(48%, 250px); height:auto; animation:bfxMouthPulse 1.05s cubic-bezier(.16,1,.3,1) both; }
+.bfx-mouth-svg .bfx-wave{ opacity:0; animation:bfxWaveOut .78s ease-out both; }
+.bfx-mouth-svg .w1{ animation-delay:.06s; }
+.bfx-mouth-svg .w2{ animation-delay:.18s; }
+.bfx-mouth-svg .w3{ animation-delay:.30s; }
+.bfx-echo-halo{
+  position:absolute; right:10%; top:20%; width:min(36%, 200px); height:min(58%, 200px);
+  border-radius:50%; border:4px solid rgba(255,209,102,.85);
+  background:radial-gradient(circle, rgba(255,209,102,.32), rgba(255,143,171,.16) 55%, transparent 75%);
+  animation:bfxHaloBloom .95s ease-out .16s both;
+}
+
+/* 4. 防守：動漫能量盾牌 */
+.bfx-emblem-guard{ left:16%; top:16%; width:min(38%, 205px); height:min(62%, 225px); animation:bfxShieldSlam 1.0s cubic-bezier(.14,1.2,.3,1) both; }
+.bfx-shield-svg .bfx-shield-ring{ transform-origin:105px 112px; animation:bfxRingExpand .8s ease-out .12s both; }
+.bfx-parry-ring{
+  position:absolute; left:24%; top:34%; width:140px; height:140px; border-radius:50%;
+  border:5px solid #90e0ef; box-shadow:0 0 24px rgba(72,202,228,.9);
+  animation:bfxRingExpand .65s ease-out .22s both;
+}
+.bfx-defend-btn{ border-color:rgba(72,202,228,.65); background:linear-gradient(90deg, rgba(12,38,56,.78), rgba(16,28,44,.75)); }
+.bfx-defend-btn:hover{ border-color:#90e0ef; }
+
+/* 5. 逃跑：動漫逃跑分鏡畫面 */
+.bfx-escape-backdrop{
+  position:absolute; inset:0;
+  background:repeating-linear-gradient(0deg, rgba(114,239,221,.16) 0 3px, transparent 3px 14px),
+             linear-gradient(90deg, rgba(6,214,160,.28), rgba(9,16,26,.55) 60%, rgba(9,16,26,.18));
+  animation:bfxEscapeBg .95s ease-out both;
+}
+.bfx-emblem-escape{ left:50%; top:24%; width:min(76%, 380px); height:auto; transform:translateX(-50%); animation:bfxEscapeDash 1.05s cubic-bezier(.18,1,.3,1) both; }
+
+/* 漫畫衝擊字標與粒子 */
+.bfx-stamp{
+  position:absolute; left:50%; bottom:10%; transform:translateX(-50%) rotate(-5deg) skewX(-10deg);
+  display:inline-flex; align-items:baseline; gap:8px; padding:5px 16px;
+  border:3px solid #100b12; box-shadow:4px 4px 0 #100b12;
+  animation:bfxStampPop 1.05s cubic-bezier(.15,1.35,.32,1) both;
+}
+.bfx-stamp.bfx-attack{ background:linear-gradient(135deg, #ffbe0b, #ff595e); color:#14090c; }
+.bfx-stamp.bfx-see{ background:linear-gradient(135deg, #90e0ef, #00b4d8); color:#04152b; }
+.bfx-stamp.bfx-say{ background:linear-gradient(135deg, #fff1d0, #ff8fab); color:#2a0b15; }
+.bfx-stamp.bfx-defend{ background:linear-gradient(135deg, #caf0f8, #48cae4); color:#041c2c; }
+.bfx-stamp.bfx-flee{ background:linear-gradient(135deg, #b8f2e6, #06d6a0); color:#05261e; }
+.bfx-stamp.is-miss{ filter:grayscale(.35) brightness(.86); }
+.bfx-stamp-zh{ font-size:1.1rem; font-weight:900; letter-spacing:.12em; }
+.bfx-stamp-en{ font-family:'Impact','Arial Black',sans-serif; font-style:italic; font-size:.92rem; letter-spacing:.08em; }
+.bfx-stage-fx.is-miss .bfx-emblem{ filter:drop-shadow(0 4px 10px rgba(0,0,0,.55)) saturate(.55); opacity:.82; }
+.bfx-stage-fx.is-crit .bfx-emblem{ filter:drop-shadow(0 0 24px rgba(255,214,102,.95)); }
+
+.bfx-spark{
+  position:absolute; width:10px; height:10px; border-radius:2px; transform:rotate(45deg);
+  animation:bfxSparkFly .72s cubic-bezier(.12,.82,.28,1) both;
+}
+.bfx-spark.bfx-attack{ background:#ffd166; box-shadow:0 0 10px #ff595e; }
+.bfx-spark.bfx-see{ background:#90e0ef; box-shadow:0 0 10px #00b4d8; }
+.bfx-spark.bfx-say{ background:#ffd166; box-shadow:0 0 10px #ff8fab; }
+.bfx-spark.bfx-defend{ background:#e0fbfc; box-shadow:0 0 10px #48cae4; }
+.bfx-spark.bfx-flee{ background:#b8f2e6; box-shadow:0 0 10px #06d6a0; }
+
+/* 舞台鏡頭震動、閃白與角色動態反應 */
+.stage.bfx-shake{ animation:bfxStageShake .45s ease; }
+.stage.bfx-flash::after{ animation:bfxHitFlash .32s ease-out; }
+.actor.bfx-windup .fig{ animation:bfxWindup .45s ease-out both; }
+.actor.bfx-lunge .fig{ animation:bfxPlayerLunge .62s cubic-bezier(.14,1.25,.3,1) both; }
+.actor.bfx-guard .fig{ animation:bfxPlayerGuard .65s ease-out both; }
+.actor.bfx-flee .fig{ animation:bfxPlayerFlee .85s ease-in both; }
+.actor.bfx-recoil .fig{ animation:hurtShake .55s ease; }
+.actor.bfx-foe-hit .fig{ animation:bfxFoeHit .62s cubic-bezier(.2,1.2,.35,1) both; }
+.actor.bfx-foe-exposed .fig{ animation:bfxFoeExposed .75s ease both; }
+.actor.bfx-foe-soothed .fig{ animation:bfxFoeSoothed .85s ease both; }
+.actor.bfx-foe-counter .fig{ animation:bfxFoeCounter .58s ease both; }
+
+@keyframes bfxSpeedSpin{ from{ transform:rotate(0deg) scale(1.06); } to{ transform:rotate(360deg) scale(1.06); } }
+@keyframes bfxCutIn{ 0%{ opacity:0; transform:translateX(-28%) rotate(-4deg) skewX(-12deg); } 22%{ opacity:1; transform:translateX(0) rotate(-4deg) skewX(-12deg); } 80%{ opacity:1; transform:translateX(0) rotate(-4deg) skewX(-12deg); } 100%{ opacity:0; transform:translateX(24%) rotate(-4deg) skewX(-12deg); } }
+@keyframes bfxFistSlam{ 0%{ opacity:0; transform:scale(2.3) rotate(18deg); } 24%{ opacity:1; transform:scale(.92) rotate(-6deg); } 40%{ transform:scale(1.06) rotate(2deg); } 78%{ opacity:1; transform:scale(1) rotate(0); } 100%{ opacity:0; transform:scale(1.18) rotate(-4deg); } }
+@keyframes bfxTrailZip{ 0%{ opacity:0; transform:scaleX(0) rotate(-8deg); } 35%{ opacity:1; transform:scaleX(1) rotate(-8deg); } 100%{ opacity:0; transform:scaleX(1.15) translateX(28px) rotate(-8deg); } }
+@keyframes bfxRingExpand{ 0%{ opacity:1; transform:scale(.35); } 100%{ opacity:0; transform:scale(1.55); } }
+@keyframes bfxBurstPop{ 0%{ opacity:0; transform:scale(.3) rotate(-25deg); } 40%{ opacity:1; transform:scale(1.15) rotate(8deg); } 100%{ opacity:0; transform:scale(1.4) rotate(22deg); } }
+@keyframes bfxEyeOpen{ 0%{ opacity:0; transform:translateX(-50%) scaleY(.06) scaleX(.75); } 28%{ opacity:1; transform:translateX(-50%) scaleY(1.08) scaleX(1.03); } 78%{ opacity:1; transform:translateX(-50%) scale(1); } 100%{ opacity:0; transform:translateX(-50%) scale(1.12); } }
+@keyframes bfxIrisSpin{ 0%{ transform:scale(.45) rotate(-40deg); } 45%{ transform:scale(1.08) rotate(12deg); } 100%{ transform:scale(1) rotate(0deg); } }
+@keyframes bfxBeamSweep{ 0%{ opacity:0; transform:scaleX(0) rotate(14deg); } 35%{ opacity:1; transform:scaleX(1) rotate(14deg); } 100%{ opacity:0; transform:scaleX(1.06) rotate(14deg); } }
+@keyframes bfxReticleLock{ 0%{ opacity:0; transform:scale(1.75) rotate(24deg); } 40%{ opacity:1; transform:scale(.95) rotate(-3deg); } 78%{ opacity:1; transform:scale(1) rotate(0); } 100%{ opacity:0; transform:scale(.85); } }
+@keyframes bfxMouthPulse{ 0%{ opacity:0; transform:scale(.55) translateX(-24px); } 28%{ opacity:1; transform:scale(1.08) translateX(4px); } 78%{ opacity:1; transform:scale(1) translateX(0); } 100%{ opacity:0; transform:scale(1.08) translateX(18px); } }
+@keyframes bfxWaveOut{ 0%{ opacity:0; transform:translateX(-12px) scale(.84); } 35%{ opacity:1; } 100%{ opacity:0; transform:translateX(38px) scale(1.18); } }
+@keyframes bfxHaloBloom{ 0%{ opacity:0; transform:scale(.45); } 45%{ opacity:.95; transform:scale(1.06); } 100%{ opacity:0; transform:scale(1.38); } }
+@keyframes bfxShieldSlam{ 0%{ opacity:0; transform:scale(1.6) translateY(-34px); } 25%{ opacity:1; transform:scale(.94) translateY(4px); } 45%{ transform:scale(1.04) translateY(0); } 80%{ opacity:1; transform:scale(1); } 100%{ opacity:0; transform:scale(1.1); } }
+@keyframes bfxEscapeBg{ 0%{ opacity:0; } 20%{ opacity:1; } 82%{ opacity:1; } 100%{ opacity:0; } }
+@keyframes bfxEscapeDash{ 0%{ opacity:0; transform:translateX(12%) scale(.88); } 24%{ opacity:1; transform:translateX(-50%) scale(1.02); } 75%{ opacity:1; transform:translateX(-62%) scale(1); } 100%{ opacity:0; transform:translateX(-92%) scale(.96); } }
+@keyframes bfxStampPop{ 0%{ opacity:0; transform:translateX(-50%) scale(1.9) rotate(-12deg) skewX(-10deg); } 25%{ opacity:1; transform:translateX(-50%) scale(.96) rotate(-5deg) skewX(-10deg); } 78%{ opacity:1; transform:translateX(-50%) scale(1) rotate(-5deg) skewX(-10deg); } 100%{ opacity:0; transform:translateX(-50%) translateY(-10px) rotate(-5deg) skewX(-10deg); } }
+@keyframes bfxSparkFly{ 0%{ opacity:1; transform:translate(0,0) scale(1.15) rotate(45deg); } 100%{ opacity:0; transform:translate(var(--sx), var(--sy)) scale(.2) rotate(225deg); } }
+@keyframes bfxStageShake{ 0%,100%{ transform:none; } 15%{ transform:translate(-9px,4px) rotate(-.6deg); } 35%{ transform:translate(9px,-5px) rotate(.6deg); } 55%{ transform:translate(-6px,3px); } 75%{ transform:translate(5px,-2px); } }
+@keyframes bfxHitFlash{ 0%{ background:rgba(255,250,230,.55); } 100%{ background:transparent; } }
+@keyframes bfxWindup{ 0%{ transform:none; } 100%{ transform:translateX(-14px) scale(1.03) rotate(-3deg); } }
+@keyframes bfxPlayerLunge{ 0%{ transform:translateX(-12px); } 32%{ transform:translateX(76px) scale(1.08) rotate(5deg); } 100%{ transform:none; } }
+@keyframes bfxPlayerGuard{ 0%{ transform:none; } 30%{ transform:translateX(-10px) scale(.97); filter:drop-shadow(0 0 14px rgba(72,202,228,.9)); } 100%{ transform:none; } }
+@keyframes bfxPlayerFlee{ 0%{ transform:none; opacity:1; } 45%{ transform:scaleX(-1) translateX(26px); opacity:1; } 100%{ transform:scaleX(-1) translateX(130px); opacity:0; } }
+@keyframes bfxFoeHit{ 0%{ transform:none; filter:none; } 22%{ transform:translateX(28px) rotate(8deg) scale(.94); filter:brightness(2.1) drop-shadow(0 0 18px #ff595e); } 55%{ transform:translateX(-8px) rotate(-4deg); filter:brightness(1.3); } 100%{ transform:none; filter:none; } }
+@keyframes bfxFoeExposed{ 0%,100%{ transform:none; filter:none; } 35%{ transform:scale(1.05); filter:drop-shadow(0 0 22px #64dfdf) brightness(1.45); } 65%{ transform:translateX(8px); filter:drop-shadow(0 0 12px #ffd166); } }
+@keyframes bfxFoeSoothed{ 0%,100%{ transform:none; filter:none; } 45%{ transform:translateY(-8px) scale(.98); filter:drop-shadow(0 0 22px #ffd166) saturate(1.25); } }
+@keyframes bfxFoeCounter{ 0%{ transform:none; } 35%{ transform:translateX(-58px) scale(1.07) rotate(-4deg); } 100%{ transform:none; } }
+
+@media (max-width:640px){
+  .battle-hud{ top:36px; gap:5px; }
+  .bh-side{ padding:4px 6px; }
+  .bh-name{ font-size:.7rem; }
+  .bh-vs{ font-size:.86rem; padding:2px 6px; }
+  .bfx-cutin-jp{ font-size:1.15rem; }
+  .bfx-stamp-zh{ font-size:.92rem; }
+}
+@media (prefers-reduced-motion: reduce){
+  .battle-speedlines,.bfx-cutin,.bfx-emblem,.bfx-stamp,.bfx-spark,.stage.bfx-shake,.actor .fig{ animation-duration:.01ms !important; animation-iteration-count:1 !important; }
+}
 /* ===== src/styles/mobile.css ===== */
 /* 來源：原動態樣式層（行 11651），已整併 */
 
@@ -6443,6 +6651,7 @@ var INTENTS = [
   { id:"threaten", attr:"力", echo:"threat", words:["威脅","恐嚇","嚇唬","逼他","逼她","警告他","放狠話","亮出武器","拔劍","瞪著他","瞪著她","嚇跑牠","嚇跑他","嚇跑她","嚇走牠","嚇走他","嚇走她"] },
   { id:"help", attr:"魅", echo:"help", words:["幫助","交給","交還","還給","交到","遞過去","放他走","放她走","放了他","放了她","饒了他","饒了她","饒過","擁抱","救他","救她","扶起","攙扶","叫醒","搖醒","背起","抱起","遞給","餵","照顧","分享","分給","送給","給他","給她","安慰","陪他","陪她"] },
   { id:"heal", attr:"感", echo:"help", words:["治療","包紮","醫治","止血","上藥","敷藥","按摩","針灸","煮一鍋","煮湯"] },
+  { id:"defend", attr:"力", words:["防守","防禦","格擋","舉盾","架起防禦","擺出防禦","護住自己","擋下","招架","防備","先守住","穩住架勢"] },
   { id:"attack", attr:"力", words:["攻擊","正面攻擊","擊退","逼退","打散","硬闖","撞開","頂開","硬撐","揮動","正面出手","出手","削弱","抄起","衝撲","衝撞","衝過去","硬打","砍向","砍牠","砍他","砍她","劈向","劈牠","斬向","斬牠","刺牠","刺他","砍過去","揮砍","揍向","拳打","揮拳","戰鬥","衝上去","動手","打倒","迎擊","打牠","打他","打她","開打","揮劍","踢向","踹","刺向","丟石頭","扔石頭","投擲石頭","砸向","射箭","放箭","露一手","打眼睛","刺眼睛","撒向","潑向","丟向","扔向","砸過去","揮棒","出拳","一拳","揍他","揍牠","揍她","狠揍","揍一頓","踢他","踢牠","踢她","打過去","掃過去","橫掃","掄起","拉弓","開弓","張弓","射向","射牠","射他","射她","撞向","撲向","捅向","敲向","揮向","甩向","扭打"] },
   { id:"sneak", attr:"敏", words:["潛行","躲到","躲在","藏到","偷偷","繞過","溜過去","藏起來","躲藏","摸過去","貼牆","匍匐","蹲下躲"] },
   { id:"flee", attr:"敏", words:["逃跑","讓開","快跑","跑開","跑掉","退後","退回","跑吧","逃走","撤退","跑走","躲開","閃避","逃離","離開這裡","轉身就跑","躲避","躲起來","繞路離開","退開","後退","繞開","避開","離開","走開","不關我的事","與我無關","不管了","轉身離開","掉頭走","不理他","不理她","袖手旁觀","坐視不管","先走一步","告辭","走人","不參與","置身事外"] },
@@ -6463,6 +6672,7 @@ var INTENT_FX = {
   threaten:{ s:{ att:-1 }, f:{ hp:-4, att:-1 }, sPre:"你的威脅起了作用，對方退了一步。", fPre:"威脅沒嚇住對方，反而激怒了它。" },
   help:{ s:{ bond:1, att:1 }, f:{}, sPre:"你伸出的手，被牢牢握住了。", fPre:"你想幫忙，卻幫不上忙。" },
   heal:{ s:{ bond:1, att:1 }, f:{}, sPre:"你的手法很穩，傷口安靜下來。", fPre:"你手忙腳亂，效果有限。" },
+  defend:{ s:{ mind:4 }, f:{}, sPre:"你穩穩架起防禦擋下這一波攻勢，看清了對方的空檔。", fPre:"力道比預想的重，你勉強護住要害退後半步。" },
   attack:{ s:{}, f:{}, sPre:"你搶先出手，佔了上風。", fPre:"你的攻擊落了空。" },
   sneak:{ s:{}, f:{}, sPre:"你像影子一樣滑了過去。", fPre:"你的腳步聲出賣了你。" },
   flee:{ s:{}, f:{}, sPre:"你成功脫身。", fPre:"你沒能甩掉它。" },
@@ -8313,8 +8523,8 @@ function applyEffects(effIn, outcome, cfg){
 }
 
 
-var INTENT_LABEL = { promise:"承諾", lie:"說謊", threaten:"威脅", help:"幫助", heal:"治療",
-  attack:"攻擊", sneak:"潛行", flee:"脫身", trade:"交易", pray:"祈禱", talk:"交談",
+var INTENT_LABEL = { promise:"承諾", lie:"說謊", threaten:"威脅", help:"幫助", heal:"急救",
+  defend:"防守", attack:"攻擊", sneak:"潛行", flee:"脫身", trade:"交易", pray:"祈禱", talk:"交談",
   search:"觀察", think:"思考", move:"移動", advance:"前進", rest:"休息", yield:"順從" };
 
 function serializeCfg(cfg, roll){
@@ -8553,6 +8763,7 @@ function resolveActionCore(cfg){
     }
     if (S.phase !== "ended"){
       renderAll();
+      if (typeof playBattleFx === "function") playBattleFx(cfg, outcome);
       spawnFloaters(deltas, outcome);
       if (cfg.special === "guardian" && ok) shardFly();
       renderStatus();
@@ -8674,12 +8885,12 @@ function afterResolution(special, outcome){
   if (S._fatalTriggered){ S._fatalTriggered = false; return endRun("early-accident"); }
   if (S.hp <= 0) return S.mode === "tavern" ? endTavern(false) : endRun("lost-hp");
   if (S.mode !== "tavern" && S.mind != null && S.mind <= 0) return endRun("lost-mind");
-  if (special === "risky"){ S.pendingNext = "guardian"; return showContinue(); }
+  if (special === "risky" || special === "defend"){ S.pendingNext = "guardian"; return showContinue(); }
   var ok = outcome === "success" || outcome === "crit";
   if (special === "guardian" && ok){
     codexUnlock("guardians", regionNow().id);
     S.shards = Math.min(3, (S.shards || 0) + 1);
-    S.guardianFails = 0;
+    S.guardianFails = 0; S._guardDefendCount = 0;
     var last = S.log[S.log.length - 1];
     if (last && last.type === "check"){ last.shardGained = true; last.state.shards = S.shards; }
     S._travelFrom = { regionId:regionNow().id, guardian:regionNow().guardian, kind:"shard" };
@@ -10295,7 +10506,9 @@ function bloodPactGuardianCore(){
   S._lastScene = { kind:"guardian", skelId:"guardian", npcId:null, regionId:R.id, outcome:"success", turn:S.turnsUsed };
   if (S.regionIdx >= 2) S.pendingNext = "gate";
   else S.pendingNext = "interlude";
-  renderAll(); showContinue(); saveGame(); scrollDialogue();
+  renderAll();
+  if (typeof playBattleFx === "function") playBattleFx("attack", "success", { force:true });
+  showContinue(); saveGame(); scrollDialogue();
 }
 
 /* 公開管線（唯一定義）：GuardStages 冪等閘 → leaveGuardianEmptyCore。 */
@@ -10315,7 +10528,9 @@ function leaveGuardianEmptyCore(){
   S._travelFrom = { regionId:R.id, guardian:R.guardian, kind:"retreat" };
   S._lastScene = { kind:"guardian", skelId:"guardian", npcId:null, regionId:R.id, outcome:"fail", turn:S.turnsUsed };
   S.pendingNext = S.regionIdx >= 2 ? "gate" : "interlude";
-  renderAll(); showContinue(); saveGame(); scrollDialogue();
+  renderAll();
+  if (typeof playBattleFx === "function") playBattleFx("flee", "success", { force:true });
+  showContinue(); saveGame(); scrollDialogue();
 }
 
 function retreatGuardian(){
@@ -10332,7 +10547,9 @@ function retreatGuardian(){
   S._lastScene = { kind:"guardian", skelId:"guardian", npcId:null, regionId:R.id, outcome:"fail", turn:S.turnsUsed };
   if (S.regionIdx >= 2) S.pendingNext = "gate";
   else S.pendingNext = "interlude";
-  renderAll(); showContinue(); saveGame(); scrollDialogue();
+  renderAll();
+  if (typeof playBattleFx === "function") playBattleFx("flee", "success", { force:true });
+  showContinue(); saveGame(); scrollDialogue();
 }
 
 function doRest(from){
@@ -10709,7 +10926,9 @@ function tradeGuardianCore(kind, compId){
   S.awaiting = true;
   if (S.regionIdx >= 2) S.pendingNext = "gate";
   else S.pendingNext = "interlude";
-  renderAll(); showContinue(); saveGame(); scrollDialogue();
+  renderAll();
+  if (typeof playBattleFx === "function") playBattleFx(kind === "gold" ? "say" : "defend", "success", { force:true });
+  showContinue(); saveGame(); scrollDialogue();
 }
 
 /* ---------- 集中狀態操作（含心神與六種反應） ---------- */
@@ -10937,6 +11156,7 @@ function renderStage(force){
     $("actor-player").className = "actor player" + (S.hp <= S.maxHp * 0.3 ? " lowhp" : "") + oc.player;
     $("actor-foe").className = "actor " + foe.cls + oc.foe;
     if (typeof renderHotspots === "function") renderHotspots();
+    if (typeof renderBattleHud === "function") renderBattleHud();
     return;
   }
   lastStageBaseKey = baseKey;
@@ -10965,6 +11185,7 @@ function renderStage(force){
     st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake");
   }
   if (typeof renderHotspots === "function") renderHotspots();
+  if (typeof renderBattleHud === "function") renderBattleHud();
 }
 
 function spawnFloaters(deltas, outcome){
@@ -11637,6 +11858,434 @@ function inspectHotspot(hs){
   else bindModalClose();
 })();
 
+/* ===== src/ui/battleFx.js ===== */
+/* 介面：動漫風格戰鬥演出與特效層（拳印／眼睛／嘴巴／盾牌／逃跑分鏡）。
+ * 只負責視覺演出與戰術「防守」動作入口，不介入規則引擎純層；酒館模式維持原貌。 */
+
+var BATTLE_EVENT_IDS = {
+  ambush:1, wolves:1, revenant:1, bandits:1,
+  chain_revenge:1, chain_faction3:1, act3:1
+};
+
+function isBattleScene(cfg){
+  if (typeof S === "undefined" || !S) return false;
+  if (S.mode === "tavern") return false;
+  if (cfg && (cfg.special === "guardian" || cfg.special === "defend" || cfg.battleMove)) return true;
+  if (S.phase === "guardian") return true;
+  if (S.phase === "event" && S.current && S.current.skel){
+    var sid = S.current.skel.id;
+    if (BATTLE_EVENT_IDS[sid]) return true;
+    if (typeof kindOf === "function" && kindOf(sid) === "fight") return true;
+  }
+  if (cfg && cfg.skelId && (BATTLE_EVENT_IDS[cfg.skelId] || cfg.skelId === "guardian")) return true;
+  return false;
+}
+
+function classifyBattleMove(cfg){
+  if (!cfg) return "attack";
+  if (cfg.battleMove) return cfg.battleMove;
+  var txt = String((cfg.input || "") + " " + (cfg.label || ""));
+  var id = cfg.intent || "";
+  if (id === "defend" || cfg.special === "defend" || /(防守|防禦|格擋|舉盾|護住|招架|擺出防禦|架起防禦|守住架勢)/.test(txt))
+    return "defend";
+  if (id === "flee" || id === "sneak" || /(^|自由行動：)\s*逃|逃跑|逃離|逃走|撤退|溜走|轉身離開|繞開|脫身|鑽過去|閃開|快步離開|不肯靠近/.test(txt))
+    return "flee";
+  if (id === "attack" || id === "threaten" || /(^|自由行動：)\s*打[：:·\s]|擊退|逼退|打散|硬闖|撞開|砸散|揮開|正面出手|削弱|奪下|制住|迎擊|硬撐著頂開|壓倒這場遺憾/.test(txt))
+    return "attack";
+  if (/(^|自由行動：)\s*看穿|看穿它的遺憾|點破|破綻|揭穿|辨認|觀察|讀懂/.test(txt) || id === "search" || id === "think")
+    return "see";
+  if (/(^|自由行動：)\s*說[：:·\s]|對它說|輕聲開口|開口安撫|說出它|安撫|談條件|勸退|勸他們|質問|道歉|承諾|正視那一刻/.test(txt) || id === "talk" || id === "promise" || id === "lie" || id === "help" || id === "pray")
+    return "say";
+  if (cfg.attr === "力") return "attack";
+  if (cfg.attr === "敏") return "flee";
+  if (cfg.attr === "感" || cfg.attr === "智") return "see";
+  if (cfg.attr === "魅") return "say";
+  return "attack";
+}
+
+var BATTLE_META = {
+  attack:{ jp:"打 擊", en:"FIST IMPACT", cls:"bfx-attack" },
+  see:{ jp:"看 穿", en:"TRUTH EYE", cls:"bfx-see" },
+  say:{ jp:"訴 說", en:"VOICE ECHO", cls:"bfx-say" },
+  defend:{ jp:"防 守", en:"AEGIS GUARD", cls:"bfx-defend" },
+  flee:{ jp:"逃 脫", en:"ESCAPE DASH", cls:"bfx-flee" }
+};
+
+/* ---------- 動漫風高精度 SVG 視覺素材 ---------- */
+function battleFistSvg(){
+  return '<svg class="bfx-svg bfx-fist-svg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<defs>' +
+      '<radialGradient id="bfxFistGrad" cx="45%" cy="40%" r="65%">' +
+        '<stop offset="0%" stop-color="#fff7cc"/>' +
+        '<stop offset="38%" stop-color="#ff9f1c"/>' +
+        '<stop offset="78%" stop-color="#e63946"/>' +
+        '<stop offset="100%" stop-color="#7f1020"/>' +
+      '</radialGradient>' +
+    '</defs>' +
+    /* 動漫放射狀尖銳衝擊星芒 */
+    '<polygon class="bfx-burst-poly" points="110,6 126,56 172,22 150,72 212,68 164,102 214,142 156,140 182,194 128,162 110,214 92,162 38,194 64,140 6,142 56,102 8,68 70,72 48,22 94,56" fill="rgba(255,214,102,.32)" stroke="#ffbe0b" stroke-width="2.5"/>' +
+    '<circle class="bfx-shock-ring" cx="110" cy="110" r="76" fill="none" stroke="#fff3b0" stroke-width="5" stroke-dasharray="18 10"/>' +
+    '<circle class="bfx-shock-ring bfx-ring-2" cx="110" cy="110" r="94" fill="none" stroke="#ff595e" stroke-width="3"/>' +
+    /* 粗墨線動漫握拳印 */
+    '<g transform="rotate(-14 110 110)">' +
+      '<path d="M58 96 C54 78 64 64 78 66 C80 54 96 50 106 58 C112 48 130 48 138 60 C148 54 164 62 162 80 L160 118 C158 144 140 162 112 164 C84 166 64 150 60 124 Z" fill="url(#bfxFistGrad)" stroke="#12090c" stroke-width="6.5" stroke-linejoin="round"/>' +
+      /* 四指指節刻線 */
+      '<path d="M78 66 L76 104 M106 58 L104 102 M138 60 L134 104" stroke="#12090c" stroke-width="5.5" stroke-linecap="round"/>' +
+      /* 橫扣大拇指 */
+      '<path d="M62 112 C76 98 108 98 124 108 C130 114 126 128 114 130 C96 132 76 130 64 124 Z" fill="#ffb703" stroke="#12090c" stroke-width="5.5" stroke-linejoin="round"/>' +
+      /* 漫畫高光與衝擊裂紋 */
+      '<path d="M84 74 L96 74 M114 68 L126 68 M144 74 L152 76" stroke="#fff9db" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M78 144 Q112 154 144 138" fill="none" stroke="#fff3b0" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>' +
+    '</g>' +
+  '</svg>';
+}
+
+function battleEyeSvg(){
+  return '<svg class="bfx-svg bfx-eye-svg" viewBox="0 0 260 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<defs>' +
+      '<radialGradient id="bfxIrisGrad" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="#ffffff"/>' +
+        '<stop offset="28%" stop-color="#64dfdf"/>' +
+        '<stop offset="68%" stop-color="#0096c7"/>' +
+        '<stop offset="100%" stop-color="#03045e"/>' +
+      '</radialGradient>' +
+    '</defs>' +
+    /* 外圈動漫覺醒光環與十字星芒 */
+    '<line x1="130" y1="2" x2="130" y2="148" stroke="#90e0ef" stroke-width="2" opacity=".7"/>' +
+    '<line x1="10" y1="75" x2="250" y2="75" stroke="#90e0ef" stroke-width="2" opacity=".7"/>' +
+    /* 眼白與銳利動漫眼型 */
+    '<path class="bfx-eye-sclera" d="M18 75 Q74 16 130 16 Q186 16 242 75 Q186 134 130 134 Q74 134 18 75 Z" fill="#e8fbff" stroke="#08121f" stroke-width="6.5" stroke-linejoin="round"/>' +
+    /* 上眼瞼加粗動漫睫毛翼 */
+    '<path d="M12 76 Q74 10 130 12 Q188 10 248 76 Q190 28 130 28 Q70 28 12 76 Z" fill="#08121f"/>' +
+    '<path d="M224 54 L250 38 M234 64 L256 54 M36 54 L10 38" stroke="#08121f" stroke-width="5" stroke-linecap="round"/>' +
+    /* 旋轉虹膜與瞳孔 */
+    '<g class="bfx-eye-iris">' +
+      '<circle cx="130" cy="75" r="39" fill="url(#bfxIrisGrad)" stroke="#08121f" stroke-width="4.5"/>' +
+      '<circle cx="130" cy="75" r="29" fill="none" stroke="#caf0f8" stroke-width="2" stroke-dasharray="8 6"/>' +
+      '<polygon points="130,49 137,68 156,75 137,82 130,101 123,82 104,75 123,68" fill="#04152b" stroke="#ffd166" stroke-width="2"/>' +
+      '<circle cx="130" cy="75" r="8" fill="#ffd166"/>' +
+      '<circle cx="116" cy="60" r="7" fill="#ffffff" opacity=".95"/>' +
+      '<circle cx="144" cy="88" r="3.5" fill="#ffffff" opacity=".85"/>' +
+    '</g>' +
+  '</svg>';
+}
+
+function battleMouthSvg(){
+  return '<svg class="bfx-svg bfx-mouth-svg" viewBox="0 0 260 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<defs>' +
+      '<linearGradient id="bfxWaveGrad" x1="0%" y1="50%" x2="100%" y2="50%">' +
+        '<stop offset="0%" stop-color="#ffd166"/>' +
+        '<stop offset="55%" stop-color="#ff8fab"/>' +
+        '<stop offset="100%" stop-color="#fff1d0"/>' +
+      '</linearGradient>' +
+    '</defs>' +
+    /* 動漫感發聲嘴巴（粗墨線＋暖色高光） */
+    '<g class="bfx-mouth-core">' +
+      '<path d="M20 84 Q56 44 102 58 Q128 66 134 86 Q126 118 92 126 Q50 132 20 84 Z" fill="#5a1829" stroke="#14090d" stroke-width="6" stroke-linejoin="round"/>' +
+      /* 上排高光齒緣與舌頭 */
+      '<path d="M36 74 Q74 58 118 72 L112 82 Q74 72 40 82 Z" fill="#fff8f0" stroke="#14090d" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M44 108 Q78 92 114 106 Q86 124 44 108 Z" fill="#ff758f" stroke="#14090d" stroke-width="3"/>' +
+      /* 嘴唇輪廓高光 */
+      '<path d="M24 80 Q62 46 106 58" fill="none" stroke="#ffccd5" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<path d="M48 124 Q82 134 112 118" fill="none" stroke="#ffb3c1" stroke-width="3.5" stroke-linecap="round"/>' +
+    '</g>' +
+    /* 三層動漫擴散聲波弧 */
+    '<path class="bfx-wave w1" d="M152 56 Q178 86 152 116" fill="none" stroke="url(#bfxWaveGrad)" stroke-width="7" stroke-linecap="round"/>' +
+    '<path class="bfx-wave w2" d="M178 38 Q216 86 178 134" fill="none" stroke="url(#bfxWaveGrad)" stroke-width="6.5" stroke-linecap="round"/>' +
+    '<path class="bfx-wave w3" d="M206 20 Q254 86 206 152" fill="none" stroke="url(#bfxWaveGrad)" stroke-width="5.5" stroke-linecap="round"/>' +
+  '</svg>';
+}
+
+function battleShieldSvg(){
+  return '<svg class="bfx-svg bfx-shield-svg" viewBox="0 0 210 230" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<defs>' +
+      '<linearGradient id="bfxShieldGrad" x1="15%" y1="10%" x2="85%" y2="90%">' +
+        '<stop offset="0%" stop-color="#e0fbfc"/>' +
+        '<stop offset="32%" stop-color="#48cae4"/>' +
+        '<stop offset="72%" stop-color="#0077b6"/>' +
+        '<stop offset="100%" stop-color="#023e8a"/>' +
+      '</linearGradient>' +
+    '</defs>' +
+    /* 護盾外環能量波紋 */
+    '<circle class="bfx-shield-ring" cx="105" cy="112" r="92" fill="none" stroke="#90e0ef" stroke-width="4" stroke-dasharray="16 10"/>' +
+    /* 動漫鳶形能量盾主體 */
+    '<path d="M105 16 L184 44 L176 126 C172 168 142 198 105 214 C68 198 38 168 34 126 L26 44 Z" fill="url(#bfxShieldGrad)" stroke="#07131f" stroke-width="7" stroke-linejoin="round"/>' +
+    /* 內層幾何稜線與十字光紋 */
+    '<path d="M105 32 L168 54 L162 122 C158 156 134 182 105 196 C76 182 52 156 48 122 L42 54 Z" fill="none" stroke="#caf0f8" stroke-width="3.2" opacity=".88"/>' +
+    '<path d="M105 32 L105 196 M44 106 L166 106" stroke="#e0fbfc" stroke-width="4.5" opacity=".75"/>' +
+    /* 動漫斜切金屬高光 */
+    '<polygon points="56,50 96,38 66,144 48,118" fill="rgba(255,255,255,.36)"/>' +
+    '<polygon points="105,82 126,106 105,130 84,106" fill="#fff8d6" stroke="#07131f" stroke-width="3.5"/>' +
+  '</svg>';
+}
+
+function battleEscapeSvg(){
+  return '<svg class="bfx-svg bfx-escape-svg" viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    /* 漫畫疾走速度線 */
+    '<g class="bfx-speed-strokes" stroke="#e0fbfc" stroke-linecap="round">' +
+      '<line x1="120" y1="30" x2="348" y2="30" stroke-width="5" opacity=".9"/>' +
+      '<line x1="150" y1="58" x2="356" y2="58" stroke-width="3.5" opacity=".7"/>' +
+      '<line x1="140" y1="94" x2="344" y2="94" stroke-width="6" opacity=".85"/>' +
+      '<line x1="168" y1="126" x2="352" y2="126" stroke-width="4" opacity=".75"/>' +
+      '<line x1="112" y1="152" x2="330" y2="152" stroke-width="3" opacity=".65"/>' +
+    '</g>' +
+    /* 動漫殘影剪影（雙重） */
+    '<g transform="translate(88,24)" opacity=".35" fill="#72efdd">' +
+      '<circle cx="48" cy="24" r="14"/>' +
+      '<path d="M44 40 L22 76 L44 82 L64 62 L86 72 L94 60 L66 44 Z"/>' +
+      '<path d="M36 78 L10 116 L24 124 L46 92 L64 120 L78 112 L54 74 Z"/>' +
+    '</g>' +
+    /* 前衝奔跑動漫人物剪影 */
+    '<g transform="translate(34,20)" fill="#ffffff" stroke="#08141e" stroke-width="5" stroke-linejoin="round">' +
+      '<circle cx="48" cy="24" r="14"/>' +
+      '<path d="M44 40 L18 76 L42 84 L64 60 L88 70 L96 56 L66 42 Z"/>' +
+      '<path d="M34 78 L4 118 L20 126 L46 92 L66 122 L82 114 L54 74 Z"/>' +
+    '</g>' +
+    /* 漫畫捲雲煙塵 */
+    '<g class="bfx-dust-clouds" fill="#f1faee" stroke="#0b1822" stroke-width="4.5" stroke-linejoin="round">' +
+      '<path d="M138 144 C128 134 134 118 148 120 C154 108 174 108 180 120 C194 118 202 132 192 144 Z"/>' +
+      '<path d="M214 148 C206 140 212 128 224 130 C230 122 246 124 250 134 C260 134 264 144 256 150 Z" opacity=".88"/>' +
+      '<path d="M278 146 C272 140 278 130 288 132 C294 126 306 128 308 138 C316 140 314 148 306 148 Z" opacity=".7"/>' +
+    '</g>' +
+  '</svg>';
+}
+
+/* ---------- 動漫戰鬥舞台 HUD（血條／心神條／VS／執念計量） ---------- */
+function renderBattleHud(){
+  var stage = $("stage");
+  var scene = $("stage-scene");
+  if (!stage || !scene) return;
+  var existing = $("battle-hud");
+  var existingLines = scene.querySelector(".battle-speedlines");
+  if (!isBattleScene()){
+    stage.classList.remove("battle-mode");
+    if (existing) existing.remove();
+    if (existingLines) existingLines.remove();
+    return;
+  }
+  stage.classList.add("battle-mode");
+  if (!existingLines){
+    var sl = document.createElement("div");
+    sl.className = "battle-speedlines";
+    sl.setAttribute("aria-hidden", "true");
+    scene.insertBefore(sl, scene.firstChild);
+  }
+  var foe = typeof actorForState === "function" ? actorForState() : { label:"霧中之魘", kind:"monster" };
+  var hpPct = Math.max(0, Math.min(100, Math.round((S.hp / Math.max(1, S.maxHp || 100)) * 100)));
+  var mindPct = Math.max(0, Math.min(100, Math.round(((S.mind != null ? S.mind : 100) / Math.max(1, S.maxMind || 100)) * 100)));
+  var isG = S.phase === "guardian";
+  var foePct = 100;
+  var foeSub = "威脅逼近";
+  if (isG){
+    var left = typeof guardianTriesLeft === "function" ? guardianTriesLeft() : 3;
+    var okG = S.awaiting && (S._lastOutcome === "success" || S._lastOutcome === "crit");
+    foePct = okG ? 0 : Math.max(18, Math.round((left / (typeof GUARDIAN_TRIES !== "undefined" ? GUARDIAN_TRIES : 3)) * 100));
+    foeSub = okG ? "執念鬆動" : ("剩餘交鋒 " + left + " 次 · 洞察 +" + (typeof insightBonus === "function" ? insightBonus() : 0));
+  } else if (S.awaiting && (S._lastOutcome === "success" || S._lastOutcome === "crit")){
+    foePct = 0;
+    foeSub = "壓制突破";
+  }
+  var hud = existing || document.createElement("div");
+  hud.id = "battle-hud";
+  hud.className = "battle-hud";
+  hud.innerHTML =
+    '<div class="bh-side bh-player">' +
+      '<div class="bh-name">' + esc(S.charName || (typeof identityObj === "function" ? identityObj().name : "旅人")) + '</div>' +
+      '<div class="bh-bar hp"><span class="bh-fill" style="width:' + hpPct + '%"></span><b>體力 ' + S.hp + '/' + S.maxHp + '</b></div>' +
+      '<div class="bh-bar mind"><span class="bh-fill" style="width:' + mindPct + '%"></span><b>心神 ' + (S.mind != null ? S.mind : 100) + '/' + (S.maxMind || 100) + '</b></div>' +
+    '</div>' +
+    '<div class="bh-vs" aria-hidden="true">VS</div>' +
+    '<div class="bh-side bh-foe">' +
+      '<div class="bh-name">' + esc(foe.label || "霧中之魘") + '</div>' +
+      '<div class="bh-bar foe"><span class="bh-fill" style="width:' + foePct + '%"></span><b>' + esc(foeSub) + '</b></div>' +
+    '</div>';
+  if (!existing) scene.appendChild(hud);
+}
+
+/* ---------- 招式起手動畫（隨擲骰滾動同步播放） ---------- */
+function playBattlePrelude(cfg){
+  if (!isBattleScene(cfg)) return;
+  var stage = $("stage"), layer = $("fx-layer");
+  if (!stage || !layer) return;
+  var move = classifyBattleMove(cfg);
+  var meta = BATTLE_META[move] || BATTLE_META.attack;
+  stage.classList.add("battle-active");
+  var old = layer.querySelector(".bfx-cutin");
+  if (old) old.remove();
+  var cut = document.createElement("div");
+  cut.className = "bfx-cutin " + meta.cls;
+  cut.innerHTML = '<span class="bfx-cutin-jp">' + meta.jp + '</span><span class="bfx-cutin-en">' + meta.en + "</span>";
+  layer.appendChild(cut);
+  var pl = $("actor-player");
+  if (pl){
+    pl.classList.remove("bfx-lunge","bfx-guard","bfx-flee","bfx-recoil");
+    void pl.offsetWidth;
+    if (move === "defend") pl.classList.add("bfx-guard");
+    else if (move === "flee") pl.classList.add("bfx-flee");
+    else pl.classList.add("bfx-windup");
+  }
+  setTimeout(function(){
+    if (cut && cut.parentNode) cut.remove();
+  }, 950);
+}
+
+/* ---------- 招式命中與結果動畫（拳印／眼睛／嘴巴／盾牌／逃跑畫面） ---------- */
+function playBattleFx(moveOrCfg, outcome, opts){
+  var cfg = (typeof moveOrCfg === "object" && moveOrCfg) ? moveOrCfg : { battleMove:String(moveOrCfg || "attack") };
+  if (!isBattleScene(cfg) && !(opts && opts.force)) return;
+  var stage = $("stage"), layer = $("fx-layer");
+  if (!stage || !layer) return;
+  var move = (typeof moveOrCfg === "string") ? moveOrCfg : classifyBattleMove(cfg);
+  var meta = BATTLE_META[move] || BATTLE_META.attack;
+  var ok = (outcome === "success" || outcome === "crit");
+  var isCrit = (outcome === "crit");
+  var reduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var dur = reduced ? 320 : 1250;
+
+  stage.classList.remove("battle-active", "bfx-shake", "bfx-flash");
+  void stage.offsetWidth;
+
+  var pl = $("actor-player"), fo = $("actor-foe");
+  if (pl) pl.classList.remove("bfx-windup","bfx-lunge","bfx-guard","bfx-flee","bfx-recoil");
+  if (fo) fo.classList.remove("bfx-foe-hit","bfx-foe-exposed","bfx-foe-soothed","bfx-foe-counter");
+  if (pl) void pl.offsetWidth;
+
+  var wrap = document.createElement("div");
+  wrap.className = "bfx-stage-fx " + meta.cls + (ok ? " is-ok" : " is-miss") + (isCrit ? " is-crit" : "");
+
+  var stampText = "";
+  if (move === "attack"){
+    wrap.innerHTML =
+      '<div class="bfx-slash-trail"></div>' +
+      '<div class="bfx-emblem bfx-emblem-foe">' + battleFistSvg() + "</div>";
+    stampText = isCrit ? "CRITICAL SMASH!!" : (ok ? "SMASH!!" : "BLOCKED…");
+    if (pl) pl.classList.add("bfx-lunge");
+    stage.classList.add("bfx-shake", "bfx-flash");
+    if (ok && fo) fo.classList.add("bfx-foe-hit");
+    else if (!ok){
+      if (fo) fo.classList.add("bfx-foe-counter");
+      if (pl) setTimeout(function(){ if (pl) pl.classList.add("bfx-recoil"); }, 220);
+    }
+  } else if (move === "see"){
+    wrap.innerHTML =
+      '<div class="bfx-scan-beam"></div>' +
+      '<div class="bfx-reticle"><i></i><i></i><i></i><i></i></div>' +
+      '<div class="bfx-emblem bfx-emblem-center">' + battleEyeSvg() + "</div>";
+    stampText = isCrit ? "TRUTH REVEALED!!" : (ok ? "INSIGHT!!" : "HAZY…");
+    if (ok && fo) fo.classList.add("bfx-foe-exposed");
+    else if (!ok && fo) fo.classList.add("bfx-foe-counter");
+  } else if (move === "say"){
+    wrap.innerHTML =
+      '<div class="bfx-emblem bfx-emblem-player">' + battleMouthSvg() + "</div>" +
+      '<div class="bfx-echo-halo"></div>';
+    stampText = isCrit ? "RESONANCE!!" : (ok ? "REACHED!!" : "DROWNED…");
+    if (ok && fo) fo.classList.add("bfx-foe-soothed");
+    else if (!ok && fo) fo.classList.add("bfx-foe-counter");
+  } else if (move === "defend"){
+    wrap.innerHTML =
+      '<div class="bfx-emblem bfx-emblem-guard">' + battleShieldSvg() + "</div>" +
+      '<div class="bfx-parry-ring"></div>';
+    stampText = isCrit ? "PERFECT GUARD!!" : (ok ? "GUARD!!" : "CRACKED…");
+    if (pl) pl.classList.add("bfx-guard");
+    if (fo) fo.classList.add("bfx-foe-counter");
+    stage.classList.add("bfx-shake");
+  } else {
+    /* flee：全畫面動漫逃跑分鏡 */
+    wrap.innerHTML =
+      '<div class="bfx-escape-backdrop"></div>' +
+      '<div class="bfx-emblem bfx-emblem-escape">' + battleEscapeSvg() + "</div>";
+    stampText = ok ? "ESCAPE!!" : "TRAPPED…";
+    if (pl) pl.classList.add("bfx-flee");
+    if (fo) fo.classList.add("bfx-foe-counter");
+  }
+
+  /* 動漫感漫畫撞擊字標 */
+  var stamp = document.createElement("div");
+  stamp.className = "bfx-stamp " + meta.cls + (ok ? " is-ok" : " is-miss");
+  stamp.innerHTML = '<span class="bfx-stamp-zh">' + meta.jp + '</span><span class="bfx-stamp-en">' + stampText + "</span>";
+  wrap.appendChild(stamp);
+
+  /* 動漫放射粒子（依招式配色） */
+  var count = isCrit ? 12 : 8;
+  for (var i = 0; i < count; i++){
+    var sp = document.createElement("span");
+    sp.className = "bfx-spark " + meta.cls;
+    var ang = (Math.PI * 2 * i) / count;
+    var dist = (isCrit ? 120 : 88) + (i % 3) * 18;
+    sp.style.setProperty("--sx", Math.round(Math.cos(ang) * dist) + "px");
+    sp.style.setProperty("--sy", Math.round(Math.sin(ang) * dist) + "px");
+    sp.style.left = (move === "defend" ? "28%" : (move === "flee" ? "42%" : "68%"));
+    sp.style.top = "46%";
+    wrap.appendChild(sp);
+  }
+
+  layer.appendChild(wrap);
+  renderBattleHud();
+  setTimeout(function(){
+    if (wrap && wrap.parentNode) wrap.remove();
+    stage.classList.remove("bfx-shake", "bfx-flash", "battle-active");
+    if (pl) pl.classList.remove("bfx-windup","bfx-lunge","bfx-guard","bfx-flee","bfx-recoil");
+    if (fo) fo.classList.remove("bfx-foe-hit","bfx-foe-exposed","bfx-foe-soothed","bfx-foe-counter");
+  }, dur);
+}
+
+/* ---------- 戰鬥快捷戰術動作：🛡️ 防守（舉盾格擋） ---------- */
+function battleDefendButtonHtml(){
+  if (!isBattleScene()) return "";
+  var isG = S.phase === "guardian";
+  var used = isG && (S._guardDefendCount || 0) >= 1;
+  if (used) return "";
+  return '<button type="button" class="choice-btn bfx-defend-btn" data-battle-defend="1" style="grid-column:1/-1">' +
+    '<span>🛡️ 防守 · 舉盾格擋</span>' +
+    '<span class="note">' + (isG
+      ? "力判定（難度 11）· 撐住壓迫並獲得下一擊判定 +2 與心神 +6（本場守護者限用一次，不消耗交鋒次數）。"
+      : "力判定（難度 11）· 舉盾硬擋下攻勢並看清破綻（成功：免傷＋下回判定 +2＋心神 +6）。") +
+    "</span></button>";
+}
+
+function bindBattleDefendButton(area){
+  if (!area) return;
+  var btn = area.querySelector("[data-battle-defend]");
+  if (!btn) return;
+  btn.addEventListener("click", function(){
+    if (S && !S.busy) doBattleDefend("舉起隨身物品擺出防禦架勢，硬擋下眼前的攻勢");
+  });
+}
+
+function doBattleDefend(text, parse){
+  if (!S || S.busy) return;
+  var isG = S.phase === "guardian";
+  var R = regionNow();
+  var label = text || "擺出防禦架勢硬擋下眼前的攻勢";
+  if (isG && (S._guardDefendCount || 0) >= 1){
+    pushStory("sys", "你已經看清過這一波壓迫的節奏，再次死守也無法打開出口——改用打、看穿、說或逃吧。");
+    renderAll();
+    return;
+  }
+  if (isG){
+    S._guardDefendCount = (S._guardDefendCount || 0) + 1;
+    resolveAction({
+      attr:"力", dc:11, noTurn:true, special:"defend",
+      intent:"defend", battleMove:"defend",
+      label:"防守格擋：" + label, input:label, parse:parse || null,
+      evName:"地區之魘 · " + R.guardian, npcId:null, affix:null, skelId:"guardian",
+      sEff:{ flag:"insight", mind:6, text:"你沉穩架起防禦，硬生生把「" + R.guardian + "」掀來的執念壓迫擋在身前！震盪散去時，你看清了它的破綻（下次判定 +2）。" },
+      fEff:{ hp:-4, mind:-3, text:"衝擊比預想得更沉，你勉強護住要害退後半步，沒有被正面擊潰，仍穩住了站姿。" }
+    });
+    return;
+  }
+  var sk = S.current && S.current.skel;
+  resolveAction({
+    attr:"力", dc:11, intent:"defend", battleMove:"defend",
+    label:"防守格擋：" + label, input:label, parse:parse || null,
+    evName:(sk && sk.name) || "遭遇戰鬥", npcId:S.current ? S.current.npcId : null,
+    affix:S.current ? S.current.affix : null, skelId:(sk && sk.id) || "ambush",
+    sEff:{ flag:"insight", mind:6, text:"你穩穩護住正面，把撲上來的衝擊全數彈開！對方一擊落空後退進白霧，你趁機拉開距離並看清了前路破綻（下次判定 +2）。" },
+    fEff:{ hp:-5, mind:-3, text:"你及時抬手格擋，擋掉大半力道，只受了點輕微擦傷便趁空隙脫身往前。" }
+  });
+}
+
+
 /* ===== src/ui/dialogue.js ===== */
 /* 介面：敘事對話區、骰池明細與旅途筆記。 */
 
@@ -12187,6 +12836,13 @@ function renderEventChoices(){
       bindInvestigateButton(area);
     }
   }
+  if (typeof battleDefendButtonHtml === "function"){
+    var defHtml = battleDefendButtonHtml();
+    if (defHtml){
+      area.insertAdjacentHTML("beforeend", defHtml);
+      bindBattleDefendButton(area);
+    }
+  }
   if (sk.id === "merchant"){
     var currency = S.mode === "tavern" ? "金幣" : "零錢";
     Array.prototype.forEach.call(area.querySelectorAll("button"), function(btn){
@@ -12225,7 +12881,7 @@ function renderEventChoices(){
 function renderGuardianChoices(){
   var R = regionNow();
   var hint = "執念核心：" + (GUARDIAN_RIDDLE[R.id] || "") +
-    " 面對魘有四條路：打（力/敏）、看穿（智/感，引用地區線索可直接點破）、說（魅）、逃（敏，累積逃避）。";
+    " 面對魘有五種選擇：打（力）、看穿（感，引用地區線索可直接點破）、說（魅）、防守（力，舉盾格擋換取洞察）、逃（敏，累積逃避）。";
   if (S.guardianFails > 0) hint += " 你看懂了一角（洞察 +" + insightBonus() + "），但壓迫感更重（-" + guardianPressure() + "）。" +
       (guardianTriesLeft() <= 1 ? "這是最後一次機會。" : "還能再試 " + guardianTriesLeft() + " 次。");
   else hint += " 行動前可先用背包道具，或開啟「引用記憶細節」換取判定 +3。";
@@ -12257,6 +12913,13 @@ function renderGuardianChoices(){
     b.innerHTML = "<span>先休整再面對（補給 -1 · 回復體力與心神 · 不花時間）</span>";
     b.addEventListener("click", function(){ if (!S.busy) doRest("guardian"); });
     area.appendChild(b);
+  }
+  if (typeof battleDefendButtonHtml === "function"){
+    var gDefHtml = battleDefendButtonHtml();
+    if (gDefHtml){
+      area.insertAdjacentHTML("beforeend", gDefHtml);
+      bindBattleDefendButton(area);
+    }
   }
   var rb = document.createElement("button");
   rb.className = "choice-btn"; rb.type = "button"; rb.style.gridColumn = "1/-1";
@@ -12394,6 +13057,7 @@ function animateCheck(cfg, roll, cb){
     parts:roll.parts.slice(1), bonus:roll.total - roll.d20 };
   $("choices").innerHTML = "";
   renderAll();
+  if (typeof playBattlePrelude === "function") playBattlePrelude(cfg);
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   setTimeout(function(){
     animateRoll(roll.d20, function(){ S._checkPreview = null; cb(); }, cfg.dc);
@@ -14095,6 +14759,7 @@ S.phase = "guardian"; S.awaiting = false;
 S.current = { skel:{ id:"guardian", name:"地區之魘"}, affix:null, npcId:null, region:R, guardian:true};
 if (!S.guardianIntro){
 S.guardianIntro = true;
+S._guardDefendCount = 0;
 pushStory("h", "地區之魘 · " + R.guardian);
 var cons = prevConsequence(S._lastScene, null, R);
 pushStory("n", (cons ? cons : "") + (typeof Bridge === "object" ? Bridge.toGuardian(R) : "") + R.guardianScene + "你可以選擇硬打、用線索看穿它、開口安撫，或轉身逃走。");
@@ -14547,6 +15212,10 @@ function handleFreeInnerCore(textOverride, parseOverride){
     renderAll(); presentClarify(parse.llm && parse.llm.clarify, safeQuote(text)); saveGame(); return;
   }
   if (parse.echo && !Verdict.echoBlocked(parse.echo, parse.stance)) recordEcho(parse.echo, text, S.current ? S.current.npcId : null);
+  if (intent.id === "defend" && typeof isBattleScene === "function" && isBattleScene() && typeof doBattleDefend === "function"){
+    doBattleDefend(text, parse);
+    return;
+  }
   if (S.phase === "event"){
     var ev = S.current, sk = ev.skel;
     /* 自願付出代價：直接成立、不擲骰（擴充二十九） */
@@ -14605,6 +15274,9 @@ function handleFreeInnerCore(textOverride, parseOverride){
       renderAll(); saveGame(); return;
     }
     if (intent.id === "yield") intent = yieldFallback(text, parse, "talk");
+    if (intent.id === "defend" && typeof doBattleDefend === "function"){
+      doBattleDefend(text, parse); return;
+    }
     if (intent.id === "flee"){
       var fleeLogic = LogicJudge.judge(text, "guardian", regionNow().id);
       if (fleeLogic.pass || fleeLogic.guess){

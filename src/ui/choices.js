@@ -164,6 +164,13 @@ function renderEventChoices(){
       bindInvestigateButton(area);
     }
   }
+  if (typeof battleDefendButtonHtml === "function"){
+    var defHtml = battleDefendButtonHtml();
+    if (defHtml){
+      area.insertAdjacentHTML("beforeend", defHtml);
+      bindBattleDefendButton(area);
+    }
+  }
   if (sk.id === "merchant"){
     var currency = S.mode === "tavern" ? "金幣" : "零錢";
     Array.prototype.forEach.call(area.querySelectorAll("button"), function(btn){
@@ -202,7 +209,7 @@ function renderEventChoices(){
 function renderGuardianChoices(){
   var R = regionNow();
   var hint = "執念核心：" + (GUARDIAN_RIDDLE[R.id] || "") +
-    " 面對魘有四條路：打（力/敏）、看穿（智/感，引用地區線索可直接點破）、說（魅）、逃（敏，累積逃避）。";
+    " 面對魘有五種選擇：打（力）、看穿（感，引用地區線索可直接點破）、說（魅）、防守（力，舉盾格擋換取洞察）、逃（敏，累積逃避）。";
   if (S.guardianFails > 0) hint += " 你看懂了一角（洞察 +" + insightBonus() + "），但壓迫感更重（-" + guardianPressure() + "）。" +
       (guardianTriesLeft() <= 1 ? "這是最後一次機會。" : "還能再試 " + guardianTriesLeft() + " 次。");
   else hint += " 行動前可先用背包道具，或開啟「引用記憶細節」換取判定 +3。";
@@ -234,6 +241,13 @@ function renderGuardianChoices(){
     b.innerHTML = "<span>先休整再面對（補給 -1 · 回復體力與心神 · 不花時間）</span>";
     b.addEventListener("click", function(){ if (!S.busy) doRest("guardian"); });
     area.appendChild(b);
+  }
+  if (typeof battleDefendButtonHtml === "function"){
+    var gDefHtml = battleDefendButtonHtml();
+    if (gDefHtml){
+      area.insertAdjacentHTML("beforeend", gDefHtml);
+      bindBattleDefendButton(area);
+    }
   }
   var rb = document.createElement("button");
   rb.className = "choice-btn"; rb.type = "button"; rb.style.gridColumn = "1/-1";
@@ -371,6 +385,7 @@ function animateCheck(cfg, roll, cb){
     parts:roll.parts.slice(1), bonus:roll.total - roll.d20 };
   $("choices").innerHTML = "";
   renderAll();
+  if (typeof playBattlePrelude === "function") playBattlePrelude(cfg);
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   setTimeout(function(){
     animateRoll(roll.d20, function(){ S._checkPreview = null; cb(); }, cfg.dc);

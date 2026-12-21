@@ -20,6 +20,7 @@ MANIFEST_REQUIRED = [
     ("assets/hotspotArt.js", "assets/art.js"),
     ("assets/eventCanvases.js", "assets/hotspotArt.js"),
     ("ui/hotspots.js", "ui/stage.js"),
+    ("ui/battleFx.js", "ui/hotspots.js"),
 ]
 
 # 本次改版新增檔案（線索系統、畫布圖資、美術匯入與合成腳本）
@@ -28,6 +29,7 @@ ADDED_FILES = [
     "src/assets/hotspotArt.js",
     "src/assets/eventCanvases.js",
     "src/ui/hotspots.js",
+    "src/ui/battleFx.js",
     "scripts/import-art.py",
     "scripts/build-event-canvases.py",
     "scripts/art-manifest.json",

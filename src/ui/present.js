@@ -176,6 +176,7 @@ S.phase = "guardian"; S.awaiting = false;
 S.current = { skel:{ id:"guardian", name:"地區之魘"}, affix:null, npcId:null, region:R, guardian:true};
 if (!S.guardianIntro){
 S.guardianIntro = true;
+S._guardDefendCount = 0;
 pushStory("h", "地區之魘 · " + R.guardian);
 var cons = prevConsequence(S._lastScene, null, R);
 pushStory("n", (cons ? cons : "") + (typeof Bridge === "object" ? Bridge.toGuardian(R) : "") + R.guardianScene + "你可以選擇硬打、用線索看穿它、開口安撫，或轉身逃走。");
@@ -628,6 +629,10 @@ function handleFreeInnerCore(textOverride, parseOverride){
     renderAll(); presentClarify(parse.llm && parse.llm.clarify, safeQuote(text)); saveGame(); return;
   }
   if (parse.echo && !Verdict.echoBlocked(parse.echo, parse.stance)) recordEcho(parse.echo, text, S.current ? S.current.npcId : null);
+  if (intent.id === "defend" && typeof isBattleScene === "function" && isBattleScene() && typeof doBattleDefend === "function"){
+    doBattleDefend(text, parse);
+    return;
+  }
   if (S.phase === "event"){
     var ev = S.current, sk = ev.skel;
     /* 自願付出代價：直接成立、不擲骰（擴充二十九） */
@@ -686,6 +691,9 @@ function handleFreeInnerCore(textOverride, parseOverride){
       renderAll(); saveGame(); return;
     }
     if (intent.id === "yield") intent = yieldFallback(text, parse, "talk");
+    if (intent.id === "defend" && typeof doBattleDefend === "function"){
+      doBattleDefend(text, parse); return;
+    }
     if (intent.id === "flee"){
       var fleeLogic = LogicJudge.judge(text, "guardian", regionNow().id);
       if (fleeLogic.pass || fleeLogic.guess){

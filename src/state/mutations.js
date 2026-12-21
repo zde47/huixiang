@@ -115,7 +115,9 @@ function bloodPactGuardianCore(){
   S._lastScene = { kind:"guardian", skelId:"guardian", npcId:null, regionId:R.id, outcome:"success", turn:S.turnsUsed };
   if (S.regionIdx >= 2) S.pendingNext = "gate";
   else S.pendingNext = "interlude";
-  renderAll(); showContinue(); saveGame(); scrollDialogue();
+  renderAll();
+  if (typeof playBattleFx === "function") playBattleFx("attack", "success", { force:true });
+  showContinue(); saveGame(); scrollDialogue();
 }
 
 /* 公開管線（唯一定義）：GuardStages 冪等閘 → leaveGuardianEmptyCore。 */
@@ -135,7 +137,9 @@ function leaveGuardianEmptyCore(){
   S._travelFrom = { regionId:R.id, guardian:R.guardian, kind:"retreat" };
   S._lastScene = { kind:"guardian", skelId:"guardian", npcId:null, regionId:R.id, outcome:"fail", turn:S.turnsUsed };
   S.pendingNext = S.regionIdx >= 2 ? "gate" : "interlude";
-  renderAll(); showContinue(); saveGame(); scrollDialogue();
+  renderAll();
+  if (typeof playBattleFx === "function") playBattleFx("flee", "success", { force:true });
+  showContinue(); saveGame(); scrollDialogue();
 }
 
 function retreatGuardian(){
@@ -152,7 +156,9 @@ function retreatGuardian(){
   S._lastScene = { kind:"guardian", skelId:"guardian", npcId:null, regionId:R.id, outcome:"fail", turn:S.turnsUsed };
   if (S.regionIdx >= 2) S.pendingNext = "gate";
   else S.pendingNext = "interlude";
-  renderAll(); showContinue(); saveGame(); scrollDialogue();
+  renderAll();
+  if (typeof playBattleFx === "function") playBattleFx("flee", "success", { force:true });
+  showContinue(); saveGame(); scrollDialogue();
 }
 
 function doRest(from){
@@ -529,7 +535,9 @@ function tradeGuardianCore(kind, compId){
   S.awaiting = true;
   if (S.regionIdx >= 2) S.pendingNext = "gate";
   else S.pendingNext = "interlude";
-  renderAll(); showContinue(); saveGame(); scrollDialogue();
+  renderAll();
+  if (typeof playBattleFx === "function") playBattleFx(kind === "gold" ? "say" : "defend", "success", { force:true });
+  showContinue(); saveGame(); scrollDialogue();
 }
 
 /* ---------- 集中狀態操作（含心神與六種反應） ---------- */

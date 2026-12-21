@@ -323,8 +323,8 @@ function applyEffects(effIn, outcome, cfg){
 }
 
 
-var INTENT_LABEL = { promise:"承諾", lie:"說謊", threaten:"威脅", help:"幫助", heal:"治療",
-  attack:"攻擊", sneak:"潛行", flee:"脫身", trade:"交易", pray:"祈禱", talk:"交談",
+var INTENT_LABEL = { promise:"承諾", lie:"說謊", threaten:"威脅", help:"幫助", heal:"急救",
+  defend:"防守", attack:"攻擊", sneak:"潛行", flee:"脫身", trade:"交易", pray:"祈禱", talk:"交談",
   search:"觀察", think:"思考", move:"移動", advance:"前進", rest:"休息", yield:"順從" };
 
 function serializeCfg(cfg, roll){
@@ -563,6 +563,7 @@ function resolveActionCore(cfg){
     }
     if (S.phase !== "ended"){
       renderAll();
+      if (typeof playBattleFx === "function") playBattleFx(cfg, outcome);
       spawnFloaters(deltas, outcome);
       if (cfg.special === "guardian" && ok) shardFly();
       renderStatus();
@@ -684,12 +685,12 @@ function afterResolution(special, outcome){
   if (S._fatalTriggered){ S._fatalTriggered = false; return endRun("early-accident"); }
   if (S.hp <= 0) return S.mode === "tavern" ? endTavern(false) : endRun("lost-hp");
   if (S.mode !== "tavern" && S.mind != null && S.mind <= 0) return endRun("lost-mind");
-  if (special === "risky"){ S.pendingNext = "guardian"; return showContinue(); }
+  if (special === "risky" || special === "defend"){ S.pendingNext = "guardian"; return showContinue(); }
   var ok = outcome === "success" || outcome === "crit";
   if (special === "guardian" && ok){
     codexUnlock("guardians", regionNow().id);
     S.shards = Math.min(3, (S.shards || 0) + 1);
-    S.guardianFails = 0;
+    S.guardianFails = 0; S._guardDefendCount = 0;
     var last = S.log[S.log.length - 1];
     if (last && last.type === "check"){ last.shardGained = true; last.state.shards = S.shards; }
     S._travelFrom = { regionId:regionNow().id, guardian:regionNow().guardian, kind:"shard" };

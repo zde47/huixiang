@@ -74,6 +74,7 @@ function renderStage(force){
     $("actor-player").className = "actor player" + (S.hp <= S.maxHp * 0.3 ? " lowhp" : "") + oc.player;
     $("actor-foe").className = "actor " + foe.cls + oc.foe;
     if (typeof renderHotspots === "function") renderHotspots();
+    if (typeof renderBattleHud === "function") renderBattleHud();
     return;
   }
   lastStageBaseKey = baseKey;
@@ -102,6 +103,7 @@ function renderStage(force){
     st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake");
   }
   if (typeof renderHotspots === "function") renderHotspots();
+  if (typeof renderBattleHud === "function") renderBattleHud();
 }
 
 function spawnFloaters(deltas, outcome){

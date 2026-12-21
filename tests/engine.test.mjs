@@ -478,3 +478,84 @@ test('屬性與技能判定表對齊：主線事件、6 區守護者與自由輸
   const qherb5 = Array.isArray(TAVERN_SKELS) ? TAVERN_SKELS.find((s) => s.id === 'qherb5') : TAVERN_SKELS.qherb5;
   assert.equal(qherb5.options[0].attr, '智', '酒館模式維持原樣不動');
 });
+
+test('動漫風格動畫式戰鬥：打（拳印）／看穿（眼睛）／說（嘴巴）／防守（盾牌）／逃跑（逃跑畫面）完整對應且酒館不受影響', async () => {
+  const { IntentParser } = await import('../src/engine/intent.js');
+  const { classifyBattleMove } = await import('../src/ui/battleFx.js');
+  const dp = IntentParser.parse('舉盾防守，硬擋下眼前的攻勢', { inventory: [] });
+  assert.equal(dp.intent, 'defend', '舉盾防守應判為 defend 意圖');
+  assert.equal(dp.attr, '力', '防守應對應力屬性');
+
+  assert.equal(classifyBattleMove({ intent: 'attack', label: '打：抄起隨身道具正面擊退它' }), 'attack');
+  assert.equal(classifyBattleMove({ intent: 'search', label: '看穿它的遺憾：點破愧疚', attr: '感' }), 'see');
+  assert.equal(classifyBattleMove({ intent: 'talk', label: '對它說出它一直在等的那句話', attr: '魅' }), 'say');
+  assert.equal(classifyBattleMove({ intent: 'defend', label: '防守格擋：舉盾擋下攻勢', attr: '力' }), 'defend');
+  assert.equal(classifyBattleMove({ intent: 'flee', label: '逃：趁霧濃轉身脫身', attr: '敏' }), 'flee');
+
+  // 實測建置後 index.html 內的五大動漫 SVG 特效與 Battle HUD 與酒館隔離
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const vm = await import('node:vm');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const m = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/);
+  assert.ok(m, '找不到 index.html 主腳本');
+  const byId = new Map();
+  const makeEl = (id = '', parent = null) => ({
+    id, parentNode: parent, className: '', innerHTML: '', textContent: '', value: '', disabled: false, hidden: false,
+    style: { setProperty() {}, removeProperty() {} }, dataset: {}, attributes: {}, children: [],
+    classList: { _s: new Set(), add(...a) { a.forEach(x => this._s.add(x)); }, remove(...a) { a.forEach(x => this._s.delete(x)); }, toggle(x, f) { (f === undefined ? !this._s.has(x) : f) ? this._s.add(x) : this._s.delete(x); }, contains(x) { return this._s.has(x); } },
+    get firstChild() { return this.children[0] || null; },
+    appendChild(c) { if (c) { c.parentNode = this; if (c.id) byId.set(c.id, c); } this.children.push(c); return c; },
+    insertBefore(c) { if (c) { c.parentNode = this; if (c.id) byId.set(c.id, c); } this.children.unshift(c); return c; },
+    removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); },
+    remove() { if (this.parentNode) this.parentNode.removeChild(this); },
+    addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute() { return null; }, hasAttribute() { return false; }, removeAttribute() {},
+    insertAdjacentHTML(p, h) { this.innerHTML += String(h || ''); },
+    querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; },
+    focus() {}, scrollIntoView() {}, getBoundingClientRect() { return { top: 0, left: 0, width: 100, height: 40 }; }
+  });
+  const docEl = makeEl('html'), bodyEl = makeEl('body', docEl), headEl = makeEl('head', docEl);
+  const getEl = (id) => { if (!byId.has(id)) byId.set(id, makeEl(id, bodyEl)); return byId.get(id); };
+  const store = new Map();
+  const ls = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const ctx = vm.createContext({
+    console, Math, Date, JSON, Object, Array, String, Number, Boolean, RegExp, Error, TypeError,
+    Map, Set, Promise, Symbol, parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent,
+    crypto: globalThis.crypto, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
+    requestAnimationFrame: () => 1, addEventListener() {}, removeEventListener() {}, scrollTo() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }), innerWidth: 1200, innerHeight: 800,
+    localStorage: ls, sessionStorage: ls,
+    location: { href: 'http://localhost/?dev=1', search: '?dev=1', hash: '', pathname: '/', origin: 'http://localhost', protocol: 'http:', hostname: 'localhost' },
+    history: { replaceState() {}, pushState() {} }, navigator: { userAgent: 'test', clipboard: { writeText: async () => {} } },
+    Image: function () {}, Audio: function () { return { play: () => Promise.resolve() }; },
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({}), text: async () => '' }),
+    URL, URLSearchParams, Blob: globalThis.Blob,
+    document: { getElementById: getEl, createElement: () => makeEl('', bodyEl), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: bodyEl, head: headEl, activeElement: null, documentElement: docEl, readyState: 'complete', title: '回響大陸' },
+  });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  vm.runInContext(m[1], ctx);
+  const res = JSON.parse(vm.runInContext(`
+    devQuickStart('guardian');
+    var hudExists = !!document.getElementById('battle-hud');
+    var modes = ['attack', 'see', 'say', 'defend', 'flee'];
+    var svgs = {};
+    modes.forEach(function(md){
+      document.getElementById('fx-layer').children = [];
+      playBattleFx(md, 'success');
+      var wrap = document.getElementById('fx-layer').children[0];
+      svgs[md] = wrap ? wrap.innerHTML : '';
+    });
+    S.mode = 'tavern';
+    var tavernBattle = isBattleScene();
+    JSON.stringify({ hudExists: hudExists, svgs: svgs, tavernBattle: tavernBattle });
+  `, ctx));
+  assert.equal(res.hudExists, true, '戰鬥場景應渲染動漫對峙 Battle HUD');
+  assert.ok(res.svgs.attack.includes('bfx-fist-svg'), '打應渲染拳印 SVG');
+  assert.ok(res.svgs.see.includes('bfx-eye-svg'), '看穿應渲染眼睛 SVG');
+  assert.ok(res.svgs.say.includes('bfx-mouth-svg'), '說應渲染嘴巴與音波 SVG');
+  assert.ok(res.svgs.defend.includes('bfx-shield-svg'), '防守應渲染盾牌 SVG');
+  assert.ok(res.svgs.flee.includes('bfx-escape-svg'), '逃跑應渲染逃跑分鏡畫面 SVG');
+  assert.equal(res.tavernBattle, false, '酒館模式應維持原貌不啟用戰鬥特效');
+});

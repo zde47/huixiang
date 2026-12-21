@@ -44,6 +44,7 @@ const MANIFEST = [
   'ui/status.js',
   'ui/stage.js',
   'ui/hotspots.js',
+  'ui/battleFx.js',
   'ui/dialogue.js',
   'ui/choices.js',
   'ui/drawer.js',
