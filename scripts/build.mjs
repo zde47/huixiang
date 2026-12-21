@@ -85,6 +85,11 @@ const MANIFEST = [
   'cloud/sync.js', /* Phase 2：同步狀態機與全域 CloudSync */
   'ui/history.js', /* Phase 2：旅途史冊彈窗 */
   'ui/account.js', /* Phase 2：旅人帳號與同步合併選擇 */
+  'v2/data.js', /* v64 新版：設計文件資料 */
+  'v2/engine.js', /* v64 新版：D&D 式規則與回合制戰鬥 */
+  'v2/fx.js', /* v64.3 動畫式戰鬥：拳印、眼睛、嘴巴、逃跑、盾牌（動漫風） */
+  'v2/sprites.js', /* v64.3 戰鬥角色立繪：18 隻憶獸的動漫風 SVG */
+  'v2/ui.js', /* v64 新版介面（舊版封存，?ui=classic） */
   'dev/devPanel.js',
   'core/installHooks.js', /* 最後：全部 feature 模組（含 dev）載入後統一安裝 hook */
 ];
@@ -92,7 +97,7 @@ const MANIFEST = [
 /* CSS 順序刻意不等於檔名字母序：mobile 早期層必須排在 hall/stage 之前，
  * stage.css 尾段是全域規格層（原 ui58，實際生效順序最後），
  * fixes.css 是第一階段修正層，排最後以同權重平手勝出。 */
-const CSS_ORDER = ['tokens.css', 'base.css', 'mobile.css', 'hall.css', 'stage.css', 'fixes.css'];
+const CSS_ORDER = ['tokens.css', 'base.css', 'mobile.css', 'hall.css', 'stage.css', 'fixes.css', 'v2.css'];
 
 function read(rel) {
   return readFileSync(join(ROOT, rel), 'utf8');
