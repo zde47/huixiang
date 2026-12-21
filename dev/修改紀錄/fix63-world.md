@@ -64,9 +64,9 @@
   - `src/data/events.js`：修正 `traveler`／`eyrie`／`campfire`（急救／照護→`感`）、`disaster`／`bridge`／`belltower`（運動／硬闖→`力`，躲避→`敏`）、`liar`／`comp_bard`／`comp_mason`／`chain_gang`（說服／安撫→`魅`）、`lostpack`／`chain_liar2`／`chain_faction2`／`act2`（調查／拆解→`智`）、`dicestall`（靈巧→`敏`）、`wolves`／`comp_thief`（洞察→`感`）、`altar`（靜坐與留零錢改免判定）。
   - `src/ui/present.js`：主動冒險（攀爬跳躍）改為 `力`，守護者答題補底改為 `感`。
   - `tests/engine.test.mjs` 新增「屬性與技能判定表對齊」回歸測試，全套 **63 / 63** 測試通過。
-- 動漫風格動畫式戰鬥系統（`src/ui/battleFx.js`＋`src/styles/base.css`；酒館模式維持原貌）：
-  - 主線打怪事件（`ambush`／`wolves`／`revenant`／`bandits`／`chain_revenge`／`chain_faction3`／`act3`）與 6 座地區之魘自動切換動漫戰鬥舞台：斜切 `VS` 血條／心神條／執念條 HUD、速度線暗角、出招斜切 Cut-In 橫幅與鏡頭震動。
-  - 五大專屬動漫風 SVG 動畫演出：**打**（拳印衝擊敵人＋衝擊波與火星）、**看穿**（覺醒之眼睜開＋雷射掃描與準星鎖定）、**說**（發聲嘴巴＋三層擴散音波與暖金光暈）、**防守**（能量盾牌格擋＋彈飛波紋，並新增「🛡️ 防守・舉盾格擋」戰術鈕與 `defend` 自由輸入意圖）、**逃跑**（全畫面速度線＋奔跑殘影＋漫畫煙塵逃跑分鏡）。
+- 動漫風格戰鬥攻擊動作特效（`src/ui/battleFx.js`＋`src/styles/base.css`；維持原本 UI 不改版面，酒館模式維持原貌）：
+  - 主線打怪事件（`ambush`／`wolves`／`revenant`／`bandits`／`chain_revenge`／`chain_faction3`／`act3`）與 6 座地區之魘維持原本舞台與按鈕 UI，僅於出招結算時在 `#fx-layer` 演出動漫攻擊動作特效。
+  - 五大專屬動漫風 SVG 動畫演出：**打**（拳印衝擊敵人＋衝擊波與火星）、**看穿**（覺醒之眼睜開＋雷射掃描與準星鎖定）、**說**（發聲嘴巴＋三層擴散音波與暖金光暈）、**防守**（能量盾牌格擋＋彈飛波紋，透過自由輸入「防守／防禦／格擋／舉盾」觸發）、**逃跑**（速度線＋奔跑殘影＋漫畫煙塵逃跑分鏡）。
 
 ## 未驗
 - 真瀏覽器／真手機實機觸控與響應式捲動目視未在本輪實測。

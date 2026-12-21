@@ -189,83 +189,18 @@ function battleEscapeSvg(){
   '</svg>';
 }
 
-/* ---------- 動漫戰鬥舞台 HUD（血條／心神條／VS／執念計量） ---------- */
-function renderBattleHud(){
-  var stage = $("stage");
-  var scene = $("stage-scene");
-  if (!stage || !scene) return;
-  var existing = $("battle-hud");
-  var existingLines = scene.querySelector(".battle-speedlines");
-  if (!isBattleScene()){
-    stage.classList.remove("battle-mode");
-    if (existing) existing.remove();
-    if (existingLines) existingLines.remove();
-    return;
-  }
-  stage.classList.add("battle-mode");
-  if (!existingLines){
-    var sl = document.createElement("div");
-    sl.className = "battle-speedlines";
-    sl.setAttribute("aria-hidden", "true");
-    scene.insertBefore(sl, scene.firstChild);
-  }
-  var foe = typeof actorForState === "function" ? actorForState() : { label:"霧中之魘", kind:"monster" };
-  var hpPct = Math.max(0, Math.min(100, Math.round((S.hp / Math.max(1, S.maxHp || 100)) * 100)));
-  var mindPct = Math.max(0, Math.min(100, Math.round(((S.mind != null ? S.mind : 100) / Math.max(1, S.maxMind || 100)) * 100)));
-  var isG = S.phase === "guardian";
-  var foePct = 100;
-  var foeSub = "威脅逼近";
-  if (isG){
-    var left = typeof guardianTriesLeft === "function" ? guardianTriesLeft() : 3;
-    var okG = S.awaiting && (S._lastOutcome === "success" || S._lastOutcome === "crit");
-    foePct = okG ? 0 : Math.max(18, Math.round((left / (typeof GUARDIAN_TRIES !== "undefined" ? GUARDIAN_TRIES : 3)) * 100));
-    foeSub = okG ? "執念鬆動" : ("剩餘交鋒 " + left + " 次 · 洞察 +" + (typeof insightBonus === "function" ? insightBonus() : 0));
-  } else if (S.awaiting && (S._lastOutcome === "success" || S._lastOutcome === "crit")){
-    foePct = 0;
-    foeSub = "壓制突破";
-  }
-  var hud = existing || document.createElement("div");
-  hud.id = "battle-hud";
-  hud.className = "battle-hud";
-  hud.innerHTML =
-    '<div class="bh-side bh-player">' +
-      '<div class="bh-name">' + esc(S.charName || (typeof identityObj === "function" ? identityObj().name : "旅人")) + '</div>' +
-      '<div class="bh-bar hp"><span class="bh-fill" style="width:' + hpPct + '%"></span><b>體力 ' + S.hp + '/' + S.maxHp + '</b></div>' +
-      '<div class="bh-bar mind"><span class="bh-fill" style="width:' + mindPct + '%"></span><b>心神 ' + (S.mind != null ? S.mind : 100) + '/' + (S.maxMind || 100) + '</b></div>' +
-    '</div>' +
-    '<div class="bh-vs" aria-hidden="true">VS</div>' +
-    '<div class="bh-side bh-foe">' +
-      '<div class="bh-name">' + esc(foe.label || "霧中之魘") + '</div>' +
-      '<div class="bh-bar foe"><span class="bh-fill" style="width:' + foePct + '%"></span><b>' + esc(foeSub) + '</b></div>' +
-    '</div>';
-  if (!existing) scene.appendChild(hud);
-}
-
-/* ---------- 招式起手動畫（隨擲骰滾動同步播放） ---------- */
+/* ---------- 招式起手動畫（只做角色起手姿勢，不疊加額外 UI 橫幅） ---------- */
 function playBattlePrelude(cfg){
   if (!isBattleScene(cfg)) return;
-  var stage = $("stage"), layer = $("fx-layer");
-  if (!stage || !layer) return;
   var move = classifyBattleMove(cfg);
-  var meta = BATTLE_META[move] || BATTLE_META.attack;
-  stage.classList.add("battle-active");
-  var old = layer.querySelector(".bfx-cutin");
-  if (old) old.remove();
-  var cut = document.createElement("div");
-  cut.className = "bfx-cutin " + meta.cls;
-  cut.innerHTML = '<span class="bfx-cutin-jp">' + meta.jp + '</span><span class="bfx-cutin-en">' + meta.en + "</span>";
-  layer.appendChild(cut);
   var pl = $("actor-player");
   if (pl){
-    pl.classList.remove("bfx-lunge","bfx-guard","bfx-flee","bfx-recoil");
+    pl.classList.remove("bfx-windup","bfx-lunge","bfx-guard","bfx-flee","bfx-recoil");
     void pl.offsetWidth;
     if (move === "defend") pl.classList.add("bfx-guard");
     else if (move === "flee") pl.classList.add("bfx-flee");
     else pl.classList.add("bfx-windup");
   }
-  setTimeout(function(){
-    if (cut && cut.parentNode) cut.remove();
-  }, 950);
 }
 
 /* ---------- 招式命中與結果動畫（拳印／眼睛／嘴巴／盾牌／逃跑畫面） ---------- */
@@ -359,38 +294,15 @@ function playBattleFx(moveOrCfg, outcome, opts){
   }
 
   layer.appendChild(wrap);
-  renderBattleHud();
   setTimeout(function(){
     if (wrap && wrap.parentNode) wrap.remove();
-    stage.classList.remove("bfx-shake", "bfx-flash", "battle-active");
+    stage.classList.remove("bfx-shake", "bfx-flash");
     if (pl) pl.classList.remove("bfx-windup","bfx-lunge","bfx-guard","bfx-flee","bfx-recoil");
     if (fo) fo.classList.remove("bfx-foe-hit","bfx-foe-exposed","bfx-foe-soothed","bfx-foe-counter");
   }, dur);
 }
 
-/* ---------- 戰鬥快捷戰術動作：🛡️ 防守（舉盾格擋） ---------- */
-function battleDefendButtonHtml(){
-  if (!isBattleScene()) return "";
-  var isG = S.phase === "guardian";
-  var used = isG && (S._guardDefendCount || 0) >= 1;
-  if (used) return "";
-  return '<button type="button" class="choice-btn bfx-defend-btn" data-battle-defend="1" style="grid-column:1/-1">' +
-    '<span>🛡️ 防守 · 舉盾格擋</span>' +
-    '<span class="note">' + (isG
-      ? "力判定（難度 11）· 撐住壓迫並獲得下一擊判定 +2 與心神 +6（本場守護者限用一次，不消耗交鋒次數）。"
-      : "力判定（難度 11）· 舉盾硬擋下攻勢並看清破綻（成功：免傷＋下回判定 +2＋心神 +6）。") +
-    "</span></button>";
-}
-
-function bindBattleDefendButton(area){
-  if (!area) return;
-  var btn = area.querySelector("[data-battle-defend]");
-  if (!btn) return;
-  btn.addEventListener("click", function(){
-    if (S && !S.busy) doBattleDefend("舉起隨身物品擺出防禦架勢，硬擋下眼前的攻勢");
-  });
-}
-
+/* ---------- 自由輸入「防守」動作結算（不增加額外 UI 按鈕） ---------- */
 function doBattleDefend(text, parse){
   if (!S || S.busy) return;
   var isG = S.phase === "guardian";
@@ -424,4 +336,4 @@ function doBattleDefend(text, parse){
   });
 }
 
-export { isBattleScene, classifyBattleMove, renderBattleHud, playBattlePrelude, playBattleFx, battleDefendButtonHtml, bindBattleDefendButton, doBattleDefend };
+export { isBattleScene, classifyBattleMove, playBattlePrelude, playBattleFx, doBattleDefend };

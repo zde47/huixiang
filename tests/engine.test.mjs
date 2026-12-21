@@ -538,7 +538,7 @@ test('動漫風格動畫式戰鬥：打（拳印）／看穿（眼睛）／說�
   vm.runInContext(m[1], ctx);
   const res = JSON.parse(vm.runInContext(`
     devQuickStart('guardian');
-    var hudExists = !!document.getElementById('battle-hud');
+    var hudExists = !!document.getElementById('battle-hud').innerHTML;
     var modes = ['attack', 'see', 'say', 'defend', 'flee'];
     var svgs = {};
     modes.forEach(function(md){
@@ -551,7 +551,7 @@ test('動漫風格動畫式戰鬥：打（拳印）／看穿（眼睛）／說�
     var tavernBattle = isBattleScene();
     JSON.stringify({ hudExists: hudExists, svgs: svgs, tavernBattle: tavernBattle });
   `, ctx));
-  assert.equal(res.hudExists, true, '戰鬥場景應渲染動漫對峙 Battle HUD');
+  assert.equal(res.hudExists, false, '應維持原本舞台 UI，不疊加額外 Battle HUD');
   assert.ok(res.svgs.attack.includes('bfx-fist-svg'), '打應渲染拳印 SVG');
   assert.ok(res.svgs.see.includes('bfx-eye-svg'), '看穿應渲染眼睛 SVG');
   assert.ok(res.svgs.say.includes('bfx-mouth-svg'), '說應渲染嘴巴與音波 SVG');
