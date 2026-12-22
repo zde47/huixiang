@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>窄螢幕檢查框</title>
+<style>body{margin:0;background:#222;color:#ccc;font:13px sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px}
+iframe{width:390px;height:844px;border:1px solid #888;background:#000}</style></head>
+<body><div>開發用：以 390×844 的框載入遊戲（不等於真手機）　<button onclick="document.getElementById('g').contentWindow.location.reload()">框內重新整理</button></div>
+<iframe id="g"></iframe>
+<script>document.getElementById('g').src='../../index.html'+location.search;</script>
+</body></html>
