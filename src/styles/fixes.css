@@ -204,3 +204,9 @@ body.fog-revealing #dialogue .delta-chips, body.fog-revealing #dialogue .change-
   body.fog-revealing #choices, body.fog-revealing #dialogue .roll-chip,
   body.fog-revealing #dialogue .delta-chips, body.fog-revealing #dialogue .change-log{ opacity:1; }
 }
+
+/* 守護者前的準備：狀態列的證據進度、建議卡上的提示（story/proof.js） */
+html body .statusbar .prooftag{ display:inline; white-space:nowrap; color:var(--ink-soft); }
+html body .statusbar .prooftag b{ color:var(--teal); margin-left:3px; font-weight:700; }
+html body .statusbar .prooftag.full b{ color:var(--gold, #d9b45a); }
+html body .suggest-card .proof-hint{ color:var(--teal); font-weight:700; }

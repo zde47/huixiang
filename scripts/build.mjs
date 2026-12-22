@@ -72,6 +72,7 @@ const MANIFEST = [
   'story/editor.js', /* 最後一道編修：開場與結果組好後統一收尾 */
   'story/clarity.js', /* 目標看得懂：線索動作、碎片記憶、鐘聲、諾瓦與守門人 */
   'story/cast.js', /* 同一個人最多連續出現兩幕：連鎖往後挪、一般事件和後面的格子對調 */
+  'story/proof.js', /* 守護者前的準備：每區三件證據、進區聽到題目、門前加值與說出答案 */
   'ui/fogText.js', /* 劇情文字從霧裡一字一字浮現，點一下整段顯示 */
   'engine/objectTransfer.js',
   'engine/worldMutations.js',
