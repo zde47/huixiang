@@ -141,7 +141,9 @@ var GuardStages = (function(){
     try {
       var t = String(text || "");
       var kind = (parse && parse._guard54) || Guard54.classify(t);
-      var genericTalk = intentId === "talk" &&
+      /* 玩家按的是牌面上那張「交談」牌（沒改字）：照牌面判定，不當成泛稱交談 */
+      var cardPick = !!(sk && sk.id && t.trim() && stripCards(t, sk.id) === "");
+      var genericTalk = intentId === "talk" && !cardPick &&
         /(談談|聊聊|交談|說話|聊一聊|談一談)/.test(t) &&
         !/(套話|假裝|編造|將計就計|騙|說謊|信你|相信你|跟你走|照你說的)/.test(t);
       if ((kind === "gentle" || kind === "safe-talk" || genericTalk) && sk){

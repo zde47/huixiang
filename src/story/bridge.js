@@ -635,7 +635,7 @@ var Plot = (function(){
   };
   CHAIN_NEXT.echo = function(ok, idx, e){
     var r = (e && e.verdict && e.verdict.route) || "";
-    var foe = /^disengage|cold-farewell/.test(r) ? "上次你轉身走開，把諾瓦留在了霧裡。" : (ok ? "上次那段話，諾瓦說到一半就散了。" : "上次霧太濃，諾瓦的話你只聽清幾個詞。");
+    var foe = /^disengage|cold-farewell/.test(r) ? "上次你轉身走開，把諾瓦留在了霧裡。" : (ok ? (idx === 0 ? "上次諾瓦指給你的那條路，你一直記著。" : "上次那段話，諾瓦說到一半就散了。") : "上次霧太濃，諾瓦的話你只聽清幾個詞。");
     queueChain("chain_echo2", foe, "echo", 2, "nova");
   };
 })();
