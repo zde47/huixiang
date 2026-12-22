@@ -295,6 +295,20 @@ var Tags = (function(){
     st.gone.forEach(function(g){ names.push(g.name); });
     st.refused.forEach(function(r){ if (r.who !== "guardian" && names.indexOf(r.name) < 0) names.push(r.name); });
     names = names.filter(function(n, i){ return n && names.indexOf(n) === i; });
+    /* 上一幕才見過的人不算「忽然想起」 */
+    var justSeen = null, L = (S && S.log) || [];
+    for (var li = L.length - 1; li >= 0; li--){
+      if (L[li].type === "event-start"){
+        if (li === L.length - 1) continue;   /* 這一幕自己剛開始的紀錄 */
+        justSeen = L[li].npcId && NPCS[L[li].npcId] ? NPCS[L[li].npcId].name : null;
+        break;
+      }
+    }
+    var tr = (S && S._castTrail) || [];
+    var lastP = tr.length ? tr[tr.length - 1] : null;
+    if (lastP && NPCS[lastP]) justSeen = NPCS[lastP].name;
+    names = names.filter(function(n){ return n !== justSeen; });
+    if (st.gone[0] && st.gone[0].name === justSeen) st = Object.assign({}, st, { gone:st.gone.slice(1) });
     if (!names.length) return "";
     World.mark("payoff");
     /* 只想起一個人：離開的同行者、被拒絕的人優先，其次是最後見到的那位 */
@@ -379,9 +393,16 @@ var PACE_CALM = ["crossroad","lostpack","runes","hollow","bridge","eyrie","bellt
       if (S && S.mode !== "tavern"){
         var entry = S.schedule[S.schedIdx], act = S.turnsUsed + 1;
         if (entry && World.stageOf(act) === "收束" && entry.slot === "r"){
-          if (S.chains && S.chains.length && S.chains[0].at > S.turnsUsed){
-            S.chains[0].at = S.turnsUsed;
-            S.log.push({ turn:act, type:"pace", note:"chain-early", skel:S.chains[0].skel });
+          /* 提前的那一條不能讓同一個人連出第三幕（見 story/cast.js），跳過被擋住的 */
+          var early = null;
+          (S.chains || []).forEach(function(c){
+            if (early) return;
+            var stop = typeof Cast === "object" && Cast.blocked(Cast.ofChain(c));
+            if (!stop) early = c;
+          });
+          if (early && early.at > S.turnsUsed){
+            early.at = S.turnsUsed;
+            S.log.push({ turn:act, type:"pace", note:"chain-early", skel:early.skel });
           } else if (!(S.chains && S.chains.length) && (COMP_EVENT[entry.skel] || entry.skel === "chain_gang")){
             var used = {};
             S.log.forEach(function(e){ if (e.type === "event-start") used[e.skel] = 1; });
