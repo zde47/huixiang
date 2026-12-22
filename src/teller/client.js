@@ -28,6 +28,8 @@ var Teller = {
       .then(function(j){ clearTimeout(timer); return j; }, function(e){ clearTimeout(timer); throw e; });
   },
   _postCore:function(kind, body, ms){
+    if (kind === "authority" || body.ctx?.task?.protocol === RULING_VERSION)
+      return this._fetch("/api/teller/" + kind, body, ms);
     var self = this;
     return this._fetch("/api/teller/" + kind, body, ms).then(function(j){
       if (j && j.ok){ self._misses = 0; return j; }
@@ -211,6 +213,7 @@ var TellerPipeline = {
   byokPost:null,          /* byok 註冊：(teller,kind,body,ms) => Promise（直連） */
   novelByok:null,         /* byok 註冊：(src) => Promise（小說直連） */
   verifyGate:null,        /* verify 註冊：(teller) => BYOK 已設定時是否可入座 */
+  beginByokInvite:null,   /* leave 註冊：驗證是否有效，成功後才解除離席 */
   stateByok:null,         /* verify 註冊：(teller) => 狀態字串 */
   postPrepare:null,       /* verify 註冊：(teller,kind,body) 送出前補 must_keep／ctx.story */
   postSettleOk:null,      /* verify 註冊：(teller,kind,body,result) => result（或 throw） */
@@ -260,6 +263,7 @@ Teller._post = function(kind, body, ms){
     inner = (TellerPipeline.postBase || this._postCore)
       .call(this, kind, body, (ms || 12000) * (this.slow ? 3 : 1));
   }
+  if (kind === "authority" || body.ctx?.task?.protocol === RULING_VERSION) return inner;
   return inner.then(function(j){
     if (TellerPipeline.postGuardText) TellerPipeline.postGuardText(kind, j);
     if (TellerPipeline.postSettleOk) return TellerPipeline.postSettleOk(self, kind, body, j);

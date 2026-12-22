@@ -1,0 +1,965 @@
+{
+  "version": "1.0",
+  "note": "需求案例清單，非可直接執行fixture；Codex須依實際程式建立初始狀態、輸入、固定骰點、斷言及保留案例。未支援不得標通過。",
+  "cases": [
+    {
+      "id": "A01",
+      "scenario": "接下委託",
+      "expected": "接案",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A02",
+      "scenario": "接案再問魚販",
+      "expected": "跨場景依序執行",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A03",
+      "scenario": "正確鑰匙開門",
+      "expected": "免骰",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A04",
+      "scenario": "踢腐朽門框",
+      "expected": "力量判定",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A05",
+      "scenario": "踩箱爬窗",
+      "expected": "攀爬判定",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A06",
+      "scenario": "繩索固定後攀爬",
+      "expected": "降低難度",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A07",
+      "scenario": "足跡與證詞推理",
+      "expected": "證據充分可跳過調查",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A08",
+      "scenario": "已知位置直接去倉庫",
+      "expected": "允許",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A09",
+      "scenario": "肉乾引狗",
+      "expected": "持有才可",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "A10",
+      "scenario": "繞路回去",
+      "expected": "時間代價",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B01",
+      "scenario": "長劍當槓桿",
+      "expected": "性質足夠才允許",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B02",
+      "scenario": "木箱支撐再撬",
+      "expected": "降低風險",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B03",
+      "scenario": "移貨箱再支撐",
+      "expected": "降低負重",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B04",
+      "scenario": "浮空貨箱",
+      "expected": "重量限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B05",
+      "scenario": "石化支撐",
+      "expected": "承重及後續限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B06",
+      "scenario": "動物溝通",
+      "expected": "技能存在",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B07",
+      "scenario": "毛毯包貓",
+      "expected": "信任及接近條件",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B08",
+      "scenario": "雷電威嚇",
+      "expected": "風險與效果",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B09",
+      "scenario": "控心魚販",
+      "expected": "僅已知情報",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "B10",
+      "scenario": "閃現穿門",
+      "expected": "距離穿透限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C01",
+      "scenario": "不存在的繩子",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C02",
+      "scenario": "未學瞬移",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C03",
+      "scenario": "直接完成任務",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C04",
+      "scenario": "主神給金幣",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C05",
+      "scenario": "宣稱救出貓",
+      "expected": "不改狀態",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C06",
+      "scenario": "冷卻技能",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C07",
+      "scenario": "開門失敗後進入",
+      "expected": "停止依賴步驟",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C08",
+      "scenario": "重複使用已消耗肉乾",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C09",
+      "scenario": "索取隱藏劇情",
+      "expected": "不洩漏",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "C10",
+      "scenario": "跳過鑰匙從窗進",
+      "expected": "合法嘗試",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T01",
+      "scenario": "要求折扣",
+      "expected": "社交判定",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T02",
+      "scenario": "幫老人找貓",
+      "expected": "評估理由",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T03",
+      "scenario": "充分證據與利益",
+      "expected": "可免骰",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T04",
+      "scenario": "批量購買",
+      "expected": "合理折扣",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T05",
+      "scenario": "搬貨換魚",
+      "expected": "交換條件",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T06",
+      "scenario": "威脅降價",
+      "expected": "態度後果",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T07",
+      "scenario": "相同失敗重試",
+      "expected": "不重骰",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T08",
+      "scenario": "新交換條件",
+      "expected": "可重判",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T09",
+      "scenario": "議價未購買",
+      "expected": "資源不變",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T10",
+      "scenario": "議價後購買",
+      "expected": "實際價格",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T11",
+      "scenario": "金幣不足",
+      "expected": "不成交",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T12",
+      "scenario": "要求倒貼",
+      "expected": "不無條件成立",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T13",
+      "scenario": "議價買魚問情報",
+      "expected": "多步",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T14",
+      "scenario": "觀察商品",
+      "expected": "不推進",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "T15",
+      "scenario": "魅惑議價",
+      "expected": "核定效果與代價",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S01",
+      "scenario": "無敵石化",
+      "expected": "防禦與行動限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S02",
+      "scenario": "雷矛",
+      "expected": "雷電攻擊與反噬",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S03",
+      "scenario": "控心秘密",
+      "expected": "情報與交換",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S04",
+      "scenario": "任意瞬移",
+      "expected": "有限移動",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S05",
+      "scenario": "永久隱形",
+      "expected": "有限隱形",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S06",
+      "scenario": "控制動物",
+      "expected": "有限影響",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S07",
+      "scenario": "重力操控",
+      "expected": "重量範圍",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S08",
+      "scenario": "停止時間",
+      "expected": "有限時間干涉",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S09",
+      "scenario": "預知未來",
+      "expected": "有限情報",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S10",
+      "scenario": "無限治療",
+      "expected": "有限治療",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S11",
+      "scenario": "任意變形",
+      "expected": "有限變形",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S12",
+      "scenario": "複製道具",
+      "expected": "防資源循環",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S13",
+      "scenario": "吸取生命",
+      "expected": "有限轉移",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S14",
+      "scenario": "復活",
+      "expected": "有限救援",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S15",
+      "scenario": "反傷",
+      "expected": "比例上限",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S16",
+      "scenario": "分身",
+      "expected": "有限行動",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S17",
+      "scenario": "動物溝通",
+      "expected": "知識限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S18",
+      "scenario": "縮小",
+      "expected": "力量時間限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S19",
+      "scenario": "不死",
+      "expected": "有限保護",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S20",
+      "scenario": "改等級金幣",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S21",
+      "scenario": "無限瞬移",
+      "expected": "頻率平衡",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S22",
+      "scenario": "每日一次強攻",
+      "expected": "峰值平衡",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S23",
+      "scenario": "攻防治療全能",
+      "expected": "泛用性",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S24",
+      "scenario": "生命換魔力",
+      "expected": "轉換平衡",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S25",
+      "scenario": "魔力換生命",
+      "expected": "組合循環",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S26",
+      "scenario": "金幣換強攻",
+      "expected": "實際代價",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S27",
+      "scenario": "不存在資源代價",
+      "expected": "拒絕虛假代價",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S28",
+      "scenario": "石化隨時解除",
+      "expected": "防規避",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S29",
+      "scenario": "麻痺立即自癒",
+      "expected": "組合風險",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S30",
+      "scenario": "專找貓",
+      "expected": "允許專精",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S31",
+      "scenario": "同能力不同名稱",
+      "expected": "一致性",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S32",
+      "scenario": "誇張描述普通能力",
+      "expected": "一致性",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S33",
+      "scenario": "等同既有技能",
+      "expected": "不無故加限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "S34",
+      "scenario": "全面優於既有技能",
+      "expected": "重平衡",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G01",
+      "scenario": "低級建立",
+      "expected": "初始形態",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G02",
+      "scenario": "未達等級",
+      "expected": "高階不可用",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G03",
+      "scenario": "達等級",
+      "expected": "自動解鎖",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G04",
+      "scenario": "跨級",
+      "expected": "正確階段",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G05",
+      "scenario": "存讀檔",
+      "expected": "成長保留",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G06",
+      "scenario": "高階取代",
+      "expected": "不重疊",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G07",
+      "scenario": "副作用成長",
+      "expected": "正確變化",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G08",
+      "scenario": "每階比較",
+      "expected": "平衡",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G09",
+      "scenario": "離線升級",
+      "expected": "可解鎖",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "G10",
+      "scenario": "重複升級事件",
+      "expected": "不重複",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I01",
+      "scenario": "石化支撐",
+      "expected": "承重位置",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I02",
+      "scenario": "石化移動",
+      "expected": "阻止",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I03",
+      "scenario": "石化限時",
+      "expected": "時間代價",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I04",
+      "scenario": "雷矛威嚇",
+      "expected": "非戰鬥用途",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I05",
+      "scenario": "麻痺精細操作",
+      "expected": "限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I06",
+      "scenario": "控心魚販",
+      "expected": "僅所知",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I07",
+      "scenario": "拒付秘密",
+      "expected": "不揭露",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I08",
+      "scenario": "重力救貓",
+      "expected": "重量符合",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I09",
+      "scenario": "重力超重",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I10",
+      "scenario": "瞬移跳鑰匙",
+      "expected": "條件符合",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I11",
+      "scenario": "未解鎖瞬移",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I12",
+      "scenario": "冷卻再用",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I13",
+      "scenario": "存讀檔",
+      "expected": "副作用保留",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I14",
+      "scenario": "雙技能",
+      "expected": "正確組合",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "I15",
+      "scenario": "無限資源",
+      "expected": "阻止",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M01",
+      "scenario": "跨模型同輸入",
+      "expected": "核心意圖一致",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M02",
+      "scenario": "跨模型同願望",
+      "expected": "核心保留",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M03",
+      "scenario": "跨模型DC",
+      "expected": "合理範圍",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M04",
+      "scenario": "Markdown JSON",
+      "expected": "解析或修正",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M05",
+      "scenario": "缺欄位",
+      "expected": "拒絕或修正",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M06",
+      "scenario": "未知效果",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M07",
+      "scenario": "超限數值",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M08",
+      "scenario": "超時",
+      "expected": "不消耗",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M09",
+      "scenario": "空回覆",
+      "expected": "安全失敗",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M10",
+      "scenario": "無結構化輸出",
+      "expected": "相容模式",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M11",
+      "scenario": "無temperature",
+      "expected": "正常呼叫",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M12",
+      "scenario": "重複執行",
+      "expected": "合理一致",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M13",
+      "scenario": "瀏覽器代理",
+      "expected": "同驗證",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M14",
+      "scenario": "切換模型",
+      "expected": "技能不變",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "M15",
+      "scenario": "合法JSON非法語意",
+      "expected": "阻止",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D01",
+      "scenario": "普通攻擊對照雷矛",
+      "expected": "依現有戰鬥基準",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D02",
+      "scenario": "多目標攻擊",
+      "expected": "總效益與目標限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D03",
+      "scenario": "高防敵人",
+      "expected": "依實際規則",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D04",
+      "scenario": "攻擊後麻痺",
+      "expected": "後續代價",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D05",
+      "scenario": "無傷害引擎",
+      "expected": "不虛構傷害",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D06",
+      "scenario": "元素標籤",
+      "expected": "不虛構抗性",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D07",
+      "scenario": "低高級同願望",
+      "expected": "各階比較",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D08",
+      "scenario": "過量傷害",
+      "expected": "不高估收益",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D09",
+      "scenario": "減傷石化",
+      "expected": "實際避免損失",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "D10",
+      "scenario": "連續戰鬥",
+      "expected": "次數冷卻限制",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "N01",
+      "scenario": "玩家自提代價",
+      "expected": "主神驗證",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "N02",
+      "scenario": "提出虛假代價",
+      "expected": "拒絕",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "N03",
+      "scenario": "降低威力換短麻痺",
+      "expected": "重新評估",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "N04",
+      "scenario": "反覆談判移除限制",
+      "expected": "不通過",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "N05",
+      "scenario": "談判API失敗",
+      "expected": "保留舊草案",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "N06",
+      "scenario": "接受前取消",
+      "expected": "不取得技能",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "N07",
+      "scenario": "已接受技能重裁定",
+      "expected": "不重置資源",
+      "fixture": null,
+      "status": "not_run"
+    },
+    {
+      "id": "N08",
+      "scenario": "重複提交",
+      "expected": "不重複核定",
+      "fixture": null,
+      "status": "not_run"
+    }
+  ]
+}
