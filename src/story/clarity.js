@@ -66,7 +66,8 @@ var Clarity = (function(){
   }
   function shardMemory(before){
     if (!S || S.mode === "tavern" || !(S.shards > before)) return;
-    var line = SHARD_MEMORY[Math.max(0, Math.min(2, S.shards - 1))];
+    var list = (typeof Scenes === "object" && Scenes.SHARD_MEMORY) || SHARD_MEMORY;
+    var line = list[Math.max(0, Math.min(2, S.shards - 1))];
     var res = lastOf("res");
     if (res) addTo(res, line);
     else if (typeof pushStory === "function") pushStory("res", line);

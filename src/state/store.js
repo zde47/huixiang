@@ -268,13 +268,8 @@ if (tavern){
   return;
 }
 pushStory("h", "召喚");
-pushStory("n", wovenOpening());
-if (queueItems.length)
-  pushStory("n", "霧散開時，你摸了摸背包——封存之匣與恩賜天平備下的東西都在：" +
-    queueItems.map(function(q){ return q.name; }).join("、") + "。這一趟，你不是空手來的。");
-if (ch.cheat) pushStory("n", "主神的聲音冷冷落下：「誇口我收下了。在這裡，沒有人無敵——你得靠自己的腳走完。」");
-if (ch.bgCut) pushStory("n", "命運之書翻動時，你寫下的幾句話被墨跡吞掉了。書只記旅人自己的來歷，不聽任何人的差遣。");
-if (prev) pushStory("n", "霧裡有個灰袍人影多看了你一眼。上一位旅人「" + prev.identity + "」走到「" + prev.ending + "」那一步就停下了；諾瓦還記得那張臉，也會看著你怎麼走。");
+/* 開場一次寫完：封存道具、誇口、被劃掉的來歷、上一位旅人都寫進同一段場景（story/scenes.js） */
+pushStory("n", wovenOpening({ queue:queueItems.map(function(q){ return q.name; }), prev:prev, cheat:!!ch.cheat, bgCut:!!ch.bgCut }));
 lastStageKey = "";
 if (devRun) return;
 showSummonReveal();

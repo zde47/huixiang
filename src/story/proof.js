@@ -81,11 +81,8 @@ var Proof = (function(){
             if (S.story[i].k === "h") break;
             if (S.story[i].k === "n"){ n = S.story[i]; break; }
           }
-          if (n && q && String(n.t).indexOf(q) < 0){
-            n.t = String(n.t) + R.approach + "，一個聲音跟著從霧的深處飄過來：" + q;
-            S.log.push({ turn:S.turnsUsed, type:"proof-riddle", region:R.id });
-            renderAll(); saveGame();
-          }
+          /* 題目的文字由 story/scenes.js 寫進整段進場場景；這裡只記錄 */
+          if (n && q) S.log.push({ turn:S.turnsUsed, type:"proof-riddle", region:R.id });
         }
       } catch (e){}
       return r;

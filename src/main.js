@@ -86,7 +86,7 @@ function init(){
       if (S && S.mode !== "tavern" && hi >= 0 && st[hi].t === "召喚"){
         var ns = st.slice(hi + 1).filter(function(e){ return e.k === "n"; });
         if (ns.length > 1){
-          ns[0].t = ns.map(function(e){ return e.t; }).join("");
+          ns[0].t = ns.map(function(e){ return e.t; }).join("\n\n");
           S.story = st.slice(0, hi + 1).concat([ns[0]], st.slice(hi + 1).filter(function(e){ return e.k !== "n"; }));
         }
         S.phase = "interlude"; S.awaiting = false;

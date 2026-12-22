@@ -73,6 +73,7 @@ const MANIFEST = [
   'story/clarity.js', /* 目標看得懂：線索動作、碎片記憶、鐘聲、諾瓦與守門人 */
   'story/cast.js', /* 同一個人最多連續出現兩幕：連鎖往後挪、一般事件和後面的格子對調 */
   'story/proof.js', /* 守護者前的準備：每區三件證據、進區聽到題目、門前加值與說出答案 */
+  'story/scenes.js', /* 開場與每區進場各由一處寫成完整場景，不再多層補句拼接 */
   'ui/fogText.js', /* 劇情文字從霧裡一字一字浮現，點一下整段顯示 */
   'engine/objectTransfer.js',
   'engine/worldMutations.js',

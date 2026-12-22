@@ -40,7 +40,7 @@ function buildRecapScenes(){
     kind:"opening", region:S.regions[0],
     title:S.mode === "tavern" ? questById(S.quest).title + " · " + S.charName : "召喚 · " + S.charName,
     action:"「" + S.charBg + "」",
-    text:"主神的聲音退去後，「" + S.charName + "」站在霧裡。" +
+    text:"主神合上書之後，「" + S.charName + "」站在霧裡。" +
       ((summon && summon.character && summon.character.traits && summon.character.traits.length)
         ? summon.character.traits.map(function(tr){ return "〈" + tr.name + "〉"; }).join("、").replace(/^〈無名旅人〉$/, "還沒被讀懂")
         : traitNames()) + "的本事還在身上，弱點〈" +

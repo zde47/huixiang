@@ -60,6 +60,7 @@ var FogText = (function(){
     var chars = Array.from(text), elapsed = now - cur.start, html = "";
     for (var i = 0; i < chars.length; i++){
       if (i < cur.from){ html += escCh(chars[i]); continue; }
+      if (chars[i] === "\n"){ html += "\n"; continue; }
       html += '<span class="fog-ch" style="animation-delay:' + ((i - cur.from) * cur.step - elapsed) + 'ms">' + escCh(chars[i]) + "</span>";
     }
     b.innerHTML = html;
