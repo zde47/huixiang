@@ -131,7 +131,7 @@ var TAG_TEXT = {
   present:{
     bard:{ fight:["洛恩把琴往背後一甩，空出來的手摸向靴筒裡的短刀。","洛恩低聲哼起一段急促的調子，像在替你數步子。"],
            puzzle:["洛恩歪著頭看了很久，手指在琴頸上敲出一串細碎的拍子。","洛恩小聲說：「這種東西在歌裡通常分三段，答案藏在第二段。」"],
-           person:["洛恩先一步笑了笑，像在替你打招呼。","洛恩把斷弦纏回指上，退半步站到你身側。"],
+           person:["洛恩先一步笑了笑，像在替你打招呼。","洛恩把琴往背後挪了挪，退半步站到你身側。"],
            other:["洛恩走在你左手邊，琴箱偶爾撞上腰帶，悶悶響一聲。","洛恩沒說話，只是把呼吸放輕了。"] },
     hunter:{ fight:["薩爾已經蹲低身子，箭搭上了弦，眼睛瞇成一條縫。","薩爾舔濕手指試了試風向，往右挪了兩步。"],
            puzzle:["薩爾用刀尖撥開地上的碎石：「看痕跡。東西會說話。」","薩爾的目光在那上面停了很久，一個字也沒說。"],
@@ -190,7 +190,7 @@ var TAG_TEXT = {
   },
   /* 在那位同行者自己的那一幕，被問「在嗎、是誰」 */
   hereSay:{
-    bard:["「在這兒。」洛恩抬起頭，斷弦在指間晃了晃，「你決定好要往哪裡走了嗎？」","洛恩笑了笑：「就是我。路還長，我的歌也還沒寫完。」"],
+    bard:["「在這兒。」洛恩抬起頭，手指還搭在琴弦上，「你決定好要往哪裡走了嗎？」","洛恩笑了笑：「就是我。路還長，我的歌也還沒寫完。」"],
     hunter:["「在。」薩爾的目光轉過來，「說吧，你要怎樣。」","薩爾沒動，只是把弓往身後挪了挪：「是我。別浪費時間。」"],
     thief:["「找我？」琪可從石頭後探出頭，「先說好，問話也要收錢。」","琪可轉著手裡的髮夾：「是我呀。怎麼，捨不得走？」"],
     mason:["「在、在這裡。」鐸連忙站直，鑿子差點掉在地上。","鐸點點頭：「是我。你……需要幫忙嗎？」"],
@@ -294,11 +294,12 @@ var Tags = (function(){
     st.met.forEach(function(k){ names.push(NPCS[k].name); });
     st.gone.forEach(function(g){ names.push(g.name); });
     st.refused.forEach(function(r){ if (r.who !== "guardian" && names.indexOf(r.name) < 0) names.push(r.name); });
-    names = names.filter(function(n, i){ return n && names.indexOf(n) === i; }).slice(0, 3);
+    names = names.filter(function(n, i){ return n && names.indexOf(n) === i; });
     if (!names.length) return "";
     World.mark("payoff");
-    if (names.length === 1) return "走到這裡，你忽然想起" + names[0] + "。那人現在應該還在霧裡的某個地方。";
-    return "走到這裡，一路上的人一個個浮上心頭：" + names.join("、") + "。他們都還在霧裡的某個地方。";
+    /* 只想起一個人：離開的同行者、被拒絕的人優先，其次是最後見到的那位 */
+    var pick = (st.gone[0] && st.gone[0].name) || names[names.length - 1];
+    return "走到這裡，你忽然想起" + pick + "。那人現在應該還在霧裡的某個地方。";
   }
   /* 建議卡：同行者幫忙（只有真的有人同行時才出現） */
   function cards(st, ev){

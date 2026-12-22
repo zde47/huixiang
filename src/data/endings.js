@@ -42,7 +42,7 @@ var END_IDENTITIES = [
     ghost:"那個殘影最後走回了門檻前，坐下來，替後來的人守著。" },
   { id:"shade", title:"無名的殘影",
     test:function(){ return 1; },
-    text:"{name}的腳步越來越輕，最後只剩一個在路邊等人問路的影子。下一位旅人經過時，會聽見{name}說過的話。",
+    text:"{name}在{last}的霧裡又走了很久，問路的人越來越少，最後連自己的腳步聲都聽不太清了。",
     ghost:"" }
 ];
 

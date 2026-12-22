@@ -100,13 +100,13 @@ var Flow49 = (function(){
       [/^(.+的身影)在身後縮成一個小點，很快被霧蓋住了。$/, "$1被霧蓋住了。"],
       [/^(.+的手始終按在劍柄上)，朝另一個方向走去，腳步聲很快被霧抹平。$/, "$1，朝另一個方向走去。"],
       [/^(.+的身影在你身後散開)，霧重新合攏，像他從未站在那裡。$/, "$1，霧重新合攏。"],
-      [/^天亮了。營火只剩一縷青煙，你把灰燼踩熄，迎著霧重新出發。$/, "天亮了。營火只剩一縷青煙。"],
+      [/^天亮了。營火只剩一縷青煙，你把灰燼踩熄，迎著霧重新出發。$/, "天亮了，營火只剩一縷青煙。"],
       [/^新得的力量還在身體裡發熱，你活動了一下手指，重新上路。$/, "新得的力量還在身體裡發熱。"],
       [/^主神賦予的權柄沉在掌心，你握了握拳，繼續往前走。$/, "權柄沉在掌心。"],
       [/^界碑的影子在霧裡拉得很長，像還有名字沒刻完。$/, "界碑的影子拉得很長。"],
-      [/^兩封信疊在一起，連墨水的顏色都一樣。$/, "兩封信疊在一起。墨色一樣。"],
+      [/^兩封信疊在一起，連墨水的顏色都一樣。$/, "兩封信疊在一起，連墨色都一樣。"],
       [/^手記貼著你的胸口，比看起來還要沉。$/, ""],
-      [/^琴聲在身後很遠的地方又響了一下。$/, "身後的琴聲又響了一下。很遠。"]
+      [/^琴聲在身後很遠的地方又響了一下。$/, "身後很遠的地方，琴聲又響了一下。"]
     ];
     for (var i = 0; i < map.length; i++) if (map[i][0].test(s)) return s.replace(map[i][0], map[i][1]);
     return s;
@@ -142,9 +142,11 @@ var Flow49 = (function(){
       keepPre.push(lure[0]);
     if (payoff) keepPre = [payoff].concat(keepPre.slice(0, 1));
 
-    /* body（事件描述）：刪代講；超過三句時留首句＋對話句＋證據句 */
+    /* body（事件描述）：只刪代講。事件描述是寫好的一整段，交代人物、
+       物件和破綻，不再依分數挑句（挑句會把「攤開地圖」「亮出借據」
+       這類鋪陳刪掉，後面的破綻就沒頭沒尾） */
     var bs = sentences(body).filter(function(x){ return !isTell(x); });
-    if (bs.length > 3){
+    if (false){
       var scored = bs.map(function(x, i){
         var sc = 0;
         if (i === 0) sc += 3;
@@ -258,13 +260,27 @@ var Flow49 = (function(){
     } catch (e){ return false; }
   }
   /* 同一動作寫兩次：兩句共享獨特片段時留有台詞／較長的那句 */
+  /* 人名、守護者名不算「同一個動作」的證據：兩句都提到無冕之王，不代表寫了兩次同一件事 */
+  function stripNames(t){
+    var s = t;
+    try {
+      var list = [];
+      Object.keys(NPCS).forEach(function(k){ list.push(NPCS[k].name); });
+      Object.keys(COMPANIONS).forEach(function(k){ list.push(COMPANIONS[k].name); });
+      REGIONS.forEach(function(r){ list.push(r.guardian); });
+      if (S && S.charName) list.push(S.charName);
+      list.filter(Boolean).sort(function(x, y){ return y.length - x.length; })
+        .forEach(function(n){ s = s.split(n).join("·"); });
+    } catch (e){}
+    return s;
+  }
   function dedupeAction(parts){
     var drop = {};
     for (var i = 0; i < parts.length; i++){
       for (var j = i + 1; j < parts.length; j++){
         if (drop[i] || drop[j]) continue;
-        var a = parts[i].replace(/[，。！？「」『』：；、\s]/g, "");
-        var b = parts[j].replace(/[，。！？「」『』：；、\s]/g, "");
+        var a = stripNames(parts[i]).replace(/[，。！？「」『』：；、\s·]/g, "");
+        var b = stripNames(parts[j]).replace(/[，。！？「」『』：；、\s·]/g, "");
         var shared = 0, seen = {};
         for (var k = 0; k + 3 <= a.length; k++){
           var g = a.substr(k, 3);
@@ -280,12 +296,8 @@ var Flow49 = (function(){
     }
     return parts.filter(function(_, i){ return !drop[i]; });
   }
-  var HOOK49 = [
-    "身後的霧，沒有立刻合上。",
-    "遠處，有什麼響了一下。",
-    "這一步，霧記住了。",
-    "路還在往前。"
-  ];
+  /* 沒有資訊的結尾句（「這一步，霧記住了」之類）不再補：結果停在最後一個動作上 */
+  var HOOK49 = [];
   var NPC_REACT49 = {
     rim:["莉姆把帳本合上：「這一筆，我記下了。」", "莉姆笑意沒到眼底：「旅人，你比看起來難騙。」"],
     kain:["凱恩的手離開劍柄：「走吧。前面我探路。」", "凱恩看了你一眼：「剛才那一下，不算差。」"],
@@ -482,7 +494,7 @@ var Flow49 = (function(){
       return function(resText, cfg, outcome){
       var r = next.apply(this, arguments);
       try {
-        if (typeof r === "string" && S && S.mode !== "tavern")
+        if (typeof r === "string" && S && !(typeof QuestActions !== "undefined" && QuestActions.active(S)))
           r = Flow49.slimResult(r, cfg, outcome);
       } catch (e){}
       return r;
@@ -495,7 +507,7 @@ var Flow49 = (function(){
       return function(text, p){
       var r = next.apply(this, arguments);
       try {
-        if (typeof r === "string" && p && S && S.mode !== "tavern")
+        if (typeof r === "string" && p && S && !(typeof QuestActions !== "undefined" && QuestActions.active(S)))
           r = Flow49.slimResult(r, p.cfg, p.outcome);
       } catch (e){}
       return r;

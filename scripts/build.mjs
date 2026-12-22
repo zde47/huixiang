@@ -69,6 +69,7 @@ const MANIFEST = [
   'teller/byok.js',
   'story/flow.js',
   'story/ledger.js',
+  'story/editor.js', /* 最後一道編修：開場與結果組好後統一收尾 */
   'engine/objectTransfer.js',
   'engine/worldMutations.js',
   'data/quests/cat.js',

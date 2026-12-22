@@ -379,7 +379,11 @@
       var lm = LEAVE.exec(raw);
       if (lm && /^(disengage|cold-farewell)/.test(cfg.verdictRoute || (cfg.verdict && cfg.verdict.route) || "") || lm && cfg.intent === "flee"){
         var said = lm[1].replace(/[，,、\s]+$/, "");
-        return said ? "你丟下一句" + q(said) + "轉身離開。" : "你轉身離開。";
+        var around = /^(繞過去|繞開|繞路)$/.test(lm[2]);
+        /* 「小心地繞過去」的「小心地」是怎麼走，不是說出口的話 */
+        var spoken = said && !/地$/.test(said) && /(算了|好吧|不用|再見|謝|抱歉|我|你|吧|了|嗎|呢)/.test(said);
+        if (spoken) return "你丟下一句" + q(said) + (around ? "從旁邊繞了過去。" : "轉身離開。");
+        return around ? "你從旁邊繞了過去。" : "你轉身離開。";
       }
       if (lm && !lm[1]) return "你轉身離開。";
       if (JOKE.test(raw) && !IntentParser._negated(raw, raw.search(JOKE))) return "你笑著說：" + q(raw);

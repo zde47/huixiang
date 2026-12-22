@@ -24,13 +24,13 @@ var CAT_QUEST_CORE = (function(){
     dogMotive:"散在牆根的魚骨和魚販的說法對得上：煤球搶了魚，野狗才一路追牠。"
   };
   var scenes = {
-    offer:{ title:"酒館門口", actor:"stall", text:"酒館外的霧比往常更濃。老婆婆抱著空藤籃，不時搖晃手裡的鈴鐺。『煤球三天沒回來了。牠全身黑，只有尾巴尖是白的。能幫我找找嗎？』" },
+    offer:{ title:"酒館門口", actor:"stall", text:"酒館外的霧比往常更濃。老婆婆抱著空藤籃，不時搖晃手裡的鈴鐺。「煤球三天沒回來了。牠全身黑，只有尾巴尖是白的。能幫我找找嗎？」" },
     investigate:{ title:"酒館附近", actor:"crossroad", text:"後巷通往魚攤，民宅的斜瓦沒入一片白霧。你可以任選一處查探。" },
     entrance:{ title:"東邊舊倉庫", actor:"door", text:"生鏽的鐵鎖扣住大門，門框已經腐朽。牆旁堆著木箱，二樓的破窗漏出微弱的貓叫。" },
     rescue:{ title:"倒塌的木架", actor:"trap", text:"倒塌的木架壓住煤球的後腳，上頭還疊著沉重的貨箱。靠牆有鐵棍、空木箱和一堆雜物。" },
     trust:{ title:"安撫煤球", actor:"traveler", text:"煤球縮進角落，後腳微微發顫，警戒地望著你。牠想往暗處退，卻不敢把重量壓在傷腳上。" },
     dog:{ title:"回程的野狗", actor:"monster", text:"野狗橫在巷口。牠每向你吼一聲，就要回頭望一眼倉庫旁的排水溝，像在守著什麼。" },
-    return:{ title:"交還煤球", actor:"stall", text:"回到了酒館。煤球探頭叫了一聲。老婆婆顫抖著伸出雙手：『回來就好……』" }
+    return:{ title:"交還煤球", actor:"stall", text:"回到了酒館。煤球探頭叫了一聲。老婆婆顫抖著伸出雙手：「回來就好……」" }
   };
   var warehouseProps = { crateWeight:2, rackWeight:4, liftLimit:2, supportLimit:4, wedgeLimit:4 };
   var investigationLocations = {
@@ -53,7 +53,7 @@ var CAT_QUEST_CORE = (function(){
     if (q.sceneId === "trust" && q.cat.location === "far_corner")
       text = "煤球躲到了最遠的木箱後，黑影裡只露出一點白色尾尖。";
     if (q.sceneId === "return" && q.cat.transport === "basket")
-      text = "藤籃裡傳出一聲輕喵。老婆婆扶著籃緣，顫抖著伸出雙手：『回來就好……』";
+      text = "藤籃裡傳出一聲輕喵。老婆婆扶著籃緣，顫抖著伸出雙手：「回來就好……」";
     return { title:scene.title, actor:scene.actor, text:text };
   }
   function situation(q){
@@ -137,14 +137,14 @@ var CAT_QUEST_CORE = (function(){
 
   function atClient(q){ return q.locationId === "tavern"; }
   var clientTopics = {
-    habits:{ label:"打聽煤球的習性", text:"『牠愛吃魚乾。天氣好的時候，總往酒館後巷跑，再踩著木桶跳上民宅的屋頂。』" },
-    appearance:{ label:"詢問煤球的長相", text:"『一身黑，尾巴尖才有一撮白。牠的項圈掛著小銀鈴，和我手上這枚不一樣。』" },
-    fear:{ label:"詢問煤球怕什麼", text:"『狗一叫，牠就會躲。真找到牠，也請你先蹲下，讓牠知道來的是誰。』" }
+    habits:{ label:"打聽煤球的習性", text:"「牠愛吃魚乾。天氣好的時候，總往酒館後巷跑，再踩著木桶跳上民宅的屋頂。」" },
+    appearance:{ label:"詢問煤球的長相", text:"「一身黑，尾巴尖才有一撮白。牠的項圈掛著小銀鈴，和我手上這枚不一樣。」" },
+    fear:{ label:"詢問煤球怕什麼", text:"「狗一叫，牠就會躲。真找到牠，也請你先蹲下，讓牠知道來的是誰。」" }
   };
   var clientLoans = {
-    bell:{ topic:"問熟悉的聲音，借呼喚鈴", text:"老婆婆搖了兩下鈴。『吃飯時，我就是這樣叫牠的。』她把呼喚鈴交給你。" },
-    blanket:{ topic:"問熟悉的氣味，借舊毛毯", text:"『這是牠每天睡的毯子。』老婆婆把灰毛毯摺小，讓你裝進背包。" },
-    basket:{ topic:"問怎麼帶牠回來，借藤籃", text:"『別讓牠傷了腳還得自己走。』老婆婆把藤籃遞來，讓你看看籃蓋的搭扣。" }
+    bell:{ topic:"問熟悉的聲音，借呼喚鈴", text:"老婆婆搖了兩下鈴。「吃飯時，我就是這樣叫牠的。」她把呼喚鈴交給你。" },
+    blanket:{ topic:"問熟悉的氣味，借舊毛毯", text:"「這是牠每天睡的毯子。」老婆婆把灰毛毯摺小，讓你裝進背包。" },
+    basket:{ topic:"問怎麼帶牠回來，借藤籃", text:"「別讓牠傷了腳還得自己走。」老婆婆把藤籃遞來，讓你看看籃蓋的搭扣。" }
   };
   ["offer", "investigate"].forEach(function(scene){
     Object.keys(clientTopics).forEach(function(id){
@@ -161,7 +161,7 @@ var CAT_QUEST_CORE = (function(){
       add(scene, "borrow_" + id + "_" + scene, loan.topic, {
         visible:atClient,
         guard:function(q){ return !atClient(q) && "先回酒館找老婆婆。"; },
-        again:function(q){ return count(q, id) && "老婆婆看了看你手上的" + items[id] + "：『這件你已經向我借過了。』"; },
+        again:function(q){ return count(q, id) && "老婆婆看了看你手上的" + items[id] + "：「這件你已經向我借過了。」"; },
         apply:function(q){ give(q, id); return loan.text; }
       });
     });
@@ -187,7 +187,7 @@ var CAT_QUEST_CORE = (function(){
       visit(q, "vendor");
       discover(q, "vendor", "fishmonger");
       q.warehouse.discovered = true;
-      return "魚販往東一指。『那隻尾尖發白的貓叼了條魚，本來守魚的狗一路追到東邊舊倉庫。我親眼看見牠鑽過破窗。』";
+      return "魚販往東一指。「那隻尾尖發白的貓叼了條魚，本來守魚的狗一路追到東邊舊倉庫。我親眼看見牠鑽過破窗。」";
     }
   });
   add("investigate", "alley", "查看後巷足跡", {
@@ -328,12 +328,12 @@ var CAT_QUEST_CORE = (function(){
     again:function(q){ return hasWarehouseKey(q) && "倉庫鑰匙已在你手上。"; },
     apply:function(q){
       if(!transferObject(q,keyTransferStep("borrow")).ok) return "這次沒有取得鑰匙。";
-      return "老闆聽完你的線索，從圍裙取下鑰匙。『進去後別碰東邊的貨架，昨天才垮了一半。』你帶著鑰匙回到倉庫。";
+      return "老闆聽完你的線索，從圍裙取下鑰匙。「進去後別碰東邊的貨架，昨天才垮了一半。」你帶著鑰匙回到倉庫。";
     }
   });
   add("entrance", "ask_manager", "問老闆倉庫由誰照看", {
     read:function(){
-      return "『鎖是我掛的。你若有目擊的消息或貓身上的東西，我能借你鑰匙。否則，先幫我找找壓在空酒箱下的帳本。』";
+      return "「鎖是我掛的。你若有目擊的消息或貓身上的東西，我能借你鑰匙。否則，先幫我找找壓在空酒箱下的帳本。」";
     }
   });
   add("entrance", "ledger", "幫老闆找帳本，再借鑰匙", {

@@ -18,7 +18,7 @@ function presentInterlude(first){
   if (first || !from){
     parts.push("霧在腳邊散開一條路，你站在" + R.name + "的邊緣。");
   } else if (from.kind === "retreat"){
-    parts.push("你繞開" + from.guardian + "，把那枚碎片留在身後。霧合攏時，路已經把你帶向" + R.name + "——" + R.sense + "，你知道自己到了。");
+    parts.push("你繞開" + from.guardian + "，把那枚碎片留在身後。路在霧裡拐了幾次彎，" + R.sense + "——" + R.name + "到了。");
   } else {
     parts.push("你離開" + regionName(from.regionId) + "，剛取得的碎片在背包裡微微發熱。路在霧裡拐了幾次彎，" + R.sense + "——" + R.name + "到了。");
   }

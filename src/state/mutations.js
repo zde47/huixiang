@@ -382,8 +382,9 @@ function joinPartyCore(id, evName){
   }
   S.party.push({ id:id, mood:1, mem:["在" + evName + "遇見你"], joined:S.turnsUsed });
   S.feats.joined++;
-  pushStory("res", C.name + "成了你的同行者。（" + C.title + " · " + ATTR_NAME[C.attr] + "判定 +2" + (C.fight ? "，遭遇戰另 +" + C.fight : "") + "）",
-    { deltas:[{ t:"同行：" + C.name, up:true }] });
+  /* 正文只寫看得到的事；同行加值放在變化標籤裡 */
+  pushStory("res", C.name + "收拾好東西，走到你身側。",
+    { deltas:[{ t:"同行：" + C.name + "（" + ATTR_NAME[C.attr] + "判定 +2" + (C.fight ? "，遭遇戰另 +" + C.fight : "") + "）", up:true }] });
   S.log.push({ turn:S.turnsUsed, type:"companion-join", companion:id, name:C.name, event:evName });
   if (id === "bard" && typeof Story50 !== "undefined") { try { Story50.plant("song"); } catch(e){} }
 }

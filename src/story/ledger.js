@@ -174,29 +174,29 @@ var Story50 = (function(){
   /* ---------- 四、人物聲音 ---------- */
   var VOICE = {
     rim:["「這條路我走過。……走過一半，算你便宜點。」",
-         "「上回的事算我的。這回，你先聽完，再決定欠不欠。」",
+         "「這回我沒騙你。你先聽完，再決定幫不幫。」",
          "「我不說謝。謝不值錢——這句情報值。」"],
     kain:["「退後。都退後。」",
           "「糧車的事我查。你們先把手放下。」",
           "「站穩。前面那段路，不會對誰客氣。」"],
-    nova:["「你走到這裡了。比我那時候……快。」",
-          "「你走到這裡了。」",
+    nova:["「比我那時候……快。」",
+          "「霧又淡了一點。」",
           "「名字還在。」"]
   };
 
   /* ---------- 幕末鉤子：未完成的問題，下一幕開場回應 ---------- */
   var HOOKS = {
     act1:"",
-    comp_bard:"琴盒內側那排小字，最後一個字還沒刻完。",
-    liar:"她袖口那半張借據，日期被手指壓著。",
-    hollow:"樹洞多說的那半句指路，還沒派上用場。",
+    comp_bard:"洛恩把琴收進琴盒時，你瞥見盒蓋內側刻著一排小字，最後一個字只刻了一半。",
+    liar:"轉身時，那半張借據從袖口滑出一角，又被塞了回去。",
+    hollow:"",
     act2:"界碑最後空著的那一格，邊上刻著你的記號。",
-    faction:"車轍往第三個方向去了，壓痕由深變淺。",
-    echo:"諾瓦那句話，還差後半句。",
-    chain_liar2:"借據的日期，就在明天。",
-    chain_faction2:"兩封信的錯字，錯在同一處。",
-    campfire:"斷弦只有一根，垂在琴身上。",
-    act3:"最後一頁夾回手記，撕口對上了。"
+    faction:"你蹲下摸了摸那道車轍，泥還是軟的。",
+    echo:"諾瓦的嘴唇又動了一下，聲音被霧吞掉了。",
+    chain_liar2:"地圖背面那半張借據，還錢的日子寫著明天。",
+    chain_faction2:"",
+    campfire:"",
+    act3:""
   };
   function hookFor(skelId){
     var s = st(); if (!s) return "";
@@ -296,7 +296,8 @@ var Story50 = (function(){
       if (/徽章/.test(nEntry.t) || id === "act1") Story50.plant("badge");
       if (id === "liar"){
         Story50.plant("note");
-        add("她袖口沾著墨，懷裡露出半張借據，日期被手指壓著。她說剛涉溪過來，裙襬是乾的，靴子只有灰，沒有泥。");
+        var liarName = (S.current.npcId && NPCS[S.current.npcId]) ? NPCS[S.current.npcId].name : "對方";
+        add(liarName + "的袖口沾著墨，懷裡露出半張借據，日期被手指壓著。");
       }
       if (id === "chain_liar2") add("地圖背面，壓著借據的另一半，摺痕很舊。");
       if (id === "hollow") Story50.plant("hollow");
@@ -305,7 +306,7 @@ var Story50 = (function(){
         var s = Story50.st();
         if (s && !s.debtLine){
           s.debtLine = true;
-          add("界碑最下面還刻著一行小字：「碎片壓在抵押的那一欄。回響一筆一筆記著。守門的人，名字不在碑上。」");
+          add("每個名字旁邊都畫著一個小方框，像帳簿上的欄位，框裡刻著碎片的形狀；那一欄的欄頭，刻著兩個字：「抵押」。");
         }
       }
       if (id === "faction") Story50.plant("grain");
@@ -327,7 +328,7 @@ var Story50 = (function(){
         }
       }
       if (id === "hermit")
-        add("藥婆看著你的手記：「上一個坐這裡的人，也問過碎片是什麼。」她把藥包推過來，沒再說下去。");
+        add("藥婆的目光落在你懷裡露出的手記上：「上一個坐這裡的人，也問過碎片是什麼。」杵停了一下，又接著搗，她沒再說下去。");
       renderAll(); saveGame();
     } catch (e){}
     return r;
@@ -387,7 +388,9 @@ var Story50 = (function(){
       }
       /* 幕末鉤子 */
       if (!special && skel){
-        var h = Story50.hookFor(skel);
+        /* 人已經散了，就不再寫他嘴唇還在動 */
+        var gone = skel === "echo" && /(消散|散成|散了|不見|消失)/.test(res.t);
+        var h = gone ? "" : Story50.hookFor(skel);
         if (h) add(h);
       }
       Story50.route();
@@ -481,12 +484,12 @@ var Story50 = (function(){
       var rt = Story50.route();
       var add = "";
       if (type.indexOf("return") === 0 && promised)
-        add = "\n你把那個名字寫在故事的第一頁。寫完抬頭，霧裡站直的人影，已經不在了——債，清了。";
+        add = "\n寫完那兩個字，你抬起頭。窗外沒有霧，門檻上那個站直的人影，你再也看不見了。";
       else if (type === "stay"){
         add = "\n你走到界碑前，把自己的名字刻進空著的那一格。刻完最後一筆，霧安靜下來——下一個旅人來時，會有人替他守門。";
         Story50.pay("stele", "stay-ending");
       } else if (type.indexOf("lost") === 0)
-        add = "\n你的名字沒有刻上界碑，只剩回響留在霧裡。下一位旅人經過時，會聽見你說過的話。";
+        add = "\n界碑上留給你的那一格，一直空著。";
       if (add && stEl.textContent.indexOf(add.slice(2, 14)) < 0) stEl.textContent += add;
       S.log.push({ turn:S.turnsUsed, type:"story50-ending", route:rt, ending:type,
         ledger:JSON.parse(JSON.stringify(Story50.st().ledger)),
@@ -580,36 +583,27 @@ var Story51 = (function(){
   /* 句式庫：每條有 id（本輪不重用）與 when（狀態條件）。
      寫法刻意混雜：短句、物件、人物先行、感官、問句、目標偶現。 */
   var BRIDGES = [
-    { id:"cons-ok-1", when:"ok", t:function(c){ return "你把剛才那一步走穩了，霧在身後合攏。"; } },
-    { id:"cons-ok-2", when:"ok", t:function(c){ return "你把剛才那口氣慢慢吐出來。路還在，腳步先穩了。"; } },
-    { id:"cons-ok-3", when:"ok", t:function(c){ return "身後安靜下來。"; } },
-    { id:"cons-ok-4", when:"ok", t:function(c){ return "你摸了摸懷裡的東西。都還在。"; } },
-    { id:"cons-bad-1", when:"bad", t:function(c){ return "剛才留下的疼還在，一走動就提醒你。"; } },
-    { id:"cons-bad-2", when:"bad", t:function(c){ return "你沒回頭。"; } },
+    { id:"cons-ok-2", when:"ok", t:function(c){ return "你把剛才那口氣慢慢吐出來，腳步先穩了。"; } },
+    { id:"cons-ok-4", when:"ok", t:function(c){ return "你摸了摸懷裡的東西，都還在。"; } },
+    { id:"cons-bad-1", when:"hurt", t:function(c){ return "剛才留下的疼還在，一走動就提醒你。"; } },
     { id:"cons-bad-3", when:"bad", t:function(c){ return "霧把聲音吞乾淨了，只剩你的呼吸。"; } },
-    { id:"cons-bad-4", when:"bad", t:function(c){ return "走出好一段，你才發現拳頭一直攥著。鬆開時，掌心的印記還在發燙。"; } },
+    { id:"cons-bad-4", when:"bad", t:function(c){ return "走出好一段，你才發現拳頭一直攥著，掌心的印記還在發燙。"; } },
     { id:"obj-journal", when:"any", t:function(c){ return "手記貼著胸口，封底的刮痕隔著衣料。"; } },
     { id:"obj-shard", when:"shard", t:function(c){ return "懷裡的碎片輕輕碰了一下，聲音小得只有你聽見。"; } },
     { id:"obj-shard2", when:"shard2", t:function(c){ return "兩枚碎片在懷裡彼此應著，光從衣縫裡漏出一線，又被你按住了。"; } },
-    { id:"obj-purse", when:"poor", t:function(c){ return "錢袋很輕。你掂了掂。"; } },
-    { id:"obj-hurt", when:"hurt", t:function(c){ return "傷口隨著步子一跳一跳地疼。你把步子放慢。"; } },
-    { id:"rel-warm", when:"warm", t:function(c){ return c.who + "剛才看你的那一眼，和初見時不一樣了。你假裝沒注意到。"; } },
-    { id:"rel-cold", when:"cold", t:function(c){ return c.who + "那邊的帳還沒算完。你知道，對方也知道。"; } },
-    { id:"rel-open", when:"open", t:function(c){ return c.who + "的事懸在半空，沒有落點。"; } },
-    { id:"rel-rim-debt", when:"rimdebt", t:function(c){ return "莉姆跑掉的方向，霧還沒散乾淨。你替她站出來的那一步，她看見了。"; } },
+    { id:"obj-purse", when:"poor", t:function(c){ return "錢袋很輕，你掂了掂，又塞回懷裡。"; } },
+    { id:"obj-hurt", when:"hurt", t:function(c){ return "傷口隨著步子一跳一跳地疼，你把步子放慢。"; } },
+    { id:"rel-warm", when:"warm", t:function(c){ return c.who + "剛才看你的那一眼，和初見時不一樣了，你假裝沒注意到。"; } },
+    { id:"rel-cold", when:"cold", t:function(c){ return c.who + "那邊的帳還沒算完，你知道，對方也知道。"; } },
+    { id:"rel-open", when:"open", t:function(c){ return c.who + "最後看你的那一眼，你還記得。"; } },
+    { id:"rel-rim-debt", when:"rimdebt", t:function(c){ return "莉姆跑掉的方向，霧還沒散乾淨；你替她站出來的那一步，她應該看見了。"; } },
     { id:"sense-1", when:"any", t:function(c){ return "霧的味道變了，帶一點鐵鏽和潮氣。"; } },
-    { id:"sense-2", when:"any", t:function(c){ return "腳下的路換了質地。你低頭看了一眼，又抬起來。"; } },
-    { id:"sense-3", when:"any", t:function(c){ return "遠處響了一聲，又停了。"; } },
-    { id:"ledger-1", when:"unpaid", t:function(c){ return "你先走眼前這一步。"; } },
-    { id:"ledger-2", when:"unpaid", t:function(c){ return "有些話說了一半。"; } },
-    { id:"ask-1", when:"any", t:function(c){ return "門那邊，還有人認得你的聲音嗎？"; } },
-    { id:"ask-2", when:"bad", t:function(c){ return "路還長。"; } },
+    { id:"sense-2", when:"any", t:function(c){ return "腳下的路換了質地，踩上去的聲音和剛才不一樣了。"; } },
     { id:"goal-debt", when:"goal", t:function(c){ return "你摸了摸懷裡的碎片。"; } },
     { id:"goal-stay", when:"goal", t:function(c){ return "你回頭看了一眼來路。"; } },
-    { id:"goal-lost", when:"goal", t:function(c){ return "你把嘴閉緊了一點。"; } },
-    { id:"party-1", when:"party", t:function(c){ return c.party + "的腳步聲在身邊，一步不落。霧裡有同行的人，路就短了一截。"; } },
-    { id:"late-1", when:"late", t:function(c){ return "霧更安靜了。"; } },
-    { id:"late-2", when:"late", t:function(c){ return "來路已經不在了。"; } }
+    { id:"goal-lost", when:"goal", t:function(c){ return "你想起自己一路上說過的幾句話，有點不想再回頭聽。"; } },
+    { id:"party-1", when:"party", t:function(c){ return c.party + "的腳步聲在身邊，一步不落。"; } },
+    { id:"late-2", when:"late", t:function(c){ return "回頭望去，來時的路已經被霧蓋住了。"; } }
   ];
   function bridge(ev){
     if (!S || S.mode === "tavern" || !ev || !ev.skel) return "";
@@ -771,7 +765,9 @@ var Story51 = (function(){
     function(g){ return g + "把碎片交給你，退開一步。"; },
     function(g){ return "霧在" + g + "身後動了一下，又停了。"; }
   ];
-  function guardianQuote(guardianName){
+  /* 碎片已經交到手上（前面的句子寫過了），就不再寫一次交碎片 */
+  var HANDOVER_RE = /碎片[^。！？」]{0,16}(掌心|手裡|手上|交給你|拿去|推到你面前|推過|手邊|落進|躺進)|(掌心|手裡)[^。！？]{0,6}碎片|碎片，拿去/;
+  function guardianQuote(guardianName, curText){
     var s = st(); if (!s) return "";
     var echoes = (S.echoes || []).filter(function(x){ return x.text && x.text.length >= 4 && x.src === "free"; });
     var fresh = echoes.filter(function(x){
@@ -782,6 +778,7 @@ var Story51 = (function(){
                          QUOTE_SILENT.length - 1);
       s.frameUsed.push("silent" + idx);
       log51("story51-guardian-quote", { quoted:"", silent:true });
+      if (curText != null) return HANDOVER_RE.test(String(curText)) ? "" : QUOTE_SILENT[1](guardianName);
       return QUOTE_SILENT[idx](guardianName);
     }
     /* 挑最舊的未念回響，讓引用跨越整趟路，而不是永遠最後一句 */
@@ -949,15 +946,15 @@ function story51LastEntry(kind){
       if (e && e.skel === "act3" && S.acts && S.acts[3]){
         var idx = S.acts[3].idx;
         var t = idx === 0 ? "你把那個名字在心裡念了一遍，念得很慢。"
-              : idx === 1 ? "拼出的名字和封底的刮痕對上了。"
-              : "紙灰裡，簽名的最後一筆還亮了一下。你把眼睛移開了。";
-        Story51.namePlant("act3-result", res, t);
+              : idx === 1 ? (ok ? "刮痕底下透出來的筆畫，和這裡的簽名一模一樣：手記從頭到尾，是同一個人寫的。" : "")
+              : (/(化成灰|火舌|燒)/.test(res.t) ? "紙灰裡，簽名的最後一筆還亮了一下。你把眼睛移開了。" : "");
+        if (t) Story51.namePlant("act3-result", res, t);
       }
       /* 四、守護者引用：換掉五十那句（永遠念最後一句回響） */
       if (special === "guardian" && ok){
         var gName = (typeof regionNow === "function") ? regionNow().guardian : "守護者";
         var re = /守護者把碎片放進你掌心，忽然說：「你說過的話，我都聽見了——『[^』]*』這句話，我替你記著。利息，結清一筆。」/;
-        var quote = Story51.guardianQuote(gName);
+        var quote = Story51.guardianQuote(gName, res.t);
         if (re.test(res.t)) res.t = res.t.replace(re, quote);
         else if (quote && res.t.indexOf(quote.slice(0, 14)) < 0) res.t += quote;
       }
@@ -1214,7 +1211,7 @@ window.Story53 = Story53;
         s.priceWarned = true;
         var n = Story53.lastEntry("n");
         if (n && n.t.indexOf("交出一段記憶") < 0)
-          n.t += regionNow().guardian + "說：「門只認得交出記憶的人。這一枚碎片，要拿一段真的記憶來換——你自己的，最捨不得的那種。」";
+          n.t += regionNow().guardian + "說：「這一枚碎片，要拿一段真的記憶來換——你自己的，最捨不得的那種。」";
         renderAll(); saveGame();
       }
     } catch(e){}

@@ -482,7 +482,15 @@ function wovenOpening(){
 }
 
 function bgReferenceLine(npc){
-  return "「" + S.charName + "？」" + npc.name + "打量你片刻，「霧傳話比人快。你的本事我聽說了——你怕的東西，它也沒替你藏。」";
+  /* 第一次被霧裡的人叫出名字：照那個人的身分說，殘影不會打聽新來的人 */
+  var me = S.charName || "旅人";
+  var id = null;
+  for (var k in NPCS) if (NPCS[k] === npc) id = k;
+  if (!npc) return "";
+  if (id === "nova") return npcLineFor("nova");
+  if (id === "rim") return "「" + me + "，對吧？」莉姆把你從頭看到腳，「新來的旅人，名字總是先傳到我這兒。」";
+  if (id === "kain") return "「你就是" + me + "。」" + npc.name + "看了你一眼，「路上有人提過你。」";
+  return "「你就是" + me + "？」" + npc.name + "打量你，「霧裡傳話快，新來的人，大家都會先聽說。」";
 }
 
 function pendingItemReference(){
@@ -519,7 +527,7 @@ function itemTraceLine(name){
 var TRAIT_SCENE = {
   "爆破手":"你對爆炸前那一秒安靜的熟悉，在這一刻救了你。",
   "醫者":"你下手的位置又輕又準，像做過千百次。",
-  "交涉者":"你說話的節奏剛剛好，對方不自覺把話聽完了。",
+  "交涉者":"你把話說得不急不慢，一個字也沒有卡住。",
   "潛行者":"你的腳步沒有聲音，這是練出來的。",
   "武者":"身體比腦袋先記得戰鬥的節奏。",
   "博學者":"讀過的東西，在這一刻派上了用場。",
@@ -531,7 +539,7 @@ var TRAIT_SCENE = {
   "鐵骨":"骨頭比石頭硬——你硬是撐住了。",
   "疾風步":"風追不上你，你先一步到了。",
   "博聞強記":"讀過的都記得，這一刻全用上了。",
-  "領袖氣質":"人會不自覺聽你的，這一次也不例外。",
+  "領袖氣質":"你開口的時候，連自己都覺得這話站得住。",
   "回響共鳴":"你聽得見這片土地說話，剛才它說了什麼，你懂了。"
 };
 
@@ -571,7 +579,7 @@ function traitWeaknessTail(cfg, outcome){
 
 function rareNarrative(cfg){
   if (cfg._rareKind === "item") return "就在這時，霧裡閃過一道不屬於這裡的光——〈" + cfg._rareItem + "〉落在你腳邊，像是被誰特意留下的。";
-  if (cfg._rareKind === "dialogue") return "霧深處忽然有人輕聲說了句真心話，你沒看清是誰，心裡卻暖了一下。";
+  if (cfg._rareKind === "dialogue") return "霧裡有人低聲提醒了你一句，你回頭時，只看見一個走遠的背影。";
   if (cfg._rareKind === "resonance") return (S.shards > 0 ? "背包裡的碎片輕輕震了一下，暖意沿著指尖爬上來" : "指尖的星塵輕輕震了一下，暖意沿著指紋爬上來") + (S.hp < S.maxHp ? "，傷口都不那麼疼了。" : "。");
   return "";
 }
@@ -585,7 +593,7 @@ var NPC_EXIT = {
 
 function prevConsequence(prev, nextNpcId, R){
   if (!prev) return "";
-  if (prev.kind === "levelup") return "新得的力量還在身體裡發熱，你活動了一下手指，重新上路。";
+  if (prev.kind === "levelup") return (S.level || 0) % 2 === 0 ? "新得的力量還在身體裡發熱，你活動了一下手指，重新上路。" : "剛翻開的那張命運牌還在眼前晃，你握了握拳，繼續走。";
   if (prev.kind === "skill") return "主神賦予的權柄沉在掌心，你握了握拳，繼續往前走。";
   if (prev.npcId && nextNpcId && prev.npcId === nextNpcId)
     return NPCS[prev.npcId].name + "還沒走遠，你們的路又在這裡碰上了。";
@@ -600,7 +608,9 @@ function prevConsequence(prev, nextNpcId, R){
     traveler:"旅人的道謝聲漸漸遠了，你把背包帶子勒緊，繼續趕路。",
     runes: ok ? "石門在身後緩緩合上，古文字的光熄了，路在前方重新變暗。" : "石壁在身後沉默著，古文字的光還在霧裡流動，你沒有再回頭。",
     disaster:"亂流過去了，碎石還在腳邊滾動。你抖掉肩上的灰，往前走。",
-    campfire:"天亮了。營火只剩一縷青煙，你把灰燼踩熄，迎著霧重新出發。",
+    campfire:(S.log || []).filter(function(e){ return e.type === "event-start" && e.skel === "campfire"; }).length >= 2
+      ? "醒來時火已經熄了，石圈裡的灰還帶著一點餘溫。你收好東西上路。"
+      : "天亮了。營火只剩一縷青煙，你把灰燼踩熄，迎著霧重新出發。",
     rift:"裂隙合攏後，空氣裡還留著房間燈光的味道。你深吸一口氣，轉身往前。",
     altar:"祭壇的燭火在身後縮成一個小點，暖意還留在胸口。",
     crossroad:"你選的那條路在腳下延伸，霧在兩旁退開又合攏。",
@@ -616,14 +626,14 @@ function depthLine(R, pos){
   var variants = [
     ["你沿著" + R.trail + "往深處走，霧在兩旁慢慢退開。",
      "你踏上" + R.trail + "，腳步聲被霧吞掉一半，只剩呼吸還在。"],
-    ["路在這裡收窄了，你不自覺放慢腳步，聽著自己的呼吸。",
+    ["路在這裡收窄，只容得下一個人側身過去。",
      "兩旁的景物向中間靠攏，你側身通過，衣角擦過冰涼的霧。"],
     [R.approach + "。路邊的刻痕變密了，舊腳印只往一個方向去。",
      R.approach + "。霧裡的聲音停了一拍，像在聽你的腳步。"],
     ["走過一半，霧比來時更濃，碎片的光像在霧後呼吸，你離深處越來越近。",
      "路程過半，霧牆一層層退開又合攏，碎片的光在前方若隱若現。"],
     ["路邊立著一塊被摸亮的石頭，刻痕朝著深處。你的腳步慢下來。",
-     "風在這裡停了一瞬。地上的灰，有一圈被掃開的痕跡。"],
+     "地上的灰有一圈被掃開的痕跡，像不久前有人在這裡停過。"],
     [R.approach + "。岔路到此為止，腳印在霧裡排成一列。",
      R.approach + "。石階一級一級往上，邊緣被踩得發亮。"]
   ];
@@ -700,7 +710,7 @@ function actGuardianLine(){
   if (a.idx == null) return "「你讀過那本手記了。」" + g + "說，「讀完之後怎麼對待它，你沒有說，霧也就不替你說。」";
   if (a.idx === 0) return "「你答應了要把那個名字帶回去。」" + g + "的聲音第一次有了起伏，「那我就不攔你太久。」";
   if (a.idx === 1) return a.ok ? "「你知道我的名字了。」" + g + "沉默了很久，「很久沒有人這樣叫我。」"
-                               : "「你差一點就讀出我的名字。」" + g + "說，「差的那一半，霧替我收著。」";
+                               : "「你拿那一頁去對我刮掉的字。」" + g + "說，「對不對得上，名字都簽在紙上了。」";
   return "「你燒掉了那一頁。」" + g + "點點頭，「很好。從這裡開始，只看你自己。」";
 }
 

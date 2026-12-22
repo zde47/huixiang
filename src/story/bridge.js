@@ -509,10 +509,10 @@ var Plot = (function(){
     if (a3 && a3.options){
       var oldL = a3.options.map(function(o){ return o.t; });
       a3.options[0].t = "答應寫這一頁的人，把那個名字帶回家";
-      a3.options[1].t = "從字裡讀出寫這一頁的人真正的名字";
+      a3.options[1].t = "拿封底的刮痕比對這一頁的簽名";
       a3.name = "被撕下的最後一頁"; a3.actorLabel = "被撕下的最後一頁";
       (SUGGESTION_SETS.act3 || []).forEach(function(c){ var k = oldL.indexOf(c.text); if (k >= 0) c.text = a3.options[k].t; });
-      if (EVENT_HINTS.act3) EVENT_HINTS.act3 = "這一頁說，守在門前的就是寫下它的人。答應帶那個名字回家、讀出真名，或燒掉這一頁。";
+      if (EVENT_HINTS.act3) EVENT_HINTS.act3 = "這一頁說，守在門前的就是寫下它的人。答應帶那個名字回家、拿封底的刮痕比對簽名，或燒掉這一頁。";
       if (LOGIC_KEYS.act3) LOGIC_KEYS.act3.strong = LOGIC_KEYS.act3.strong.concat(["寫這一頁的人","寫下它的人"]);
     }
     if (ACT_GUARDIAN_KEYS[3]) ACT_GUARDIAN_KEYS[3] = ACT_GUARDIAN_KEYS[3].concat(["寫這一頁的人","寫下它的人","被撕下的"]);
@@ -606,7 +606,7 @@ var Plot = (function(){
         var away = /^disengage|cold-farewell/.test(prev.route || "");
         if (prev.npcId === "rim" && prev.skelId !== "merchant"){
           var settled = prev.skelId === "chain_liar3" && (prev.outcome === "success" || prev.outcome === "crit");
-          if (prev.fled) return "莉姆早就跑得不見人影，霧裡只剩你一個人的腳步聲。";
+          if (prev.fled) return (S.party && S.party.length) ? "莉姆早就跑得不見人影，連腳印都被霧抹平了。" : "莉姆早就跑得不見人影，霧裡只剩你一個人的腳步聲。";
           if (!settled) return away ? "你沒再理會莉姆。走出好一段路，身後也沒有人追上來。"
                                    : "莉姆的身影在身後縮成一個小點，很快被霧蓋住了。";
         }
@@ -635,7 +635,7 @@ var Plot = (function(){
   };
   CHAIN_NEXT.echo = function(ok, idx, e){
     var r = (e && e.verdict && e.verdict.route) || "";
-    var foe = /^disengage|cold-farewell/.test(r) ? "上次被你丟在身後的" : (ok ? "上次聽你說完話的" : "上次沒能把話說完的");
+    var foe = /^disengage|cold-farewell/.test(r) ? "上次你轉身走開，把諾瓦留在了霧裡。" : (ok ? "上次那段話，諾瓦說到一半就散了。" : "上次霧太濃，諾瓦的話你只聽清幾個詞。");
     queueChain("chain_echo2", foe, "echo", 2, "nova");
   };
 })();
@@ -650,8 +650,8 @@ function failAfterLine(e, person, curText){
     var echoLike = e.npcId === "nova" || e.skel === "echo" || /^chain_echo/.test(e.skel || "");
     var pool = echoLike ? ["殘影沒有怪你，只是又淡了一點。", "那句話停在半空，霧慢慢把它收了回去。"]
       : person ? ["這件事沒能了結。對方勉強朝你點了點頭，眼神卻暗了下去——你有種感覺，你們還會再碰上。",
-                  "對方沒再多說什麼。你走開時回頭看了一眼，那人還站在原地，像在想下一步該怎麼辦。",
-                  "事情沒有照你想的走。對方別開臉，你也沒再多說。"]
+                  "這件事沒能了結。你走開時回頭看了一眼，那邊的人還站在原地。",
+                  "事情沒有照你想的走。你拍掉手上的灰，沒再多說。"]
                : ["你把這裡的樣子記在心裡。也許走遠一點，就會想通剛才漏了什麼。",
                   "霧沒有給你第二次機會。你拍掉身上的灰，把這份不甘心一起帶上路。",
                   "你在原地多站了一會兒，才讓自己把腳步挪開。"];
@@ -1026,7 +1026,12 @@ function aftermathOnce(text, add){
     /* 點選的做法（牌面文字）是動作，不是說出口的話 */
     var isCard = false;
     try { isCard = typeof isSuggestionText === "function" && isSuggestionText(raw); } catch (e){}
-    if (isCard || /^(用|以|把|將|先|再|跟|和|向|對|替|幫|往|朝)/.test(raw) && !/[你妳您？?]/.test(raw)) return narrate(raw) + end;
+    /* 牌面文字是旅人自己的口吻：牌上的「你」就是旅人，不能換成對方的名字 */
+    if (isCard){
+      var c = String(raw).replace(/我/g, "你");
+      return (/^你/.test(c) ? c : "你" + c) + end;
+    }
+    if (/^(用|以|把|將|先|再|跟|和|向|對|替|幫|往|朝)/.test(raw) && !/[你妳您？?]/.test(raw)) return narrate(raw) + end;
     /* 不是「我……」開頭：是說出口的話，或是你指出的事 */
     var spoken = /[你妳您]|喂|嘿/.test(raw) || SHORT.test(raw) || /[？?]$/.test(raw) || raw.length <= 6;
     if (spoken) return verbFor(cfg, head, raw) + "：「" + raw + end + "」";

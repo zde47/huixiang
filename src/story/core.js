@@ -342,7 +342,7 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
 /* 說謊者、陣營開場多給一個看得見的破綻：說得出來就能用推理免擲骰 */
 (function(){
   var L = skelById("liar"), F = skelById("faction");
-  if (L) L.desc += "對方說自己剛從那條近路走過來，可靴子是乾的——這一帶的近路，都得涉過一條溪。";
+  if (L) L.desc += "{npcName}說自己剛從那條近路涉溪過來，可靴子上只有灰，沒有泥，衣襬也是乾的。";
   if (F) F.desc += "東邊的人說糧車昨夜被劫，西邊的人卻說昨夜根本沒出營；地上的車轍是新的，往第三個方向去了。";
   if (EVENT_DESC2.liar) EVENT_DESC2.liar += "這次對方說近路上有座橋，可剛才的霧裡，你只聽見水聲從另一頭傳來。";
   LOGIC_KEYS.liar.strong = LOGIC_KEYS.liar.strong.concat(["靴子是乾的","靴子乾的","沒涉水","沒走過","沒有走過","水聲從另一頭","沒有橋"]);
@@ -541,8 +541,10 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
                       "\n你一直記得那個名字，連同它被霧收走之前的寫法。",
                       "\n那一頁的灰，有時會在你的夢裡飄一下。"][S.acts[3].idx];
       if (!S.acts[3].ok) homeLine = ["\n你回家後一直想著那個名字，不確定當時那句承諾，霧那頭的人聽見了沒有。",
-                      "\n那個名字你只拼出了一半，另一半留在了霧裡。",
+                      "\n封底那道刮痕你一直沒比對完，可那一頁上的簽名，你記得很清楚。",
                       "\n指尖那道燙傷好了很久，那一頁上的話卻一直沒忘。"][S.acts[3].idx];
+      /* 燒掉那一頁的收尾，只在真的燒了時才寫 */
+      if (S.acts[3].idx === 2 && !(S.story || []).some(function(en){ return en.k === "res" && /(化成灰|火舌捲起)/.test(en.t || ""); })) homeLine = "";
       if (homeLine) storyEl.textContent += homeLine;
     }
     if (homeward) storyEl.textContent += keeperEndLine(type);
