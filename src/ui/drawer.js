@@ -627,7 +627,8 @@ $("panel-route").innerHTML = S.mode === "tavern"
     '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">酒館委託約 6 幕，完成幕數決定結算評價與恩賜點數。結局時可把背包道具存入封存之匣，跨局保存。</p>'
   : "<h3>霧中之路</h3><div class='route-line'>" + route + "</div>" +
     '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">集齊 3 枚碎片後，歸還之門就會開啟。已走 ' + S.turnsUsed + "/" + turnCap() + " 幕（事件花掉一幕，守護者失敗不扣幕但威壓遞增）。這條路可以再走——每一次，霧都會記得更多。</p>" +
-    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:6px 0 0">隱藏結局「留下」進度：交情 ' + Math.min(S.bond, 6) + "/6 · 諾瓦的話 " + (S.clues && S.clues.echo ? "已取得" : "未取得（錯過可在區域開頭、守護者前或門邊補齊）") + "。</p>";
+    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:6px 0 0">隱藏結局「留下」進度：交情 ' + Math.min(S.bond, 6) + "/6 · 諾瓦的話 " + (S.clues && S.clues.echo ? "已聽完" : "還沒聽完（錯過可在區域開頭、守護者前或門邊再找一次）") + "。</p>" +
+    (typeof FogText === "object" ? FogText.toggleHtml() : "");
 var _cxSig = JSON.stringify(loadCodex());
 if (window._codexSig !== _cxSig){ window._codexSig = _cxSig; $("panel-codex").innerHTML = codexHtml(); }
 }

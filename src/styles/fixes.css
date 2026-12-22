@@ -178,3 +178,29 @@ html body .dev-col { min-width: 0; }
   html body .dev-ui .dev-pre { max-height: none; overflow-y: visible; overflow-x: auto; }
   html body .dev-fab { right: 8px; padding: 8px 12px; }
 }
+
+/* ===== 擴充（六十七）：劇情文字從霧裡浮現 ===== */
+/* 只動 opacity 和 text-shadow：比 filter 模糊省力，中低階手機也順 */
+.dialogue .d-text .fog-ch{
+  opacity:0;
+  animation:fogIn .52s cubic-bezier(0, 0, .2, 1) both;
+}
+@keyframes fogIn{
+  0%  { opacity:0;   text-shadow:0 0 12px currentColor, 0 0 4px currentColor; }
+  55% { opacity:.7;  text-shadow:0 0 6px currentColor; }
+  100%{ opacity:1;   text-shadow:0 0 0 transparent; }
+}
+/* 文字還在浮現時，選項與結果數字先淡下去，出完再出現 */
+body #choices, body #dialogue .roll-chip, body #dialogue .delta-chips, body #dialogue .change-log{
+  transition:opacity .22s cubic-bezier(0, 0, .2, 1);
+}
+body.fog-revealing #choices, body.fog-revealing #dialogue .roll-chip,
+body.fog-revealing #dialogue .delta-chips, body.fog-revealing #dialogue .change-log{
+  opacity:0;
+}
+.fog-pref .fog-toggle{ font-size:.8rem; padding:2px 8px; min-height:0; }
+@media (prefers-reduced-motion: reduce){
+  .dialogue .d-text .fog-ch{ animation:none; opacity:1; }
+  body.fog-revealing #choices, body.fog-revealing #dialogue .roll-chip,
+  body.fog-revealing #dialogue .delta-chips, body.fog-revealing #dialogue .change-log{ opacity:1; }
+}
