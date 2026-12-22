@@ -617,6 +617,10 @@ function prevConsequence(prev, nextNpcId, R){
     lostpack:"那個背包被你留在原地，草叢在身後輕輕晃動，很快就看不見了。"
   };
   if (map[prev.skelId]) return map[prev.skelId];
+  /* 剛入隊的同伴就在身邊：不再用「身後很遠」那類離場句 */
+  var cid = /^comp_/.test(prev.skelId || "") ? String(prev.skelId).slice(5) : null;
+  if (cid && typeof COMPANIONS !== "undefined" && COMPANIONS[cid] && (S.party || []).some(function(p){ return p.id === cid; }))
+    return COMPANIONS[cid].name + "把行囊往肩上提了提，跟著你離開了那裡。";
   if (typeof EXTRA_EXIT !== "undefined" && EXTRA_EXIT[prev.skelId]) return EXTRA_EXIT[prev.skelId];
   return ok ? "你把剛才的事留在身後，腳步比來時穩了一點。"
             : "剛才的失手還壓在心口，你記下教訓，還是往前走——路沒有因為一次失敗就消失。";
