@@ -41,7 +41,7 @@ function renderEndSafebox(){
 function tavernScore(){
   var wins = S.questWins || 0;
   var parts = [["委託完成幕數", wins * 60], ["剩餘 HP", Math.max(0, S.hp)],
-    ["羈絆", S.bond * 15], ["回響", S.echoes.length * 10], ["等級", S.level * 20]];
+    ["交情", S.bond * 15], ["霧記下的話", S.echoes.length * 10], ["等級", S.level * 20]];
   var total = parts.reduce(function(a, x){ return a + x[1]; }, 0);
   var grade = wins >= 6 ? "S" : (wins >= 5 ? "A" : (wins >= 3 ? "B" : "C"));
   return { total:total, grade:grade, parts:parts, wins:wins };
@@ -85,7 +85,7 @@ function endTavernCore(completed, why){
   $("end-score").innerHTML = '<div class="grade-card"><div class="grade">' + score.grade + '</div><div class="g-info">' +
     '<span class="g-k">委 託 判 語</span><br /><b>' + score.total + ' 分</b> · ' +
     score.parts.filter(function(x){ return x[1] !== 0; }).map(function(x){ return '<span class="nw">' + esc(x[0] + "＝" + x[1]) + "</span>"; }).join("\u00a0· ") +
-    '<br />判語換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
+    '<br />評價換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
     '），可在大廳「恩賜天平」換開局道具。' + clearNote() + authEndHint() + '</div></div>';
   $("end-story").textContent = completed
     ? q.verdict[score.grade] + "\n委託完成 " + score.wins + " / 6 幕。這趟短路，是" + S.charName +
@@ -97,9 +97,9 @@ function endTavernCore(completed, why){
     ["委託", q.name + "（" + q.client + "）"], ["旅人", S.charName + "（" + S.charBg + "）"],
     ["完成幕數", score.wins + " / 6"], ["等級", "Lv." + S.level],
     ["最終狀態", "HP " + Math.max(0, S.hp) + " · 金幣 " + S.gold + " · 補給 " + S.sup],
-    ["回響", S.echoes.length + " 道"],
+    ["霧記下的話", S.echoes.length + " 句"],
     ["技能權柄", (S.skills && S.skills.length) ? S.skills.map(function(x){ return x.name; }).join("、") : "尚未領取"],
-    ["委託判語", score.grade + " · " + score.total + " 分 · 恩賜點數 +" + gracePts]
+    ["委託評價", score.grade + " · " + score.total + " 分 · 恩賜點數 +" + gracePts]
   ];
   var html = rows.map(function(r){
     return '<div class="row"><span class="k">' + esc(r[0]) + "</span><span>" + esc(r[1]) + "</span></div>";
@@ -164,7 +164,7 @@ var pr = codexProgress(codex);
 $("end-score").innerHTML = '<div class="grade-card"><div class="grade">' + score.grade + '</div><div class="g-info">' +
 '<span class="g-k">主 神 的 判 語</span><br /><b>' + score.total + ' 分</b> · ' +
 score.parts.filter(function(x){ return x[1] !== 0; }).map(function(x){ return '<span class="nw">' + esc(x[0] + "＝" + x[1]) + "</span>"; }).join("\u00a0· ") +
-'<br />判語換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
+'<br />評價換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
 '），可在大廳「恩賜天平」換開局道具。' + clearNote() +
 '<br />殘響圖鑑 ' + pr.got + " / " + pr.total + "——霧會替你記著。回到大廳，門還開著。" + authEndHint() + "</div></div>";
 var echoText = "";
@@ -179,17 +179,17 @@ echoText += "\n這趟路，是" + S.charName + "走完的——" + traitNames() 
 $("end-story").textContent = E.text.replace("{route}", S.regions.map(regionName).join("、")) + echoText +
   (type.indexOf("lost") === 0 ? RETURN_CODA.replace("再來。", "殘影留在霧裡，你被拉了回來。再來。") : "");
 var rows = [
-["命運刻印", S.seed], ["旅人", S.charName + "（" + S.charBg + "）"],
+["路線代碼", S.seed], ["旅人", S.charName + "（" + S.charBg + "）"],
 ["特質", S.traits.map(function(t){ return t.name;}).join("、") + " · 弱點：" + S.weakness.name],
 ["等級", "Lv." + S.level], ["天賦", talentObj().name], ["世界異象", anomalyObj().name],
-["路線", S.regions.map(regionName).join(" → ")], ["走過的路", S.turnsUsed + " / " + turnCap() + " 幕"], ["碎片", S.shards + " / 3"], ["羈絆", S.bond + "（和這片土地的牽絆，決定能不能留下）"],
-["殘影線索", (S.clues && S.clues.echo ? "已取得" : "未取得") + " · 區域殘響 " + S.regionClues.length + " / 3"], ["回響", S.echoes.length + " 道（承諾 " + promises + " · 謊言 " + lies + " · 善意 " + helps + "）"],
+["路線", S.regions.map(regionName).join(" → ")], ["走過的路", S.turnsUsed + " / " + turnCap() + " 幕"], ["碎片", S.shards + " / 3"], ["交情", S.bond + "（和這片土地的牽絆，決定能不能留下）"],
+["諾瓦的話", (S.clues && S.clues.echo ? "已聽完" : "沒聽完") + " · 區域線索 " + S.regionClues.length + " / 3"], ["霧記下的話", S.echoes.length + " 句（承諾 " + promises + " · 謊言 " + lies + " · 善意 " + helps + "）"],
 ["最終狀態", "HP " + Math.max(0, S.hp) + " · 金幣 " + S.gold + " · 補給 " + S.sup],
 ["技能權柄", (S.skills && S.skills.length) ? S.skills.map(function(x){ return x.name; }).join("、") : "尚未領取"],
-["主神的判語", score.grade + " · " + score.total + " 分"]
+["主神的評價", score.grade + " · " + score.total + " 分"]
 ];
 var html = rows.map(function(r){ return '<div class="row"><span class="k">' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>';}).join("");
-if (S.echoes.length) html += '<div class="row"><span class="k">回響紀錄</span><span>' + S.echoes.filter(function(e, i, a){
+if (S.echoes.length) html += '<div class="row"><span class="k">霧記下的話</span><span>' + S.echoes.filter(function(e, i, a){
   for (var j = 0; j < i; j++) if (a[j].type === e.type && a[j].text === e.text) return false; return true; }).map(function(e){
 return "〈" + ECHO_LABEL[e.type] + "〉「" + esc(e.text) + "」（" + esc(e.region) + "）";}).reduce(capEchoes, []).join("<br />") + "</span></div>";
 if (S.keyChoices.length) html += '<div class="row"><span class="k">關鍵抉擇</span><span>' + endKeyChoicesHtml(S.keyChoices, storyChoiceLine) + "</span></div>";
@@ -229,7 +229,7 @@ function endKeyChoicesHtml(list, fmt){
 
 function capEchoes(acc, x, i, a){
   if (a.length <= 6 || i < 5) acc.push(x);
-  else if (i === 5) acc.push('<span class="kc-more">……還有 ' + (a.length - 5) + " 道回響，留在霧裡。</span>");
+  else if (i === 5) acc.push('<span class="kc-more">……還有 ' + (a.length - 5) + " 句話，留在霧裡。</span>");
   return acc;
 }
 

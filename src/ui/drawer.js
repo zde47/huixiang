@@ -21,7 +21,7 @@ function codexCard(unlocked, imgHtml, name, desc){
 function codexHtml(){
   var c = loadCodex(), pr = codexProgress(c);
   var h = "<h3>霧之所記</h3><p class='sans' style='font-size:.86rem;color:var(--ink-soft);margin:0 0 4px'>跨越每一趟路保存 · 總進度 <b style='color:var(--gold)'>" +
-    pr.got + " / " + pr.total + "</b>" + (c.bestGrade ? " · 天平最高的判語 <b style='color:var(--gold)'>" + c.bestGrade + "（" + c.bestScore + "）</b>" : "") +
+    pr.got + " / " + pr.total + "</b>" + (c.bestGrade ? " · 天平最高的評價 <b style='color:var(--gold)'>" + c.bestGrade + "（" + c.bestScore + "）</b>" : "") +
     (c.runs ? " · 已走完 " + c.runs + " 趟路" : "") + "</p>";
   var endArt = { "return-calm":ART.ev.door, "return-memory":ART.ev.door, "stay":ART.cover, "lost-hp":ART.endLost, "lost-time":ART.endLost };
   h += '<div class="codex-cat">結局<span class="prog">' + Object.keys(c.endings).length + " / " + Object.keys(ENDINGS).length + '</span></div><div class="codex-grid">' +
@@ -81,7 +81,7 @@ function presentSkillLearn(){
     var owned = (S.skills || []).map(function(x){ return x.id; });
     var pool = SKILL_LIBRARY.filter(function(x){ return owned.indexOf(x.id) < 0; });
     S.skillOptions = RNG.shuffle(pool).slice(0, 3).map(function(x){ return x.id; });
-    pushStory("h", "主神權柄 · Lv." + S.level);
+    pushStory("h", "學技能 · Lv." + S.level);
     pushStory("n", "主神的聲音從霧上方落下：「你走得夠遠了。挑一份權柄吧——從我給的裡面選，或親口說出你想要的，我會用天平秤它的重量。」");
   }
   renderAll();
@@ -92,7 +92,7 @@ function presentSkillLearn(){
       '<span class="mark">' + esc(sk.icon) + '</span><span class="name">' + esc(sk.name) + '</span>' +
       '<span class="desc">' + esc(sk.desc) + "<br />" + sk.uses + " 次 · 冷卻 " + sk.cooldown + " 幕</span></button>";
   }).join("");
-  area.innerHTML = '<div class="hint-card"><span class="h-label">主神權柄 · 每 2 級可學技能</span>從技能庫選一個，或在下方自創——自創技能會經規則天平評估（不經說書人判讀），超模會被削弱、封印或限制次數。</div>' +
+  area.innerHTML = '<div class="hint-card"><span class="h-label">學技能 · 每 2 級一次</span>從技能庫選一個，或在下方自創——自創技能會經規則天平評估（不經說書人判讀），超模會被削弱、封印或限制次數。</div>' +
     '<div class="lvl-grid">' + cards + "</div>" +
     '<div class="skill-form"><b>自創技能（主神賦予權柄）</b>' +
     '<label for="skill-name">技能名稱</label><input id="skill-name" type="text" maxlength="16" autocomplete="off" placeholder="例如：讀心術" />' +
@@ -128,7 +128,7 @@ function renderSkillVerdict(v){
     (v.hits.length ? "（強度詞：" + esc(v.hits.join("、")) + "）" : "") + (v.over ? "——超模，權柄被削弱。" : "——在天平之內，照准。") + "</div>";
   v.seals.forEach(function(n){ rows += '<div class="vc-row">封印：' + esc(n) + "</div>"; });
   if (v.effect) rows += '<div class="vc-row">特色保留：' + esc(v.effect.label) + "——" +
-    (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。</div>";
+    (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時交情 +1" : "判定成功時下一次判定 +1")) + "。</div>";
   rows += '<div class="vc-row">賦予權柄：<b>〈' + esc(v.name) + "〉</b>" + (v.attr === "all" && !(v.attrs && v.attrs.length) ? "任意判定" : skillAttrName(v) + "判定") +
     " <b>+" + v.bonus + "</b> · 共 " + v.uses + " 次 · 冷卻 " + v.cooldown + " 幕" +
     (v.debuff ? " · " + esc(v.debuff) : "") + "</div>";
@@ -535,7 +535,7 @@ chips.push({ icon:"◇", name:"弱點〈" + S.weakness.name + "〉", desc:S.weak
 var chipHtml = '<div class="icon-chips">' + chips.map(function(c, i){
   return '<button type="button" class="icon-chip' + (c.weak ? " weak" : "") + '" data-chip="' + i + '"><span class="ic">' +
     esc(c.icon) + "</span>" + esc(c.name) + "</button>";
-}).join("") + '</div><div class="chip-detail" id="chip-detail">點上方圖示看效果。羈絆與好感不會寫成數字，只在判定明細與變更日誌出現。</div>';
+}).join("") + '</div><div class="chip-detail" id="chip-detail">點上方圖示看效果。交情與好感不會寫成數字，只在判定明細與變更日誌出現。</div>';
 $("panel-traveler").innerHTML = "<h3>旅人訊息</h3>" +
 '<div class="row"><span class="k">名字</span><span class="v">' + esc(S.charName) + " · Lv." + S.level + "</span></div>" +
 '<div class="row"><span class="k">背景</span><span class="v">' + esc(S.charBg) + "</span></div>" +
@@ -602,11 +602,11 @@ return '<div class="npc-row">' + esc(n.name) + " · " + esc(n.title) +
 $("panel-npc").innerHTML = "<h3>霧中之人</h3>" + npcs;
 var echoes = S.echoes.length? S.echoes.map(function(e){
 return '<div class="echo-row"><span class="etype">' + ECHO_LABEL[e.type] + "</span>「" + esc(e.text) + '」<br /><span class="ewhere">' + esc(e.region) + " · 第 " + e.turn + " 幕</span></div>";
-}).join(""): '<p class="sans" style="font-size:.88rem;color:var(--ink-soft)">還沒有回響。你對這個世界說的承諾、謊言、威脅與善意，都會記在這裡——NPC 和守護者也會記得。</p>';
+}).join(""): '<p class="sans" style="font-size:.88rem;color:var(--ink-soft)">霧還沒記下你說的話。你對這個世界說的承諾、謊言、威脅與善意，都會記在這裡——NPC 和守護者也會記得。</p>';
 var clues = S.regionClues.map(function(rid, i){
-return '<div class="echo-row"><span class="etype">區域殘響 ' + (i + 1) + "</span>" + esc(REGION_CLUES[rid]) + '<br /><span class="ewhere">' + esc(regionName(rid)) + "</span></div>";
+return '<div class="echo-row"><span class="etype">區域線索 ' + (i + 1) + "</span>" + esc(REGION_CLUES[rid]) + '<br /><span class="ewhere">' + esc(regionName(rid)) + "</span></div>";
 }).join("");
-$("panel-echoes").innerHTML = "<h3>回響與殘影線索</h3>" + echoes + clues;
+$("panel-echoes").innerHTML = "<h3>霧記下的話與線索</h3>" + echoes + clues;
 var route = QuestActions.active(S)
   ? '<span class="now">▶ ' + esc(S.current.skel.name) + '</span><span>⧗ ' + esc(QuestActions.clock(S.questRun)) + '</span>'
   : S.mode === "tavern"
@@ -624,10 +624,10 @@ return "<span>○ " + esc(nm) + "</span>";
 }).join("<br />");
 $("panel-route").innerHTML = S.mode === "tavern"
   ? "<h3>委託進度</h3><div class='route-line'>" + route + "</div>" +
-    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">酒館委託約 6 幕，完成幕數決定結算判語與恩賜點數。結局時可把背包道具存入封存之匣，跨局保存。</p>'
+    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">酒館委託約 6 幕，完成幕數決定結算評價與恩賜點數。結局時可把背包道具存入封存之匣，跨局保存。</p>'
   : "<h3>霧中之路</h3><div class='route-line'>" + route + "</div>" +
     '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">集齊 3 枚碎片後，歸還之門就會開啟。已走 ' + S.turnsUsed + "/" + turnCap() + " 幕（事件花掉一幕，守護者失敗不扣幕但威壓遞增）。這條路可以再走——每一次，霧都會記得更多。</p>" +
-    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:6px 0 0">隱藏結局「留下」進度：羈絆 ' + Math.min(S.bond, 6) + "/6 · 殘影線索 " + (S.clues && S.clues.echo ? "已取得" : "未取得（錯過可在區域開頭、守護者前或門邊補齊）") + "。</p>";
+    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:6px 0 0">隱藏結局「留下」進度：交情 ' + Math.min(S.bond, 6) + "/6 · 諾瓦的話 " + (S.clues && S.clues.echo ? "已取得" : "未取得（錯過可在區域開頭、守護者前或門邊補齊）") + "。</p>";
 var _cxSig = JSON.stringify(loadCodex());
 if (window._codexSig !== _cxSig){ window._codexSig = _cxSig; $("panel-codex").innerHTML = codexHtml(); }
 }

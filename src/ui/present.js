@@ -49,12 +49,12 @@ function finishClueRetry(p){
   var ok = p.ok;
   if (ok){
     S.clues.echo = true; S.echoFailed = false;
-    pushStory("res", "霧裡的殘響終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。你站了很久，才繼續往前走。",
-      { deltas:[{ t:"取得殘影線索", up:true }] });
+    pushStory("res", "諾瓦沒說完的話，終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。你站了很久，才繼續往前走。",
+      { deltas:[{ t:"聽懂了諾瓦的話", up:true }] });
   } else {
     S.clueRetryFails = (S.clueRetryFails || 0) + 1;
-    pushStory("res", "殘響在指尖散開，只留下半個音節。但你記住了它的方向——下一次，會更近。",
-      { deltas:[{ t:"殘影線索未取得 · 下次更容易（已追尋 " + S.clueRetryFails + " 次）", up:false }] });
+    pushStory("res", "那句話在霧裡散開，只留下半個音節。但你記住了它的方向——下一次，會更近。",
+      { deltas:[{ t:"還沒聽懂諾瓦的話 · 下次更容易（已找 " + S.clueRetryFails + " 次）", up:false }] });
   }
   S.log.push({ turn:S.turnsUsed, type:"clue-retry", ok:ok, dc:p.dc, d20:p.d20, region:regionNow().id });
   S._stageOutcome = ok ? "success" : "fail";

@@ -1996,8 +1996,8 @@ html body .dev-col { min-width: 0; }
             <button type="button" class="hall-icon" id="btn-authority" aria-label="權柄之座：領取主神賦予的技能">
               <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 5l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/><path d="M10 42c2-8 8-12 14-12s12 4 14 12"/><path d="M6 42h36"/></svg><span class="hi-name">權柄之座</span><span class="hi-sub" id="authority-sub">主神賦予</span><span class="hi-plain">領取技能 · 自創技能</span>
             </button>
-            <button type="button" class="hall-icon" id="btn-grace" aria-label="恩賜天平：以判語換取恩賜">
-              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 6v30M14 42h20M24 36v6"/><path d="M8 12h32"/><path d="M8 12l-5 11h10zM40 12l-5 11h10z"/><path d="M3 23a5 3 0 0 0 10 0M35 23a5 3 0 0 0 10 0"/><circle cx="24" cy="9" r="2.4"/></svg><span class="hi-name">恩賜天平</span><span class="hi-sub" id="grace-sub">判語換恩賜</span><span class="hi-plain">以判語換取開局道具</span>
+            <button type="button" class="hall-icon" id="btn-grace" aria-label="恩賜天平：以評價換取恩賜">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 6v30M14 42h20M24 36v6"/><path d="M8 12h32"/><path d="M8 12l-5 11h10zM40 12l-5 11h10z"/><path d="M3 23a5 3 0 0 0 10 0M35 23a5 3 0 0 0 10 0"/><circle cx="24" cy="9" r="2.4"/></svg><span class="hi-name">恩賜天平</span><span class="hi-sub" id="grace-sub">評價換恩賜</span><span class="hi-plain">以評價換取開局道具</span>
             </button>
             <button type="button" class="hall-icon" id="btn-history" aria-label="旅途史冊：通關紀錄">
               <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8h22a4 4 0 0 1 4 4v28H16a4 4 0 0 1-4-4z"/><path d="M12 36a4 4 0 0 1 4-4h22"/><path d="M8 12a4 4 0 0 1 4-4"/><path d="M19 15h13M19 21h13M19 27h8"/><path d="M33 44l2-4 2 4"/></svg><span class="hi-name">旅途史冊</span><span class="hi-sub" id="history-sub">霧中所記</span><span class="hi-plain">通關紀錄 · 查閱過往</span>
@@ -2025,10 +2025,10 @@ html body .dev-col { min-width: 0; }
           <p class="hint">總點數固定，單項 7–15。背景解析出的特質與弱點會另外影響判定，不改你點的屬性。</p>
         </div>
         <div class="seed-row">
-          <label for="seed-input">命運刻印</label>
+          <label for="seed-input">路線代碼</label>
           <input id="seed-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="留空＝由霧決定，或刻下代號重現同一趟路" />
         </div>
-        <p class="hint">同一枚刻印＝同一片霧、同樣的路與異象；同行的人可走同一趟，比較抉擇。</p>
+        <p class="hint">同一個路線代碼＝同一片霧、同樣的路與異象；同行的人可走同一趟，比較抉擇。</p>
         <button class="btn big" id="btn-summon">接受召喚 · 踏入霧中</button>
         </div>
       </div>
@@ -2125,7 +2125,7 @@ html body .dev-col { min-width: 0; }
         <div class="end-actions end-secondary">
           <button class="btn ghost" id="btn-novel" type="button">✒ 請說書人把這一輪寫成小說</button>
           <button class="btn ghost" id="btn-newchar">換一位旅人重新召喚</button>
-          <button class="btn ghost" id="btn-sameseed">以同一枚命運刻印再走一次</button>
+          <button class="btn ghost" id="btn-sameseed">用同一個路線代碼再走一次</button>
           <button class="btn ghost" id="btn-copy2">複製本輪冒險紀錄</button>
           <button class="btn ghost" id="btn-shelf-home">合上書 · 放進書櫃（回封面）</button>
         </div>
@@ -2743,7 +2743,7 @@ var GUARDIAN_TRIAL_KEYS = {
 };
 
 var GUARDIAN_RIDDLE = {
-  forest:"「我不走路，卻走過所有季節；我不說話，年輪替我記帳。旅人——你答應過誰，什麼？」",
+  forest:"「我不走路，卻走過所有季節；我不說話，年輪替我記帳。旅人，你口袋裡那枚徽章的主人，答應過誰，什麼？」",
   ruins:"「我守著的不是門，是帳。碎片不是鑰匙——那它是什麼？」",
   market:"「天平兩端，一端是金幣。另一端是什麼，贖不回來，就永遠留下？」",
   lake:"「我比你慢半拍，卻知道你沒說出口的那句話。那句話，你留給誰？」",
@@ -2922,7 +2922,7 @@ var SHOP_ITEMS = [
   { name:"藥水", price:25, desc:"回復 30 HP" },
   { name:"星塵粉", price:30, desc:"下一次判定 +3" },
   { name:"命運骰子", price:30, desc:"判定失敗後可重擲一次" },
-  { name:"回響鈴", price:35, desc:"下一次判定 +2 · 羈絆 +1" },
+  { name:"回響鈴", price:35, desc:"下一次判定 +2 · 交情 +1" },
   { name:"護符", price:45, desc:"被動：判定失敗傷害 -2（限一件）", unique:true }
 ];
 
@@ -5850,7 +5850,7 @@ function checkModeText(skelId){
 function checkModeTextCore(skelId){
   if (typeof TAVERN_SKELS !== "undefined" && TAVERN_SKELS[skelId])
     return "酒館委託：關鍵行動需要判定，寫出推理（證據＋結論）可直接通過；休整與單純離開免判定（收穫打折）。";
-  if (skelId === "guardian") return "需要判定。回答試煉之問：說出本區殘響線索（證據）＋你的結論，可直接通過；猜錯會被震退並扣判語。";
+  if (skelId === "guardian") return "需要判定。回答試煉之問：說出你在這片土地上看到的線索（證據）＋你的結論，可直接通過；猜錯會被震退並扣評價。";
   if (DANGER_EVENTS[skelId]) return "危險：需要判定。寫出你的推理（證據＋結論），可直接通過。";
   if (KEY_EVENTS[skelId]) return "關鍵抉擇：需要判定；寫出推理，或單純離開（「離開」「不關我的事」），可免判定。";
   return "日常行動多半免判定（收穫打折）；但有實質獎勵、動手、威脅、說謊、潛行的做法需要判定——每張卡下方標示為準。";
@@ -6182,7 +6182,7 @@ var FactGuard = (function(){
 
 function authEndHint(){
   var n = authorityPoints(activeTraveler(loadMeta()));
-  return n ? "<br />主神權柄可領 <b>" + n + "</b> 份：回大廳到「權柄之座」領取技能。" : "";
+  return n ? "<br />技能點可用 <b>" + n + "</b> 份：回大廳到「權柄之座」領取技能。" : "";
 }
 
 function authorityPoints(t){
@@ -6728,7 +6728,7 @@ function guardianOutcome(intentId, R){
 }
 
 var GUARDIAN_PASS_LINE = {
-  forest:"古樹之靈垂下銀鈴，鈴聲輕得像一句「回來了」：「年輪記得你的承諾。碎片，拿去吧——記得你答應過誰。」",
+  forest:"古樹之靈垂下銀鈴，鈴聲輕得像一句「回來了」：「年輪記得那個人的承諾。碎片，拿去吧——別讓這句話也落空。」",
   ruins:"石像衛兵緩緩單膝跪下，胸口的凹槽打開：「帳，認了。碎片拿去，名字帶回去。」",
   market:"黑市掮客把碎片推過天平，笑容難得真了三分：「當票贖回了。這筆帳，從今天起算你的——別讓我失望。」",
   lake:"湖中倒影與你同時伸出手，碎片在兩隻手之間發亮：「沒說出口的那句，我替你收好了。回去的時候，記得說。」",
@@ -7126,9 +7126,9 @@ function bonusBreakdownCore(attr, guardian, ctx){
   }
   if (guardian){
     var ib = insightBonus();
-    if (ib){ parts.push(["洞察（失敗累積）", ib]); total += ib; }
+    if (ib){ parts.push(["看懂一角（之前失敗累積）", ib]); total += ib; }
     var gp = guardianPressure();
-    if (gp){ parts.push(["守護者威壓（重試）", -gp]); total -= gp; }
+    if (gp){ parts.push(["守護者的壓力（重試）", -gp]); total -= gp; }
   }
   return { parts:parts, total:total, appliedTrait:trb > 0, appliedWeak:wp < 0 };
 }
@@ -7300,7 +7300,7 @@ function applyEffects(effIn, outcome, cfg){
   /* 守護者重試有代價：洞察累積的同時，威壓逐次遞增 */
   if (cfg.special === "guardian" && isFail && (S.guardianFails || 0) >= 1){
     var gExtra = Math.min(8, 2 + S.guardianFails * 2);
-    hp -= gExtra; hpNotes.push("守護者威壓遞增 -" + gExtra);
+    hp -= gExtra; hpNotes.push("守護者的壓力加重 -" + gExtra);
   }
   if (outcome === "fumble"){ hp -= 5; hpNotes.push("大失敗 -5"); }
   if (hpNotes.length) cfg._hpNotes = hpNotes;
@@ -7320,7 +7320,7 @@ function applyEffects(effIn, outcome, cfg){
   if (eff.att && cfg.npcId){ S.attitudes[cfg.npcId] = clamp(S.attitudes[cfg.npcId] + eff.att, -5, 5); }
   if (eff.clue && !S.clues[eff.clue]){
     S.clues[eff.clue] = true;
-    parts.push({ t: eff.clue === "echo" ? "取得殘影線索" : (eff.clue === "rift" ? "取得裂隙線索" : "取得線索"), up:true });
+    parts.push({ t: eff.clue === "echo" ? "聽懂了諾瓦的話" : (eff.clue === "rift" ? "取得裂隙線索" : "取得線索"), up:true });
   }
   if (eff.flag === "insight"){
     var added = addBonusNext(2, null);
@@ -7462,7 +7462,7 @@ function resolveActionCore(cfg){
         deltas.push({ t:"HP +" + (S.hp - hb1) + "（" + se.label + "）", up:true });
       } else if (se.kind === "bond" && !Verdict.cold(cfg)){
         S.bond = clamp(S.bond + 1, 0, 10);
-        deltas.push({ t:"羈絆 +1（" + se.label + "）", up:true });
+        deltas.push({ t:"交情 +1（" + se.label + "）", up:true });
       } else if (se.kind === "insight"){
         var seAdd = addBonusNext(1, null);
         if (seAdd > 0) deltas.push({ t:"下一次判定 +" + seAdd + "（" + se.label + "）", up:true });
@@ -7480,7 +7480,7 @@ function resolveActionCore(cfg){
     gainXp(xpGain, deltas);
     if (cfg.nearMiss){
       var nmAdd = addBonusNext(2, null);
-      deltas.push({ t: nmAdd > 0 ? "就差一點 · 洞察 +" + nmAdd + "（下一次判定）" : "就差一點 · 加成已達上限 +" + BONUS_CAP, up:nmAdd > 0 });
+      deltas.push({ t: nmAdd > 0 ? "就差一點 · 下一次判定 +" + nmAdd : "就差一點 · 加成已達上限 +" + BONUS_CAP, up:nmAdd > 0 });
     }
     applyCheckLoot(cfg, roll, ok, deltas);
     var resText = fillText(eff.text || "", S.current || { region:regionNow(), affix:cfg.affix, npcId:cfg.npcId });
@@ -8077,7 +8077,7 @@ var Verdict = (function(){
   /* 一致性檢查：冷淡、嘲諷、敵意時，拉近關係的效果不套用 */
   function gate(eff, cfg){
     var v = cfg && cfg.verdict; if (!v || !Stance.cold(v.stance)) return;
-    if ((eff.bond || 0) > 0){ v.dropped.push("羈絆 +" + eff.bond); delete eff.bond; }
+    if ((eff.bond || 0) > 0){ v.dropped.push("交情 +" + eff.bond); delete eff.bond; }
     if ((eff.att || 0) > 0){ v.dropped.push("好感 +" + eff.att); delete eff.att; }
     if (eff.item){ v.dropped.push("回禮「" + eff.item + "」"); delete eff.item; }
   }
@@ -8767,10 +8767,10 @@ function computeScore(type){
   var endBase = { "stay":300, "return-memory":250, "return-calm":200, "lost-hp":50, "lost-time":50 }[type] || 0;
   var parts = [
     ["歸還碎片", S.shards * 250], ["結局", endBase],
-    ["剩餘 HP " + Math.max(0, S.hp) + "×2", Math.max(0, S.hp) * 2], ["羈絆 " + S.bond + "×30", S.bond * 30],
-    ["回響 " + S.echoes.length + "×15", S.echoes.length * 15], ["等級 " + S.level + "×40", S.level * 40],
-    ["霧中之人的好感合計 " + (attSum >= 0 ? "+" : "") + attSum + "×10", attSum * 10], ["區域殘響 " + S.regionClues.length + "×10", S.regionClues.length * 10],
-    ["殘影線索", S.clues && S.clues.echo ? 60 : 0],
+    ["剩餘 HP " + Math.max(0, S.hp) + "×2", Math.max(0, S.hp) * 2], ["交情 " + S.bond + "×30", S.bond * 30],
+    ["霧記下的話 " + S.echoes.length + "×15", S.echoes.length * 15], ["等級 " + S.level + "×40", S.level * 40],
+    ["霧中之人的好感合計 " + (attSum >= 0 ? "+" : "") + attSum + "×10", attSum * 10], ["區域線索 " + S.regionClues.length + "×10", S.regionClues.length * 10],
+    ["諾瓦的話", S.clues && S.clues.echo ? 60 : 0],
     ["技能權柄 " + (S.skills ? S.skills.length : 0) + "×25", (S.skills ? S.skills.length : 0) * 25],
     ["守護者重試 " + (S.guardianRetryTotal || 0) + "×-40", -((S.guardianRetryTotal || 0) * 40)],
     ["推理猜錯 " + (S.guessWrongTotal || 0) + "×-30", -((S.guessWrongTotal || 0) * 30)]
@@ -9026,7 +9026,7 @@ while (S.xp >= xpNeed(S.level)){
 S.xp -= xpNeed(S.level);
 S.level++;
 S.pendingLevels = (S.pendingLevels || 0) + 1;
-if (S.level % 2 === 0){ deltas.push({ t:"✦ 主神權柄 +1：回大廳到「權柄之座」領取", up:true}); }
+if (S.level % 2 === 0){ deltas.push({ t:"✦ 技能點 +1：回大廳到「權柄之座」學技能", up:true}); }
 deltas.push({ t:"✦ 升級！Lv." + S.level, up:true});
 }
 }
@@ -9460,7 +9460,7 @@ function takeSpoils(spare){
     S.feats.spare++; S.bond += 1;
     pushStory("res", human ? "你收起武器，讓" + sp.foe + "自己爬起來走。對方回頭看了你一眼，那眼神你記住了。"
                            : (SPOIL_TEXT[sp.skel] || {}).spare || ("你沒有追。" + sp.foe + "拖著傷退進霧裡，回頭看了你一眼。"),
-      { deltas:[{ t:"羈絆 +1", up:true }] });
+      { deltas:[{ t:"交情 +1", up:true }] });
     if (human) queueChain("chain_grateful", sp.foe, sp.skel, 3);
     partyReact(["spare"], sp.ev);
   } else {
@@ -9608,7 +9608,7 @@ $("statusbar").innerHTML =
   : '<span><b class="shards">' + shards + "</b></span>") +
 '<span class="regiontag">' + esc(S.mode === "tavern" ? questById(S.quest).title : regionNow().name) + "</span>" +
 '<span class="spacer"></span>' +
-'<span class="seedtag">刻印 ' + esc(S.seed) + "</span>" +
+'<span class="seedtag">路線代碼 ' + esc(S.seed) + "</span>" +
 '<button id="btn-pack" type="button">背包</button>' +
 '<button id="btn-manual" type="button">旅人</button>' +
 '<button id="btn-codex" type="button">圖鑑</button>' +
@@ -9984,7 +9984,7 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
     rows.push(["判定", ATTR_NAME[cfg.attr] + "判定 · d20 擲出 " + roll.d20 +
       (partsStr ? "（" + partsStr + "）" : "") + " ＝ " + roll.total +
       "，難度 " + roll.dc + " → " + outcomeText(outcome) +
-      (cfg.nearMiss ? "（就差一點，洞察補償 +2）" : "")]);
+      (cfg.nearMiss ? "（就差一點，下次判定 +2）" : "")]);
   } else if (cfg.logicSkip) {
     rows.push(["判定", "邏輯跳過判定 → 成功（推理命中：" + (cfg.logicHits || []).join("、") + "）"]);
   } else if (cfg.noCheck) {
@@ -10025,7 +10025,7 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
   } else {
     rows.push(["霧中之人的態度", "這一幕沒有態度變化"]);
   }
-  rows.push(["回響新增", echoesAdded.length
+  rows.push(["霧記下的話", echoesAdded.length
     ? echoesAdded.map(function(e){ return "〈" + ECHO_LABEL[e.type] + "〉「" + e.text + "」"; }).join(" · ")
     : "無"]);
   if (cfg.special === "guardian" && ok){
@@ -10033,7 +10033,7 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
   } else if (cfg.special === "guardian"){
     rows.push(["推進", S.guardianFails >= GUARDIAN_TRIES
       ? "第三次失敗，守護者不再開門：以血換碎片，或空手離開"
-      : "不花時間；洞察 +" + insightBonus() + "、威壓 -" + guardianPressure() + "、判語 -40；還能試 " + guardianTriesLeft() + " 次"]);
+      : "不花時間；看懂一角 +" + insightBonus() + "、守護者的壓力 -" + guardianPressure() + "、評價 -40；還能試 " + guardianTriesLeft() + " 次"]);
   } else if (!ok){
     rows.push(["推進", "失手也不會停在原地：這一幕落幕，路繼續往前"]);
   }
@@ -10145,8 +10145,8 @@ function npcAnswerBase(text, npcId){
     if (npcId === "rim") return line("先看價格，再看人心。喔，還有——金幣留著買補給，別亂花。");
     return line("看清局面再出手。失敗了路還在，但傷會留著，別硬撐。");
   }
-  if (/羈絆|留下|留下來/.test(text)){
-    if (npcId === "nova") return line("留下來的人，要替離開的人守門。那需要很深的羈絆，和聽懂殘影的話。");
+  if (/羈絆|交情|留下|留下來/.test(text)){
+    if (npcId === "nova") return line("留下來的人，要替離開的人守門。得有這裡的人肯留你，還得聽懂我沒說完的話。");
     return line("留不留，是門前的事。先把路走完，再想這個問題。");
   }
   if (cold) return line(pick(["……你問得太多了。先證明自己，再來問我。", "我沒義務回答你。", "問完了？那就讓開。"]));
@@ -10310,7 +10310,7 @@ if (direct){
 } else if (lastRes && (!lastN || idx(lastRes) > idx(lastN))){
   bodyEntry = lastRes; body = Teller.isPending(lastRes) ? "霧裡的回聲正在成形……" : lastRes.t;
   if (!S.awaiting && S.phase === "event" && S.current) sub = fillText(S.current.descText || S.current.skel.desc, S.current);
-  else if (S.phase === "guardian" && (!S.awaiting || S.pendingNext === "guardian")) sub = "守護者還在等你 · 還能試 " + guardianTriesLeft() + " 次（洞察 +" + insightBonus() + "，威壓 -" + guardianPressure() + "）";
+  else if (S.phase === "guardian" && (!S.awaiting || S.pendingNext === "guardian")) sub = "守護者還在等你 · 還能試 " + guardianTriesLeft() + " 次（看懂一角 +" + insightBonus() + "，壓力 -" + guardianPressure() + "）";
   if (lastMe && idx(lastMe) < idx(lastRes)) sub = "你：" + lastMe.t + (sub ? " · " + sub : "");
 } else if (lastN){
   bodyEntry = lastN; body = lastN.t;
@@ -10458,7 +10458,7 @@ function renderSuggestionCards(cards, label, hint){
 function presentInterludeChoicesOnly(){
   var choices = [ { label:"繼續前進", primary:true, fn:function(){ presentEvent(); } } ];
   if (S.echoFailed && !S.clues.echo)
-    choices.push({ label:"追尋霧裡的殘響（第二次取得殘影線索的機會 · 不花時間）",
+    choices.push({ label:"回頭找諾瓦沒說完的話（再一次機會 · 不花時間）",
       fn:function(){ attemptClueRetry(false); } });
   if (S.sup > 0 && S.hp < S.maxHp) choices.push({
     label:"營火休整（補給 -1 · HP +" + Math.min(20 + (S.anomaly === "harvest" ? 10 : 0), S.maxHp - S.hp) + " · 不花時間）",
@@ -10510,8 +10510,8 @@ function renderEventChoices(){
 function renderGuardianChoices(){
   var R = regionNow();
   var hint = "試煉之問：" + (GUARDIAN_RIDDLE[R.id] || "") +
-    " 回答時說出證據＋結論（引用這片土地的殘響線索），可直接通過；猜錯會被震退並扣判語。下面三條是專屬試煉，也可以訴說、挑戰、承諾。";
-  if (S.guardianFails > 0) hint += " 你看懂了一角（洞察 +" + insightBonus() + "），但威壓更重了（-" + guardianPressure() + "），判語也被扣了。" +
+    " 回答時說出證據＋結論（引用你在這片土地上看到的線索），可直接通過；猜錯會被震退並扣評價。下面三條是專屬試煉，也可以訴說、挑戰、承諾。";
+  if (S.guardianFails > 0) hint += " 你看懂了一角（+" + insightBonus() + "），但守護者的壓力更重了（-" + guardianPressure() + "），評價也被扣了。" +
       (guardianTriesLeft() <= 1 ? "這是最後一次，再失手門就不開了。" : "還能再試 " + guardianTriesLeft() + " 次。");
   else hint += " 戰前可先從背包用道具。";
   var trialCards = (R.trial || []).map(function(tr){
@@ -10526,7 +10526,7 @@ function renderGuardianChoices(){
   if (S.echoFailed && !S.clues.echo){
     var cb = document.createElement("button");
     cb.className = "choice-btn"; cb.type = "button"; cb.style.gridColumn = "1/-1";
-    cb.innerHTML = "<span>先追尋霧裡的殘響，補齊殘影線索（不花時間）</span>";
+    cb.innerHTML = "<span>先回頭找諾瓦沒說完的話（不花時間）</span>";
     cb.addEventListener("click", function(){ if (!S.busy) attemptClueRetry("guardian"); });
     area.appendChild(cb);
   }
@@ -10548,20 +10548,20 @@ function renderGuardianChoices(){
 
 function gateChoices(){
   var canStay = S.bond >= 6 && !!S.clues.echo;
-  var echoNote = S.echoes.length ? "你留下了 " + S.echoes.length + " 道回響。" : "你幾乎沒留下回響。";
-  var stayProgress = "留下需要：羈絆 " + Math.min(S.bond, 6) + "/6 · 殘影線索 " +
-    (S.clues.echo ? "已取得" : "未取得（可在門邊聆聽殘響補齊）") + "。";
+  var echoNote = S.echoes.length ? "霧記下了你說過的 " + S.echoes.length + " 句話。" : "霧幾乎沒記下你說過的話。";
+  var stayProgress = "留下需要：交情 " + Math.min(S.bond, 6) + "/6 · 諾瓦的話 " +
+    (S.clues.echo ? "已聽完" : "還沒聽完（可在門邊再聽一次）") + "。";
   var choices = [
     { label: S.bond >= 4 ? "踏入歸還之門（帶著記憶回家）" : "踏入歸還之門（平靜地回家）", primary:true,
       note: echoNote + "門後是你房間的燈光。",
       fn:function(){ endRun(S.bond >= 4 ? "return-memory" : "return-calm"); } },
     { label:"留在回響大陸",
-      note: canStay ? "霧裡的人影還在等你。有些羈絆，夠深了才留得住人。" + stayProgress
+      note: canStay ? "霧裡的人影還在等你。有些交情，夠深了才留得住人。" + stayProgress
                     : "你回頭看了一眼霧裡——還有什麼沒做完，腳步邁不過去。" + stayProgress,
       disabled:!canStay, fn:function(){ endRun("stay"); } }
   ];
   if (!S.clues.echo)
-    choices.push({ label:"聆聽門邊的殘響（補齊殘影線索 · 不花時間）",
+    choices.push({ label:"在門邊再聽一次諾瓦的話（不花時間）",
       fn:function(){ attemptClueRetry("gate"); } });
   return choices;
 }
@@ -10575,14 +10575,14 @@ function showContinue(){
     return;
   }
   if (S.pendingSkill > 0){
-    renderChoices([{ label:"✦ 主神權柄：領取技能（技能庫或自創）", primary:true, fn:function(){ presentSkillLearn(); } }]);
+    renderChoices([{ label:"✦ 學一個新技能（技能庫或自創）", primary:true, fn:function(){ presentSkillLearn(); } }]);
     return;
   }
   if (S.pendingNext === "guardian-bargain"){
     var pactOk = canBloodPact();
     renderChoices([
       { label:"以血換門：拿下碎片", primary:pactOk, disabled:!pactOk,
-        note: pactOk ? "最大 HP 永久 -" + BLOOD_PACT_HP + "（" + S.maxHp + " → " + (S.maxHp - BLOOD_PACT_HP) + "），判語重扣。"
+        note: pactOk ? "最大 HP 永久 -" + BLOOD_PACT_HP + "（" + S.maxHp + " → " + (S.maxHp - BLOOD_PACT_HP) + "），評價重扣。"
                      : "你身上已經沒有可以再交出去的了。",
         fn:function(){ if (!S.busy && canBloodPact()) bloodPactGuardian(); } },
       { label:"空手離開，放棄這枚碎片",
@@ -10594,8 +10594,8 @@ function showContinue(){
   var label;
   if (S.pendingNext === "guardian" && S.phase === "guardian")
     label = guardianTriesLeft() <= 1
-      ? "最後一次挑戰守護者（洞察 +" + insightBonus() + " · 威壓 -" + guardianPressure() + " · 再失手門就不開了）"
-      : "再次挑戰守護者（洞察 +" + insightBonus() + " · 威壓 -" + guardianPressure() + " · 還能試 " + guardianTriesLeft() + " 次）";
+      ? "最後一次挑戰守護者（看懂一角 +" + insightBonus() + " · 壓力 -" + guardianPressure() + " · 再失手門就不開了）"
+      : "再次挑戰守護者（看懂一角 +" + insightBonus() + " · 壓力 -" + guardianPressure() + " · 還能試 " + guardianTriesLeft() + " 次）";
   else if (S.pendingNext === "guardian" && S.regionIdx >= 2)
     label = "前往最後的守護者試煉";
   else if (S.pendingNext === "guardian") label = "前往守護者試煉";
@@ -10723,7 +10723,7 @@ function codexCard(unlocked, imgHtml, name, desc){
 function codexHtml(){
   var c = loadCodex(), pr = codexProgress(c);
   var h = "<h3>霧之所記</h3><p class='sans' style='font-size:.86rem;color:var(--ink-soft);margin:0 0 4px'>跨越每一趟路保存 · 總進度 <b style='color:var(--gold)'>" +
-    pr.got + " / " + pr.total + "</b>" + (c.bestGrade ? " · 天平最高的判語 <b style='color:var(--gold)'>" + c.bestGrade + "（" + c.bestScore + "）</b>" : "") +
+    pr.got + " / " + pr.total + "</b>" + (c.bestGrade ? " · 天平最高的評價 <b style='color:var(--gold)'>" + c.bestGrade + "（" + c.bestScore + "）</b>" : "") +
     (c.runs ? " · 已走完 " + c.runs + " 趟路" : "") + "</p>";
   var endArt = { "return-calm":ART.ev.door, "return-memory":ART.ev.door, "stay":ART.cover, "lost-hp":ART.endLost, "lost-time":ART.endLost };
   h += '<div class="codex-cat">結局<span class="prog">' + Object.keys(c.endings).length + " / " + Object.keys(ENDINGS).length + '</span></div><div class="codex-grid">' +
@@ -10783,7 +10783,7 @@ function presentSkillLearn(){
     var owned = (S.skills || []).map(function(x){ return x.id; });
     var pool = SKILL_LIBRARY.filter(function(x){ return owned.indexOf(x.id) < 0; });
     S.skillOptions = RNG.shuffle(pool).slice(0, 3).map(function(x){ return x.id; });
-    pushStory("h", "主神權柄 · Lv." + S.level);
+    pushStory("h", "學技能 · Lv." + S.level);
     pushStory("n", "主神的聲音從霧上方落下：「你走得夠遠了。挑一份權柄吧——從我給的裡面選，或親口說出你想要的，我會用天平秤它的重量。」");
   }
   renderAll();
@@ -10794,7 +10794,7 @@ function presentSkillLearn(){
       '<span class="mark">' + esc(sk.icon) + '</span><span class="name">' + esc(sk.name) + '</span>' +
       '<span class="desc">' + esc(sk.desc) + "<br />" + sk.uses + " 次 · 冷卻 " + sk.cooldown + " 幕</span></button>";
   }).join("");
-  area.innerHTML = '<div class="hint-card"><span class="h-label">主神權柄 · 每 2 級可學技能</span>從技能庫選一個，或在下方自創——自創技能會經規則天平評估（不經說書人判讀），超模會被削弱、封印或限制次數。</div>' +
+  area.innerHTML = '<div class="hint-card"><span class="h-label">學技能 · 每 2 級一次</span>從技能庫選一個，或在下方自創——自創技能會經規則天平評估（不經說書人判讀），超模會被削弱、封印或限制次數。</div>' +
     '<div class="lvl-grid">' + cards + "</div>" +
     '<div class="skill-form"><b>自創技能（主神賦予權柄）</b>' +
     '<label for="skill-name">技能名稱</label><input id="skill-name" type="text" maxlength="16" autocomplete="off" placeholder="例如：讀心術" />' +
@@ -10830,7 +10830,7 @@ function renderSkillVerdict(v){
     (v.hits.length ? "（強度詞：" + esc(v.hits.join("、")) + "）" : "") + (v.over ? "——超模，權柄被削弱。" : "——在天平之內，照准。") + "</div>";
   v.seals.forEach(function(n){ rows += '<div class="vc-row">封印：' + esc(n) + "</div>"; });
   if (v.effect) rows += '<div class="vc-row">特色保留：' + esc(v.effect.label) + "——" +
-    (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。</div>";
+    (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時交情 +1" : "判定成功時下一次判定 +1")) + "。</div>";
   rows += '<div class="vc-row">賦予權柄：<b>〈' + esc(v.name) + "〉</b>" + (v.attr === "all" && !(v.attrs && v.attrs.length) ? "任意判定" : skillAttrName(v) + "判定") +
     " <b>+" + v.bonus + "</b> · 共 " + v.uses + " 次 · 冷卻 " + v.cooldown + " 幕" +
     (v.debuff ? " · " + esc(v.debuff) : "") + "</div>";
@@ -11237,7 +11237,7 @@ chips.push({ icon:"◇", name:"弱點〈" + S.weakness.name + "〉", desc:S.weak
 var chipHtml = '<div class="icon-chips">' + chips.map(function(c, i){
   return '<button type="button" class="icon-chip' + (c.weak ? " weak" : "") + '" data-chip="' + i + '"><span class="ic">' +
     esc(c.icon) + "</span>" + esc(c.name) + "</button>";
-}).join("") + '</div><div class="chip-detail" id="chip-detail">點上方圖示看效果。羈絆與好感不會寫成數字，只在判定明細與變更日誌出現。</div>';
+}).join("") + '</div><div class="chip-detail" id="chip-detail">點上方圖示看效果。交情與好感不會寫成數字，只在判定明細與變更日誌出現。</div>';
 $("panel-traveler").innerHTML = "<h3>旅人訊息</h3>" +
 '<div class="row"><span class="k">名字</span><span class="v">' + esc(S.charName) + " · Lv." + S.level + "</span></div>" +
 '<div class="row"><span class="k">背景</span><span class="v">' + esc(S.charBg) + "</span></div>" +
@@ -11304,11 +11304,11 @@ return '<div class="npc-row">' + esc(n.name) + " · " + esc(n.title) +
 $("panel-npc").innerHTML = "<h3>霧中之人</h3>" + npcs;
 var echoes = S.echoes.length? S.echoes.map(function(e){
 return '<div class="echo-row"><span class="etype">' + ECHO_LABEL[e.type] + "</span>「" + esc(e.text) + '」<br /><span class="ewhere">' + esc(e.region) + " · 第 " + e.turn + " 幕</span></div>";
-}).join(""): '<p class="sans" style="font-size:.88rem;color:var(--ink-soft)">還沒有回響。你對這個世界說的承諾、謊言、威脅與善意，都會記在這裡——NPC 和守護者也會記得。</p>';
+}).join(""): '<p class="sans" style="font-size:.88rem;color:var(--ink-soft)">霧還沒記下你說的話。你對這個世界說的承諾、謊言、威脅與善意，都會記在這裡——NPC 和守護者也會記得。</p>';
 var clues = S.regionClues.map(function(rid, i){
-return '<div class="echo-row"><span class="etype">區域殘響 ' + (i + 1) + "</span>" + esc(REGION_CLUES[rid]) + '<br /><span class="ewhere">' + esc(regionName(rid)) + "</span></div>";
+return '<div class="echo-row"><span class="etype">區域線索 ' + (i + 1) + "</span>" + esc(REGION_CLUES[rid]) + '<br /><span class="ewhere">' + esc(regionName(rid)) + "</span></div>";
 }).join("");
-$("panel-echoes").innerHTML = "<h3>回響與殘影線索</h3>" + echoes + clues;
+$("panel-echoes").innerHTML = "<h3>霧記下的話與線索</h3>" + echoes + clues;
 var route = QuestActions.active(S)
   ? '<span class="now">▶ ' + esc(S.current.skel.name) + '</span><span>⧗ ' + esc(QuestActions.clock(S.questRun)) + '</span>'
   : S.mode === "tavern"
@@ -11326,10 +11326,10 @@ return "<span>○ " + esc(nm) + "</span>";
 }).join("<br />");
 $("panel-route").innerHTML = S.mode === "tavern"
   ? "<h3>委託進度</h3><div class='route-line'>" + route + "</div>" +
-    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">酒館委託約 6 幕，完成幕數決定結算判語與恩賜點數。結局時可把背包道具存入封存之匣，跨局保存。</p>'
+    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">酒館委託約 6 幕，完成幕數決定結算評價與恩賜點數。結局時可把背包道具存入封存之匣，跨局保存。</p>'
   : "<h3>霧中之路</h3><div class='route-line'>" + route + "</div>" +
     '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:8px 0 0">集齊 3 枚碎片後，歸還之門就會開啟。已走 ' + S.turnsUsed + "/" + turnCap() + " 幕（事件花掉一幕，守護者失敗不扣幕但威壓遞增）。這條路可以再走——每一次，霧都會記得更多。</p>" +
-    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:6px 0 0">隱藏結局「留下」進度：羈絆 ' + Math.min(S.bond, 6) + "/6 · 殘影線索 " + (S.clues && S.clues.echo ? "已取得" : "未取得（錯過可在區域開頭、守護者前或門邊補齊）") + "。</p>";
+    '<p class="sans" style="font-size:.8rem;color:var(--ink-soft);margin:6px 0 0">隱藏結局「留下」進度：交情 ' + Math.min(S.bond, 6) + "/6 · 諾瓦的話 " + (S.clues && S.clues.echo ? "已取得" : "未取得（錯過可在區域開頭、守護者前或門邊補齊）") + "。</p>";
 var _cxSig = JSON.stringify(loadCodex());
 if (window._codexSig !== _cxSig){ window._codexSig = _cxSig; $("panel-codex").innerHTML = codexHtml(); }
 }
@@ -11557,7 +11557,7 @@ function openQuests(){
       "<span class='sys-tag'>" + esc(q.client) + "</span>" +
       "<span class='sys-tag'>⧗ " + NUM_ZH[d] + "天內</span>" +
       (n ? "<span class='sys-tag'>已通過 " + n + " 次 · 再走只算三成</span>" : (t ? "<span class='sys-tag gold'>首次通過 · 恩賜全額</span>" : "")) +
-      (rec.best ? "<span class='sys-tag gold'>最高判語 " + esc(rec.best) + "</span>" : "") + "</div>" +
+      (rec.best ? "<span class='sys-tag gold'>最高評價 " + esc(rec.best) + "</span>" : "") + "</div>" +
       "<p>" + esc(q.desc) + "</p><p class='sys-reward'>" + esc(q.reward.replace("（約 6 幕）", "")) + (q.id === "cat" ? "（期限" : "（約 6 幕，期限") + NUM_ZH[d] + "天）</p>" +
       controls + "</div>";
   }).join("");
@@ -11681,7 +11681,7 @@ function authReportHtml(v, t, trades){
     authUsesIn(6, sk.uses, sk.cooldown) + " 次。每一趟路開始時次數回滿。");
   if (sk.debuff) rows.push("⑥ 代價：" + sk.debuff + "。");
   if (v.effect) rows.push("⑦ 特色保留：" + v.effect.label + "——" +
-    (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時羈絆 +1" : "判定成功時下一次判定 +1")) + "。");
+    (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時交情 +1" : "判定成功時下一次判定 +1")) + "。");
   var tradeBtns = AUTH_TRADES.map(function(tr){
     var on = trades.indexOf(tr.id) >= 0;
     var noUses = tr.id === "uses" && v.uses <= 1;
@@ -11717,8 +11717,8 @@ function authAction(act, arg){
 function openGraceShop(){
   var m = loadMeta();
   var h = "<span class='locked-kicker'>恩 賜 天 平 · 以 判 語 換 恩 賜</span>" +
-    "<p class='locked-oracle'>「天平既醒，判語可易恩賜。」</p>" +
-    sysNote("每一趟路的結算判語會換成<b>恩賜點數</b>累積（主試煉判語分 ÷ 25，酒館委託依結算另計）。" +
+    "<p class='locked-oracle'>「天平既醒，評價可易恩賜。」</p>" +
+    sysNote("每一趟路的結算評價會換成<b>恩賜點數</b>累積（主試煉評價分 ÷ 25，酒館委託依結算另計）。" +
       "在這裡換開局道具，下一趟路開始時帶入背包；點數不足不能買。目前恩賜點數 <b>" + m.grace + "</b>" +
       (m.graceEarned ? "（累計獲得 " + m.graceEarned + "）" : "") + "。");
   h += GRACE_SHOP.map(function(it, i){
@@ -11794,14 +11794,14 @@ var HELP_HTML =
   "<h3>目標</h3><p>你被主神召喚，踏入試煉之地《回響大陸》：16 幕內走完 3 個區域（第一區 6 個事件，後兩區各 5 個），面對每區的守護者，集齊 3 枚歸還碎片，開啟歸還之門。HP 歸零會成為殘影，書提前合上。</p>" +
   "<h3>怎麼行動</h3><p>直接打字說你想怎麼做——交談、觀察、威脅、承諾、說謊、離開都可以；「不關我的事，我直接離開」也聽得懂。場景裡寫到的東西（銅齒輪、星塵碎片、水痕小路）都能碰；道具可以組合創意用法，例如把藥水混星塵粉當炸彈丟。也可以點建議卡填入輸入框，改字後再送出。聽不懂時，書會給你選項追問，不花時間。你的背景會被解析成特質與弱點，只在相關判定生效；說過的話會留下「回響」，霧中之人記得你做過什麼，也記得你問過什麼。</p>" +
   "<h3>判定</h3><p>日常行動多半免判定、直接推進（收穫打折）；有實質獎勵、危險、套話、關鍵抉擇與守護者試煉才擲 d20，每張建議卡下方標示為準。判定卡會先亮出 DC 與加值來源；失敗後若有命運骰子，會先顯示剛才擲出的點數再問你要不要重擲。寫出推理（證據＋結論）有機會直接跳過判定——抄建議卡原文不算。</p>" +
-  "<h3>守護者試煉</h3><p>每位守護者會問一道試煉之問。回答時引用這片土地的殘響線索（證據）並說出你的結論，可直接通過；別區的線索不算，猜錯會被震退扣 HP 與判語。挑戰失敗不扣幕，但同一位守護者最多只能挑戰三次：每失敗一次，洞察 +1（最多 +2），威壓卻 -2，淨難度一次比一次高，還會多受一些傷、判語被扣；三次都失敗，守護者不再開門：你可以「以血換門」拿下碎片（最大 HP 永久 -15、判語重扣），或空手離開讓碎片落空。一般事件失敗也不是白走一趟：如果那一幕本身沒有損失，會折損 1 份補給（沒有補給就扣 4 HP）。HP 歸零就是迷失結局。</p>" +
+  "<h3>守護者試煉</h3><p>每位守護者會問一道試煉之問。回答時引用你在這片土地上看到的線索（證據）並說出你的結論，可直接通過；別區的線索不算，猜錯會被震退扣 HP 與判語。挑戰失敗不扣幕，但同一位守護者最多只能挑戰三次：每失敗一次，洞察 +1（最多 +2），威壓卻 -2，淨難度一次比一次高，還會多受一些傷、判語被扣；三次都失敗，守護者不再開門：你可以「以血換門」拿下碎片（最大 HP 永久 -15、判語重扣），或空手離開讓碎片落空。一般事件失敗也不是白走一趟：如果那一幕本身沒有損失，會折損 1 份補給（沒有補給就扣 4 HP）。HP 歸零就是迷失結局。</p>" +
   "<h3>成長</h3><p>升級可選屬性或新特質（卡片標示修正值變化），升級不會自動跳過一幕；每升 2 級，主神多給一份權柄，回大廳到「權柄之座」領：從技能庫選，或自己創一個，由主神用固定步驟裁定強度，太強的願望會被削弱或封印，也可以自己提出代價換更強。背包、旅人、圖鑑與日誌都在畫面上方的手冊裡；殘響圖鑑與本頁規矩，在大廳門前的圖示裡。</p>" +
   "<h3>裝備（武器、護具、飾物）</h3><p>武器、護具、飾物各有一格，只有裝在格上的那一件會生效，同一格的其他東西留在背包裡。開局會自動裝上手邊有的；之後在背包點道具按「換上」，或直接寫「換上鍛錘」「戴上護符」，換裝不花時間。護具能減輕判定失敗的傷害，較重的護具會讓敏捷判定稍差。</p>" +
   "<h3>他界之門（酒館委託）</h3><p>主試煉之外的短篇委託：找貓、採藥、打史萊姆、送信四選一，每件約 6 幕，用同一套自由輸入與判定。完成有結算判語、金幣與恩賜點數，旅人等級與技能也會成長。接委託會覆蓋目前進行中的一趟路，系統會先提醒你確認。</p>" +
   "<h3>封存之匣（保存道具）</h3><p>結局頁可以把背包道具存入匣中，跨局保存（容量 4 格，可用恩賜點數擴充到 6、8 格）。開局前在大廳「封存之匣」取出帶入，下一趟主試煉或酒館委託開始時就進背包；沒存入的道具會隨該趟路散去。</p>" +
   "<h3>眾魂之座（多名旅人）</h3><p>最多保存 3 名旅人檔案，名字、背景、肖像、屬性、等級經驗與技能各自獨立。在大廳切換目前旅人，進試煉沿用其成長；舊存檔已自動遷移為第一名旅人。結局頁「換一位旅人」或眾魂之座的空座，都可以新增旅人。</p>" +
-  "<h3>恩賜天平（以判語換恩賜）</h3><p>每趟路的結算判語換成恩賜點數累積（主試煉判語分 ÷ 25，酒館委託依結算另計）。在大廳「恩賜天平」換補給、藥水、星塵粉、命運骰子等開局道具，價格明示、點數不足不能買，換得的道具下一趟路開局帶入。</p>" +
-  "<h3>判語與收集</h3><p>每一趟路，主神都會落下 S/A/B/C 判語（守護者重試與推理猜錯會扣分）；路的盡頭、霧中之人、守護者與區域，會記進跨越每一趟路保存的殘響圖鑑（守護者共 6 位）。結局後可以翻開故事回顧逐頁重看，或把書放進書櫃回封面；複製冒險紀錄時，書脊會亮一下。</p></div>";
+  "<h3>恩賜天平（以評價換恩賜）</h3><p>每趟路的結算評價換成恩賜點數累積（主試煉評價分 ÷ 25，酒館委託依結算另計）。在大廳「恩賜天平」換補給、藥水、星塵粉、命運骰子等開局道具，價格明示、點數不足不能買，換得的道具下一趟路開局帶入。</p>" +
+  "<h3>評價與收集</h3><p>每一趟路，主神都會落下 S/A/B/C 評價（守護者重試與推理猜錯會扣分）；路的盡頭、霧中之人、守護者與區域，會記進跨越每一趟路保存的殘響圖鑑（守護者共 6 位）。結局後可以翻開故事回顧逐頁重看，或把書放進書櫃回封面；複製冒險紀錄時，書脊會亮一下。</p></div>";
 
 
 /* ---------- 權柄之座（組員建議）：自創權柄進技能庫、已選可放回、改寫願望保留原文、技能庫可刪除、自創後清空 ---------- */
@@ -12323,12 +12323,12 @@ function finishClueRetry(p){
   var ok = p.ok;
   if (ok){
     S.clues.echo = true; S.echoFailed = false;
-    pushStory("res", "霧裡的殘響終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。你站了很久，才繼續往前走。",
-      { deltas:[{ t:"取得殘影線索", up:true }] });
+    pushStory("res", "諾瓦沒說完的話，終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。你站了很久，才繼續往前走。",
+      { deltas:[{ t:"聽懂了諾瓦的話", up:true }] });
   } else {
     S.clueRetryFails = (S.clueRetryFails || 0) + 1;
-    pushStory("res", "殘響在指尖散開，只留下半個音節。但你記住了它的方向——下一次，會更近。",
-      { deltas:[{ t:"殘影線索未取得 · 下次更容易（已追尋 " + S.clueRetryFails + " 次）", up:false }] });
+    pushStory("res", "那句話在霧裡散開，只留下半個音節。但你記住了它的方向——下一次，會更近。",
+      { deltas:[{ t:"還沒聽懂諾瓦的話 · 下次更容易（已找 " + S.clueRetryFails + " 次）", up:false }] });
   }
   S.log.push({ turn:S.turnsUsed, type:"clue-retry", ok:ok, dc:p.dc, d20:p.d20, region:regionNow().id });
   S._stageOutcome = ok ? "success" : "fail";
@@ -12963,7 +12963,7 @@ function renderEndSafebox(){
 function tavernScore(){
   var wins = S.questWins || 0;
   var parts = [["委託完成幕數", wins * 60], ["剩餘 HP", Math.max(0, S.hp)],
-    ["羈絆", S.bond * 15], ["回響", S.echoes.length * 10], ["等級", S.level * 20]];
+    ["交情", S.bond * 15], ["霧記下的話", S.echoes.length * 10], ["等級", S.level * 20]];
   var total = parts.reduce(function(a, x){ return a + x[1]; }, 0);
   var grade = wins >= 6 ? "S" : (wins >= 5 ? "A" : (wins >= 3 ? "B" : "C"));
   return { total:total, grade:grade, parts:parts, wins:wins };
@@ -13007,7 +13007,7 @@ function endTavernCore(completed, why){
   $("end-score").innerHTML = '<div class="grade-card"><div class="grade">' + score.grade + '</div><div class="g-info">' +
     '<span class="g-k">委 託 判 語</span><br /><b>' + score.total + ' 分</b> · ' +
     score.parts.filter(function(x){ return x[1] !== 0; }).map(function(x){ return '<span class="nw">' + esc(x[0] + "＝" + x[1]) + "</span>"; }).join("\u00a0· ") +
-    '<br />判語換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
+    '<br />評價換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
     '），可在大廳「恩賜天平」換開局道具。' + clearNote() + authEndHint() + '</div></div>';
   $("end-story").textContent = completed
     ? q.verdict[score.grade] + "\n委託完成 " + score.wins + " / 6 幕。這趟短路，是" + S.charName +
@@ -13019,9 +13019,9 @@ function endTavernCore(completed, why){
     ["委託", q.name + "（" + q.client + "）"], ["旅人", S.charName + "（" + S.charBg + "）"],
     ["完成幕數", score.wins + " / 6"], ["等級", "Lv." + S.level],
     ["最終狀態", "HP " + Math.max(0, S.hp) + " · 金幣 " + S.gold + " · 補給 " + S.sup],
-    ["回響", S.echoes.length + " 道"],
+    ["霧記下的話", S.echoes.length + " 句"],
     ["技能權柄", (S.skills && S.skills.length) ? S.skills.map(function(x){ return x.name; }).join("、") : "尚未領取"],
-    ["委託判語", score.grade + " · " + score.total + " 分 · 恩賜點數 +" + gracePts]
+    ["委託評價", score.grade + " · " + score.total + " 分 · 恩賜點數 +" + gracePts]
   ];
   var html = rows.map(function(r){
     return '<div class="row"><span class="k">' + esc(r[0]) + "</span><span>" + esc(r[1]) + "</span></div>";
@@ -13086,7 +13086,7 @@ var pr = codexProgress(codex);
 $("end-score").innerHTML = '<div class="grade-card"><div class="grade">' + score.grade + '</div><div class="g-info">' +
 '<span class="g-k">主 神 的 判 語</span><br /><b>' + score.total + ' 分</b> · ' +
 score.parts.filter(function(x){ return x[1] !== 0; }).map(function(x){ return '<span class="nw">' + esc(x[0] + "＝" + x[1]) + "</span>"; }).join("\u00a0· ") +
-'<br />判語換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
+'<br />評價換得恩賜點數 <b>+' + gracePts + '</b>（現有 ' + loadMeta().grace +
 '），可在大廳「恩賜天平」換開局道具。' + clearNote() +
 '<br />殘響圖鑑 ' + pr.got + " / " + pr.total + "——霧會替你記著。回到大廳，門還開著。" + authEndHint() + "</div></div>";
 var echoText = "";
@@ -13101,17 +13101,17 @@ echoText += "\n這趟路，是" + S.charName + "走完的——" + traitNames() 
 $("end-story").textContent = E.text.replace("{route}", S.regions.map(regionName).join("、")) + echoText +
   (type.indexOf("lost") === 0 ? RETURN_CODA.replace("再來。", "殘影留在霧裡，你被拉了回來。再來。") : "");
 var rows = [
-["命運刻印", S.seed], ["旅人", S.charName + "（" + S.charBg + "）"],
+["路線代碼", S.seed], ["旅人", S.charName + "（" + S.charBg + "）"],
 ["特質", S.traits.map(function(t){ return t.name;}).join("、") + " · 弱點：" + S.weakness.name],
 ["等級", "Lv." + S.level], ["天賦", talentObj().name], ["世界異象", anomalyObj().name],
-["路線", S.regions.map(regionName).join(" → ")], ["走過的路", S.turnsUsed + " / " + turnCap() + " 幕"], ["碎片", S.shards + " / 3"], ["羈絆", S.bond + "（和這片土地的牽絆，決定能不能留下）"],
-["殘影線索", (S.clues && S.clues.echo ? "已取得" : "未取得") + " · 區域殘響 " + S.regionClues.length + " / 3"], ["回響", S.echoes.length + " 道（承諾 " + promises + " · 謊言 " + lies + " · 善意 " + helps + "）"],
+["路線", S.regions.map(regionName).join(" → ")], ["走過的路", S.turnsUsed + " / " + turnCap() + " 幕"], ["碎片", S.shards + " / 3"], ["交情", S.bond + "（和這片土地的牽絆，決定能不能留下）"],
+["諾瓦的話", (S.clues && S.clues.echo ? "已聽完" : "沒聽完") + " · 區域線索 " + S.regionClues.length + " / 3"], ["霧記下的話", S.echoes.length + " 句（承諾 " + promises + " · 謊言 " + lies + " · 善意 " + helps + "）"],
 ["最終狀態", "HP " + Math.max(0, S.hp) + " · 金幣 " + S.gold + " · 補給 " + S.sup],
 ["技能權柄", (S.skills && S.skills.length) ? S.skills.map(function(x){ return x.name; }).join("、") : "尚未領取"],
-["主神的判語", score.grade + " · " + score.total + " 分"]
+["主神的評價", score.grade + " · " + score.total + " 分"]
 ];
 var html = rows.map(function(r){ return '<div class="row"><span class="k">' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>';}).join("");
-if (S.echoes.length) html += '<div class="row"><span class="k">回響紀錄</span><span>' + S.echoes.filter(function(e, i, a){
+if (S.echoes.length) html += '<div class="row"><span class="k">霧記下的話</span><span>' + S.echoes.filter(function(e, i, a){
   for (var j = 0; j < i; j++) if (a[j].type === e.type && a[j].text === e.text) return false; return true; }).map(function(e){
 return "〈" + ECHO_LABEL[e.type] + "〉「" + esc(e.text) + "」（" + esc(e.region) + "）";}).reduce(capEchoes, []).join("<br />") + "</span></div>";
 if (S.keyChoices.length) html += '<div class="row"><span class="k">關鍵抉擇</span><span>' + endKeyChoicesHtml(S.keyChoices, storyChoiceLine) + "</span></div>";
@@ -13151,7 +13151,7 @@ function endKeyChoicesHtml(list, fmt){
 
 function capEchoes(acc, x, i, a){
   if (a.length <= 6 || i < 5) acc.push(x);
-  else if (i === 5) acc.push('<span class="kc-more">……還有 ' + (a.length - 5) + " 道回響，留在霧裡。</span>");
+  else if (i === 5) acc.push('<span class="kc-more">……還有 ' + (a.length - 5) + " 句話，留在霧裡。</span>");
   return acc;
 }
 
@@ -13230,14 +13230,14 @@ function buildRecapScenes(){
       anomalyObj().name + "」。" + (S.mode === "tavern"
         ? questById(S.quest).desc
         : "前方是" + S.regions.map(regionName).join("、") + "，三枚歸還碎片散在深處。"),
-    deltas:["命運刻印 " + S.seed]
+    deltas:["路線代碼 " + S.seed]
   });
   var resTexts = S.story.filter(function(e){ return e.k === "res"; }).map(function(e){ return e.t; });
   var checkCount = 0;
   S.log.forEach(function(e){
     if (e.type === "region-clue"){
-      scenes.push({ kind:"clue", region:e.region, title:"區域殘響 · " + (e.regionName || regionName(e.region)),
-        text:e.clue, deltas:["區域殘響已記錄"] });
+      scenes.push({ kind:"clue", region:e.region, title:"區域線索 · " + (e.regionName || regionName(e.region)),
+        text:e.clue, deltas:["區域線索已記下"] });
     } else if (e.type === "check"){
       checkCount++;
       var region = e.region || S.regions[Math.min(2, Math.floor(((e.turn || 1) - 1) / 6))];
@@ -13247,7 +13247,7 @@ function buildRecapScenes(){
       var deltas = (e.deltas || []).slice();
       if (e.shardGained) deltas.push("歸還碎片 +1（" + ((e.state && e.state.shards) || "") + "/3）");
       (e.echoesAdded || []).forEach(function(echo){
-        deltas.push("回響〈" + (ECHO_LABEL[echo.type] || echo.type) + "〉「" + echo.text + "」");
+        deltas.push("霧記下的話〈" + (ECHO_LABEL[echo.type] || echo.type) + "〉「" + echo.text + "」");
       });
       scenes.push({
         kind:"check", region:region, regionName:e.regionName || regionName(region),
@@ -13273,10 +13273,10 @@ function buildRecapScenes(){
         text:"你主動退後一步，繞開守護者走進霧裡。碎片的光在身後熄了——這一枚，你親手放棄了。",
         deltas:["放棄碎片（" + e.shards + "/3）"] });
     } else if (e.type === "clue-retry"){
-      scenes.push({ kind:"clue", region:e.region, title:e.ok ? "殘響補齊" : "追尋殘響",
-        text:e.ok ? "霧裡的殘響終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。"
-                  : "殘響在指尖散開，只留下半個音節。但你記住了它的方向。",
-        deltas:[e.ok ? "取得殘影線索" : "殘影線索未取得"] });
+      scenes.push({ kind:"clue", region:e.region, title:e.ok ? "聽懂了諾瓦的話" : "回頭找諾瓦的話",
+        text:e.ok ? "諾瓦沒說完的話，終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。"
+                  : "那句話在霧裡散開，只留下半個音節。但你記住了它的方向。",
+        deltas:[e.ok ? "聽懂了諾瓦的話" : "還沒聽懂諾瓦的話"] });
     } else if (e.type === "shop"){
       scenes.push({ kind:"shop", region:e.region, skel:"merchant", npcId:"rim",
         title:"商店 · 買下" + e.item,
@@ -13293,7 +13293,7 @@ function buildRecapScenes(){
         text:e.answer || "霧裡只有回音。", deltas:[] });
     } else if (e.type === "skill-learn"){
       var sk2 = e.skill || {};
-      scenes.push({ kind:"skill", region:e.region, title:"主神權柄 · 〈" + (sk2.name || "技能") + "〉",
+      scenes.push({ kind:"skill", region:e.region, title:"新技能 · 〈" + (sk2.name || "技能") + "〉",
         text:"主神把權柄〈" + (sk2.name || "技能") + "〉放進你掌心。" +
           (sk2.custom && sk2.verdict && sk2.verdict.seals && sk2.verdict.seals.length
             ? "天平的封印寫著：" + sk2.verdict.seals.join(" ") : "沉甸甸的，像握住一小塊星星。"),
@@ -13307,7 +13307,7 @@ function buildRecapScenes(){
   });
   var E = ENDINGS[S.ending] || { title:"結局", text:"" };
   var echoDeltas = (S.echoes || []).map(function(e){
-    return "回響〈" + (ECHO_LABEL[e.type] || e.type) + "〉「" + e.text + "」";
+    return "霧記下的話〈" + (ECHO_LABEL[e.type] || e.type) + "〉「" + e.text + "」";
   });
   scenes.push({
     kind:"ending", region:S.regions[S.regionIdx], title:E.title,
@@ -13319,7 +13319,7 @@ function buildRecapScenes(){
     deltas:(S.mode === "tavern"
       ? ["委託完成 " + (S.questWins || 0) + "/6 幕", "使用幕 " + S.turnsUsed + "/6"]
       : ["使用幕 " + S.turnsUsed + "/" + turnCap(), "碎片 " + S.shards + "/3"]).concat(
-      ["羈絆 " + S.bond, "回響 " + S.echoes.length + " 道", "Lv." + S.level], echoDeltas)
+      ["交情 " + S.bond, "霧記下的話 " + S.echoes.length + " 句", "Lv." + S.level], echoDeltas)
   });
   return scenes;
 }
@@ -13372,7 +13372,7 @@ function renderRecap(){
   $("recap-next").disabled = recapIdx >= recapScenes.length - 1;
   $("recap-sub").textContent = S.mode === "tavern"
     ? S.charName + "的委託 · " + questById(S.quest).title
-    : S.charName + "的這一趟路 · 命運刻印 " + S.seed + " · " + S.regions.map(regionName).join(" → ");
+    : S.charName + "的這一趟路 · 路線代碼 " + S.seed + " · " + S.regions.map(regionName).join(" → ");
 }
 
 function stopRecapPlay(){
@@ -13430,7 +13430,7 @@ function refreshPrevNote(){
   if (prev){
     pn.hidden = false;
     pn.textContent = "前行者「" + prev.identity + "」，止於「" + prev.ending +
-      "」（命運刻印 " + prev.seed + "）。霧中諾瓦，猶記其容。";
+      "」（路線代碼 " + prev.seed + "）。霧中諾瓦，猶記其容。";
   } else pn.hidden = true;
   renderLobbyCodex();
   refreshHallSystems();
@@ -14397,12 +14397,12 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
       area.insertBefore(b, anchor);
       return b;
     }
-    var ans = addBtn("<span>回答試煉之問（不擲骰）</span><span class=\"note\">用這片土地的殘響" + Facts.clueNote(S.regionIdx) + "當證據，說出你的結論。</span>", false, function(){
+    var ans = addBtn("<span>回答試煉之問（不擲骰）</span><span class=\"note\">用你在這片土地上看到的東西" + Facts.clueNote(S.regionIdx) + "當證據，說出你的結論。</span>", false, function(){
       var inp = $("free-input"); if (inp){ inp.value = "我的回答是："; inp.focus({ preventScroll:true }); }
     });
     var goldOk = S.gold >= GUARDIAN_TRADE_GOLD;
     addBtn("<span>以物換門：交出 " + GUARDIAN_TRADE_GOLD + " 枚金幣換這枚碎片（不擲骰）</span><span class=\"note\">" +
-      (goldOk ? "守護者收下的東西，判語會記上一筆。" : "錢袋不夠（現有 " + S.gold + " 枚）。") + "</span>", !goldOk, function(){ tradeGuardian("gold"); });
+      (goldOk ? "守護者收下的東西，評價會記上一筆。" : "錢袋不夠（現有 " + S.gold + " 枚）。") + "</span>", !goldOk, function(){ tradeGuardian("gold"); });
     S.party.forEach(function(p){
       var C = COMPANIONS[p.id];
       addBtn("<span>讓" + C.name + "留下來替你守門，換這枚碎片</span><span class=\"note\">" + C.name + "會離開你的隊伍，留在" + R.name + "。</span>", false, function(){ tradeGuardian("companion", p.id); });
@@ -18856,7 +18856,7 @@ var TRIAL_FAIL46 = [
       var R = regionNow();
       return "主神的聲音退去，只留下你的名字——" + S.charName +
         "，和來歷「" + S.charBg + "」。弱點〈" + S.weakness.name +
-        "〉也跟著來了。三枚歸還碎片散在三片土地深處，集齊它們，歸還之門才會打開；你說過的每一句話，都會有人記得。";
+        "〉也跟著來了。霧在你面前裂開一道縫，縫裡是你家的房門，門縫底下透著燈光。你伸手過去，霧就合上了，掌心多了一枚發燙的記號，邊上缺了三個角。三枚碎片散在三片土地深處，集齊了，那扇門才會再打開。你在這裡說過的話，霧都會記著。";
     };
   }
   if (typeof presentInterlude === "function"){
@@ -22145,6 +22145,159 @@ var SceneEditor = (function(){
   };
   });
 })();
+
+/* ===== src/story/clarity.js ===== */
+/* 故事：讓第一次玩的人看得懂目標——用場景帶出，不加說明文字。 */
+
+
+/* ============================================================
+   擴充（六十六）：目標看得懂（結構修，不逐幕補句）
+   成因：第一次玩的人會卡在五個地方——
+   一、為什麼要回家：開場只說被召喚，門通回家要到結局才看見；
+   二、碎片是什麼：手記寫「碎片不是鑰匙」，要到最後一頁才講清楚；
+   三、守護者的題目：答案藏在別人的徽章上，玩家以為在問自己；
+   四、時間限制：故事裡從沒響過鐘，撤退時才冒出「鐘聲響起」；
+   五、前任旅人：諾瓦、徽章的主人、守門的人分不清。
+   修法（本檔排在 story/editor.js 之後，順序鍵 46.5，比編修層更外，
+   加上的句子不會被編修層刪掉）：
+   - 每區開場那條線索之後，接一個玩家親手做的動作（森林把徽章收進口袋）；
+   - 拿到碎片時，眼前閃過一段不屬於你的記憶，掌心記號補上一個缺角；
+   - 每區走到一半，遠處響一聲鐘（第一聲由手記封底的小字說明鐘的意思）；
+   - 第一次見諾瓦時，他認出你口袋裡的徽章；第二次見面，他說出
+     守門的人跟他同一輪進來，以及想留下的人需要什麼。
+   只改文字，不改判定、數值與流程；舊存檔沒有新增必要欄位。
+   ============================================================ */
+
+var Clarity = (function(){
+  /* 每區開場線索之後，玩家親手做的一個動作 */
+  var CLUE_ACT = {
+    forest:"你把徽章從樹皮裡摳出來，放進口袋。",
+    ruins:"你蹲下來，用指腹把那四個字描了一遍。",
+    market:"你把當票抽出來看了一眼，又夾回帳本裡。",
+    lake:"你伸手碰了碰鏡面，那行字跟著晃了一下。",
+    mountain:"你把信折好，塞回石堆底下。",
+    city:"你把手放在那行字上，字縫裡的水是冷的。"
+  };
+  /* 拿到第幾枚碎片時閃過的記憶（碎片是前人被收走的記憶） */
+  var SHARD_MEMORY = [
+    "那一瞬間，你眼前閃過一段不屬於你的畫面：一個女人把外套搭在椅背上，站在門口往外看了很久。畫面散去，掌心記號的第一個缺角補上了。",
+    "你眼前閃過一隻手，在帳本最後一行簽名，筆尖停在半空，墨滴了下來。那不是你的手。記號的第二個缺角補上了。",
+    "你眼前閃過最後一段畫面：有人背對一扇開著的門坐下，把鑰匙放在膝上，再也沒有起身。記號的最後一個缺角也補上了。"
+  ];
+
+  function lastOf(kind){
+    var list = (S && S.story) || [];
+    for (var i = list.length - 1; i >= 0; i--){
+      if (list[i].k === kind) return list[i];
+      if (list[i].k === "h" && kind !== "h") return null;
+    }
+    return null;
+  }
+  function addTo(entry, line, front){
+    if (!entry || !line || String(entry.t || "").indexOf(line) >= 0) return false;
+    entry.t = front ? line + entry.t : String(entry.t || "") + line;
+    return true;
+  }
+  function firstMate(){
+    var p = (S && S.party && S.party[0]) || null;
+    return p && typeof COMPANIONS !== "undefined" && COMPANIONS[p.id] ? COMPANIONS[p.id].name : "";
+  }
+  function bellLine(n){
+    var mate = firstMate();
+    if (n === 1) return "遠處的霧裡響了一聲鐘，悶悶的。你翻開手記，最後一頁邊上有一行你先前沒注意到的字：「鐘響四次，霧就合上。」";
+    if (n === 2) return "遠處又響了一聲鐘。" + (mate ? mate + "抬頭數了數：「第二聲了。」" : "你在心裡數著，第二聲。");
+    return "第三聲鐘響了。" + (mate ? mate + "沒再數，只是腳步快了一點。" : "下一聲響起之前，你得走到門前。");
+  }
+  function shardMemory(before){
+    if (!S || S.mode === "tavern" || !(S.shards > before)) return;
+    var line = SHARD_MEMORY[Math.max(0, Math.min(2, S.shards - 1))];
+    var res = lastOf("res");
+    if (res) addTo(res, line);
+    else if (typeof pushStory === "function") pushStory("res", line);
+  }
+  return { CLUE_ACT:CLUE_ACT, lastOf:lastOf, addTo:addTo, firstMate:firstMate, bellLine:bellLine, shardMemory:shardMemory };
+})();
+
+
+/* 每區開場：線索之後接一個動作 */
+(function(){
+  if (typeof presentInterlude !== "function") return;
+  registerHookStage("presentInterlude", "story/clarity:presentInterlude#1", 46.500, function(next){
+    return function(){
+      var r = next.apply(this, arguments);
+      try {
+        if (S && S.mode !== "tavern"){
+          var R = regionNow(), clue = REGION_CLUES[R.id], act = Clarity.CLUE_ACT[R.id];
+          var n = Clarity.lastOf("n");
+          if (n && clue && act && String(n.t || "").indexOf(clue) >= 0 && String(n.t).indexOf(act) < 0){
+            var i = String(n.t).indexOf(clue) + clue.length;
+            n.t = String(n.t).slice(0, i) + act + String(n.t).slice(i);
+            renderAll();
+          }
+        }
+      } catch (e){}
+      return r;
+    };
+  });
+})();
+
+
+/* 每區走到一半響一聲鐘；諾瓦認出徽章、說出守門的人 */
+(function(){
+  if (typeof presentEvent !== "function") return;
+  registerHookStage("presentEvent", "story/clarity:presentEvent#2", 46.500, function(next){
+    return function(){
+      var r = next.apply(this, arguments);
+      try {
+        if (!S || S.mode === "tavern" || S.phase !== "event" || !S.current || !S.current.skel) return r;
+        var n = Clarity.lastOf("n"), sk = S.current.skel.id, changed = false;
+        if (!n) return r;
+        /* 鐘：每區只響一次，在這一區的中間那一幕 */
+        S._bells = S._bells || {};
+        var mid = Math.floor((typeof regionEventCount === "function" ? regionEventCount() : 6) / 2);
+        if (S.regionIdx <= 2 && S.eventInRegion === mid && !S._bells[S.regionIdx]){
+          S._bells[S.regionIdx] = 1;
+          var count = Object.keys(S._bells).length;
+          changed = Clarity.addTo(n, Clarity.bellLine(count), true) || changed;
+        }
+        /* 諾瓦第一次出現：認出口袋裡的徽章 */
+        if (sk === "echo" && (S.regionClues || []).indexOf("forest") >= 0)
+          changed = Clarity.addTo(n, "他的目光落在你口袋裡露出的徽章上，伸手想碰，又縮了回去：「那是我的。我答應過她，會回來。」") || changed;
+        /* 第二次見面：守門的人跟他同一輪進來；想留下的人需要什麼 */
+        if (sk === "chain_echo2" && (S.regions || []).indexOf("city") >= 0)
+          changed = Clarity.addTo(n, "他朝王城的方向看了一眼：「守在那道門前的人，跟我同一輪進來。我回頭了，他留下了。想留下的人，得有這裡的人肯留他。」") || changed;
+        if (changed){ renderAll(); saveGame(); }
+      } catch (e){}
+      return r;
+    };
+  });
+})();
+
+
+/* 拿到碎片：閃過一段不屬於你的記憶（擲骰通過、交東西換、以血換都一樣） */
+(function(){
+  if (typeof afterResolution === "function"){
+    registerHookStage("afterResolution", "story/clarity:afterResolution#3", 46.500, function(next){
+      return function(){
+        var before = S ? (S.shards || 0) : 0;
+        var r = next.apply(this, arguments);
+        try { Clarity.shardMemory(before); renderAll(); saveGame(); } catch (e){}
+        return r;
+      };
+    });
+  }
+  function wrap(orig){
+    return function(){
+      var before = S ? (S.shards || 0) : 0;
+      var r = orig.apply(this, arguments);
+      try { Clarity.shardMemory(before); renderAll(); } catch (e){}
+      return r;
+    };
+  }
+  if (typeof tradeGuardianCore === "function") tradeGuardianCore = wrap(tradeGuardianCore);
+  if (typeof bloodPactGuardianCore === "function") bloodPactGuardianCore = wrap(bloodPactGuardianCore);
+})();
+
 
 /* ===== src/engine/objectTransfer.js ===== */
 /* A transfer changes custody of one existing unique object. Registry entries are authored rules, never model data. */
@@ -29695,11 +29848,11 @@ function histRows(r){
       histName(typeof ANOMALIES !== "undefined" ? ANOMALIES : [], r.anomaly)],
     ["路線", (r.route || []).map(histRegion).join(" → ") || "—"],
     ["結局", histEndingName(r)],
-    ["判語", r.score ? (r.score.grade || "—") + " · " + r.score.total + " 分" : "—"],
-    ["碎片與羈絆", "碎片 " + (r.shards || 0) + " · 羈絆 " + (r.bond || 0) + " · 走過 " + (r.turnsUsed || 0) + " 幕"],
+    ["評價", r.score ? (r.score.grade || "—") + " · " + r.score.total + " 分" : "—"],
+    ["碎片與交情", "碎片 " + (r.shards || 0) + " · 交情 " + (r.bond || 0) + " · 走過 " + (r.turnsUsed || 0) + " 幕"],
     ["同行者", (r.party || []).map(function(id){
       return (typeof COMPANIONS !== "undefined" && COMPANIONS[id]) ? COMPANIONS[id].name : id; }).join("、") || "—"],
-    ["命運刻印", r.seed || "—"],
+    ["路線代碼", r.seed || "—"],
     ["日期", histDate(r.endedAt)]
   ];
   return rows;
@@ -29713,7 +29866,7 @@ function histText(r){
     r.keyChoices.forEach(function(k){ lines.push("・" + (typeof storyChoiceLine === "function" ? storyChoiceLine(k) : k)); });
   }
   if ((r.echoes || []).length){
-    lines.push("回響：");
+    lines.push("霧記下的話：");
     r.echoes.forEach(function(e){
       var label = (typeof ECHO_LABEL !== "undefined" && ECHO_LABEL[e.type]) || e.type || "";
       lines.push("・〈" + label + "〉「" + e.text + "」" + (e.region ? "（" + e.region + "）" : ""));
@@ -29814,7 +29967,7 @@ function openRunDetail(id){
     h += "<div class='row'><span class='k'>關鍵抉擇</span><span>" + r.keyChoices.map(function(k){
       return esc(typeof storyChoiceLine === "function" ? storyChoiceLine(k) : k); }).join("<br />") + "</span></div>";
   if ((r.echoes || []).length)
-    h += "<div class='row'><span class='k'>回響</span><span>" + r.echoes.map(function(e){
+    h += "<div class='row'><span class='k'>霧記下的話</span><span>" + r.echoes.map(function(e){
       var label = (typeof ECHO_LABEL !== "undefined" && ECHO_LABEL[e.type]) || e.type || "";
       return "〈" + esc(label) + "〉「" + esc(e.text) + "」" + (e.region ? "（" + esc(e.region) + "）" : "");
     }).join("<br />") + "</span></div>";

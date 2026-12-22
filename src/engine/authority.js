@@ -5,7 +5,7 @@ import { SEAL_RULES } from '../data/skills.js';
 
 function authEndHint(){
   var n = authorityPoints(activeTraveler(loadMeta()));
-  return n ? "<br />主神權柄可領 <b>" + n + "</b> 份：回大廳到「權柄之座」領取技能。" : "";
+  return n ? "<br />技能點可用 <b>" + n + "</b> 份：回大廳到「權柄之座」領取技能。" : "";
 }
 
 function authorityPoints(t){

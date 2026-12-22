@@ -48,14 +48,14 @@ function buildRecapScenes(){
       anomalyObj().name + "」。" + (S.mode === "tavern"
         ? questById(S.quest).desc
         : "前方是" + S.regions.map(regionName).join("、") + "，三枚歸還碎片散在深處。"),
-    deltas:["命運刻印 " + S.seed]
+    deltas:["路線代碼 " + S.seed]
   });
   var resTexts = S.story.filter(function(e){ return e.k === "res"; }).map(function(e){ return e.t; });
   var checkCount = 0;
   S.log.forEach(function(e){
     if (e.type === "region-clue"){
-      scenes.push({ kind:"clue", region:e.region, title:"區域殘響 · " + (e.regionName || regionName(e.region)),
-        text:e.clue, deltas:["區域殘響已記錄"] });
+      scenes.push({ kind:"clue", region:e.region, title:"區域線索 · " + (e.regionName || regionName(e.region)),
+        text:e.clue, deltas:["區域線索已記下"] });
     } else if (e.type === "check"){
       checkCount++;
       var region = e.region || S.regions[Math.min(2, Math.floor(((e.turn || 1) - 1) / 6))];
@@ -65,7 +65,7 @@ function buildRecapScenes(){
       var deltas = (e.deltas || []).slice();
       if (e.shardGained) deltas.push("歸還碎片 +1（" + ((e.state && e.state.shards) || "") + "/3）");
       (e.echoesAdded || []).forEach(function(echo){
-        deltas.push("回響〈" + (ECHO_LABEL[echo.type] || echo.type) + "〉「" + echo.text + "」");
+        deltas.push("霧記下的話〈" + (ECHO_LABEL[echo.type] || echo.type) + "〉「" + echo.text + "」");
       });
       scenes.push({
         kind:"check", region:region, regionName:e.regionName || regionName(region),
@@ -91,10 +91,10 @@ function buildRecapScenes(){
         text:"你主動退後一步，繞開守護者走進霧裡。碎片的光在身後熄了——這一枚，你親手放棄了。",
         deltas:["放棄碎片（" + e.shards + "/3）"] });
     } else if (e.type === "clue-retry"){
-      scenes.push({ kind:"clue", region:e.region, title:e.ok ? "殘響補齊" : "追尋殘響",
-        text:e.ok ? "霧裡的殘響終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。"
-                  : "殘響在指尖散開，只留下半個音節。但你記住了它的方向。",
-        deltas:[e.ok ? "取得殘影線索" : "殘影線索未取得"] });
+      scenes.push({ kind:"clue", region:e.region, title:e.ok ? "聽懂了諾瓦的話" : "回頭找諾瓦的話",
+        text:e.ok ? "諾瓦沒說完的話，終於拼成完整的一句——諾瓦上一輪在門前轉身的理由，你聽懂了。"
+                  : "那句話在霧裡散開，只留下半個音節。但你記住了它的方向。",
+        deltas:[e.ok ? "聽懂了諾瓦的話" : "還沒聽懂諾瓦的話"] });
     } else if (e.type === "shop"){
       scenes.push({ kind:"shop", region:e.region, skel:"merchant", npcId:"rim",
         title:"商店 · 買下" + e.item,
@@ -111,7 +111,7 @@ function buildRecapScenes(){
         text:e.answer || "霧裡只有回音。", deltas:[] });
     } else if (e.type === "skill-learn"){
       var sk2 = e.skill || {};
-      scenes.push({ kind:"skill", region:e.region, title:"主神權柄 · 〈" + (sk2.name || "技能") + "〉",
+      scenes.push({ kind:"skill", region:e.region, title:"新技能 · 〈" + (sk2.name || "技能") + "〉",
         text:"主神把權柄〈" + (sk2.name || "技能") + "〉放進你掌心。" +
           (sk2.custom && sk2.verdict && sk2.verdict.seals && sk2.verdict.seals.length
             ? "天平的封印寫著：" + sk2.verdict.seals.join(" ") : "沉甸甸的，像握住一小塊星星。"),
@@ -125,7 +125,7 @@ function buildRecapScenes(){
   });
   var E = ENDINGS[S.ending] || { title:"結局", text:"" };
   var echoDeltas = (S.echoes || []).map(function(e){
-    return "回響〈" + (ECHO_LABEL[e.type] || e.type) + "〉「" + e.text + "」";
+    return "霧記下的話〈" + (ECHO_LABEL[e.type] || e.type) + "〉「" + e.text + "」";
   });
   scenes.push({
     kind:"ending", region:S.regions[S.regionIdx], title:E.title,
@@ -137,7 +137,7 @@ function buildRecapScenes(){
     deltas:(S.mode === "tavern"
       ? ["委託完成 " + (S.questWins || 0) + "/6 幕", "使用幕 " + S.turnsUsed + "/6"]
       : ["使用幕 " + S.turnsUsed + "/" + turnCap(), "碎片 " + S.shards + "/3"]).concat(
-      ["羈絆 " + S.bond, "回響 " + S.echoes.length + " 道", "Lv." + S.level], echoDeltas)
+      ["交情 " + S.bond, "霧記下的話 " + S.echoes.length + " 句", "Lv." + S.level], echoDeltas)
   });
   return scenes;
 }
@@ -190,7 +190,7 @@ function renderRecap(){
   $("recap-next").disabled = recapIdx >= recapScenes.length - 1;
   $("recap-sub").textContent = S.mode === "tavern"
     ? S.charName + "的委託 · " + questById(S.quest).title
-    : S.charName + "的這一趟路 · 命運刻印 " + S.seed + " · " + S.regions.map(regionName).join(" → ");
+    : S.charName + "的這一趟路 · 路線代碼 " + S.seed + " · " + S.regions.map(regionName).join(" → ");
 }
 
 function stopRecapPlay(){

@@ -9,7 +9,7 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
     rows.push(["判定", ATTR_NAME[cfg.attr] + "判定 · d20 擲出 " + roll.d20 +
       (partsStr ? "（" + partsStr + "）" : "") + " ＝ " + roll.total +
       "，難度 " + roll.dc + " → " + outcomeText(outcome) +
-      (cfg.nearMiss ? "（就差一點，洞察補償 +2）" : "")]);
+      (cfg.nearMiss ? "（就差一點，下次判定 +2）" : "")]);
   } else if (cfg.logicSkip) {
     rows.push(["判定", "邏輯跳過判定 → 成功（推理命中：" + (cfg.logicHits || []).join("、") + "）"]);
   } else if (cfg.noCheck) {
@@ -50,7 +50,7 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
   } else {
     rows.push(["霧中之人的態度", "這一幕沒有態度變化"]);
   }
-  rows.push(["回響新增", echoesAdded.length
+  rows.push(["霧記下的話", echoesAdded.length
     ? echoesAdded.map(function(e){ return "〈" + ECHO_LABEL[e.type] + "〉「" + e.text + "」"; }).join(" · ")
     : "無"]);
   if (cfg.special === "guardian" && ok){
@@ -58,7 +58,7 @@ function buildChangeLog(cfg, roll, deltas, before, echoesAdded){
   } else if (cfg.special === "guardian"){
     rows.push(["推進", S.guardianFails >= GUARDIAN_TRIES
       ? "第三次失敗，守護者不再開門：以血換碎片，或空手離開"
-      : "不花時間；洞察 +" + insightBonus() + "、威壓 -" + guardianPressure() + "、判語 -40；還能試 " + guardianTriesLeft() + " 次"]);
+      : "不花時間；看懂一角 +" + insightBonus() + "、守護者的壓力 -" + guardianPressure() + "、評價 -40；還能試 " + guardianTriesLeft() + " 次"]);
   } else if (!ok){
     rows.push(["推進", "失手也不會停在原地：這一幕落幕，路繼續往前"]);
   }
@@ -170,8 +170,8 @@ function npcAnswerBase(text, npcId){
     if (npcId === "rim") return line("先看價格，再看人心。喔，還有——金幣留著買補給，別亂花。");
     return line("看清局面再出手。失敗了路還在，但傷會留著，別硬撐。");
   }
-  if (/羈絆|留下|留下來/.test(text)){
-    if (npcId === "nova") return line("留下來的人，要替離開的人守門。那需要很深的羈絆，和聽懂殘影的話。");
+  if (/羈絆|交情|留下|留下來/.test(text)){
+    if (npcId === "nova") return line("留下來的人，要替離開的人守門。得有這裡的人肯留你，還得聽懂我沒說完的話。");
     return line("留不留，是門前的事。先把路走完，再想這個問題。");
   }
   if (cold) return line(pick(["……你問得太多了。先證明自己，再來問我。", "我沒義務回答你。", "問完了？那就讓開。"]));
@@ -335,7 +335,7 @@ if (direct){
 } else if (lastRes && (!lastN || idx(lastRes) > idx(lastN))){
   bodyEntry = lastRes; body = Teller.isPending(lastRes) ? "霧裡的回聲正在成形……" : lastRes.t;
   if (!S.awaiting && S.phase === "event" && S.current) sub = fillText(S.current.descText || S.current.skel.desc, S.current);
-  else if (S.phase === "guardian" && (!S.awaiting || S.pendingNext === "guardian")) sub = "守護者還在等你 · 還能試 " + guardianTriesLeft() + " 次（洞察 +" + insightBonus() + "，威壓 -" + guardianPressure() + "）";
+  else if (S.phase === "guardian" && (!S.awaiting || S.pendingNext === "guardian")) sub = "守護者還在等你 · 還能試 " + guardianTriesLeft() + " 次（看懂一角 +" + insightBonus() + "，壓力 -" + guardianPressure() + "）";
   if (lastMe && idx(lastMe) < idx(lastRes)) sub = "你：" + lastMe.t + (sub ? " · " + sub : "");
 } else if (lastN){
   bodyEntry = lastN; body = lastN.t;

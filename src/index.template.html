@@ -88,8 +88,8 @@
             <button type="button" class="hall-icon" id="btn-authority" aria-label="權柄之座：領取主神賦予的技能">
               <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 5l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/><path d="M10 42c2-8 8-12 14-12s12 4 14 12"/><path d="M6 42h36"/></svg><span class="hi-name">權柄之座</span><span class="hi-sub" id="authority-sub">主神賦予</span><span class="hi-plain">領取技能 · 自創技能</span>
             </button>
-            <button type="button" class="hall-icon" id="btn-grace" aria-label="恩賜天平：以判語換取恩賜">
-              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 6v30M14 42h20M24 36v6"/><path d="M8 12h32"/><path d="M8 12l-5 11h10zM40 12l-5 11h10z"/><path d="M3 23a5 3 0 0 0 10 0M35 23a5 3 0 0 0 10 0"/><circle cx="24" cy="9" r="2.4"/></svg><span class="hi-name">恩賜天平</span><span class="hi-sub" id="grace-sub">判語換恩賜</span><span class="hi-plain">以判語換取開局道具</span>
+            <button type="button" class="hall-icon" id="btn-grace" aria-label="恩賜天平：以評價換取恩賜">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 6v30M14 42h20M24 36v6"/><path d="M8 12h32"/><path d="M8 12l-5 11h10zM40 12l-5 11h10z"/><path d="M3 23a5 3 0 0 0 10 0M35 23a5 3 0 0 0 10 0"/><circle cx="24" cy="9" r="2.4"/></svg><span class="hi-name">恩賜天平</span><span class="hi-sub" id="grace-sub">評價換恩賜</span><span class="hi-plain">以評價換取開局道具</span>
             </button>
             <button type="button" class="hall-icon" id="btn-history" aria-label="旅途史冊：通關紀錄">
               <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8h22a4 4 0 0 1 4 4v28H16a4 4 0 0 1-4-4z"/><path d="M12 36a4 4 0 0 1 4-4h22"/><path d="M8 12a4 4 0 0 1 4-4"/><path d="M19 15h13M19 21h13M19 27h8"/><path d="M33 44l2-4 2 4"/></svg><span class="hi-name">旅途史冊</span><span class="hi-sub" id="history-sub">霧中所記</span><span class="hi-plain">通關紀錄 · 查閱過往</span>
@@ -117,10 +117,10 @@
           <p class="hint">總點數固定，單項 7–15。背景解析出的特質與弱點會另外影響判定，不改你點的屬性。</p>
         </div>
         <div class="seed-row">
-          <label for="seed-input">命運刻印</label>
+          <label for="seed-input">路線代碼</label>
           <input id="seed-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="留空＝由霧決定，或刻下代號重現同一趟路" />
         </div>
-        <p class="hint">同一枚刻印＝同一片霧、同樣的路與異象；同行的人可走同一趟，比較抉擇。</p>
+        <p class="hint">同一個路線代碼＝同一片霧、同樣的路與異象；同行的人可走同一趟，比較抉擇。</p>
         <button class="btn big" id="btn-summon">接受召喚 · 踏入霧中</button>
         </div>
       </div>
@@ -217,7 +217,7 @@
         <div class="end-actions end-secondary">
           <button class="btn ghost" id="btn-novel" type="button">✒ 請說書人把這一輪寫成小說</button>
           <button class="btn ghost" id="btn-newchar">換一位旅人重新召喚</button>
-          <button class="btn ghost" id="btn-sameseed">以同一枚命運刻印再走一次</button>
+          <button class="btn ghost" id="btn-sameseed">用同一個路線代碼再走一次</button>
           <button class="btn ghost" id="btn-copy2">複製本輪冒險紀錄</button>
           <button class="btn ghost" id="btn-shelf-home">合上書 · 放進書櫃（回封面）</button>
         </div>

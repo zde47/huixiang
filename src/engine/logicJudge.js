@@ -42,7 +42,7 @@ function checkModeText(skelId){
 function checkModeTextCore(skelId){
   if (typeof TAVERN_SKELS !== "undefined" && TAVERN_SKELS[skelId])
     return "酒館委託：關鍵行動需要判定，寫出推理（證據＋結論）可直接通過；休整與單純離開免判定（收穫打折）。";
-  if (skelId === "guardian") return "需要判定。回答試煉之問：說出本區殘響線索（證據）＋你的結論，可直接通過；猜錯會被震退並扣判語。";
+  if (skelId === "guardian") return "需要判定。回答試煉之問：說出你在這片土地上看到的線索（證據）＋你的結論，可直接通過；猜錯會被震退並扣評價。";
   if (DANGER_EVENTS[skelId]) return "危險：需要判定。寫出你的推理（證據＋結論），可直接通過。";
   if (KEY_EVENTS[skelId]) return "關鍵抉擇：需要判定；寫出推理，或單純離開（「離開」「不關我的事」），可免判定。";
   return "日常行動多半免判定（收穫打折）；但有實質獎勵、動手、威脅、說謊、潛行的做法需要判定——每張卡下方標示為準。";

@@ -17,7 +17,7 @@ function refreshPrevNote(){
   if (prev){
     pn.hidden = false;
     pn.textContent = "前行者「" + prev.identity + "」，止於「" + prev.ending +
-      "」（命運刻印 " + prev.seed + "）。霧中諾瓦，猶記其容。";
+      "」（路線代碼 " + prev.seed + "）。霧中諾瓦，猶記其容。";
   } else pn.hidden = true;
   renderLobbyCodex();
   refreshHallSystems();

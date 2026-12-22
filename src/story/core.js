@@ -453,12 +453,12 @@ Object.keys(FLEE_LEAVE).forEach(function(id){ if (INTENT_OPTION_MAP[id]) delete 
       area.insertBefore(b, anchor);
       return b;
     }
-    var ans = addBtn("<span>回答試煉之問（不擲骰）</span><span class=\"note\">用這片土地的殘響" + Facts.clueNote(S.regionIdx) + "當證據，說出你的結論。</span>", false, function(){
+    var ans = addBtn("<span>回答試煉之問（不擲骰）</span><span class=\"note\">用你在這片土地上看到的東西" + Facts.clueNote(S.regionIdx) + "當證據，說出你的結論。</span>", false, function(){
       var inp = $("free-input"); if (inp){ inp.value = "我的回答是："; inp.focus({ preventScroll:true }); }
     });
     var goldOk = S.gold >= GUARDIAN_TRADE_GOLD;
     addBtn("<span>以物換門：交出 " + GUARDIAN_TRADE_GOLD + " 枚金幣換這枚碎片（不擲骰）</span><span class=\"note\">" +
-      (goldOk ? "守護者收下的東西，判語會記上一筆。" : "錢袋不夠（現有 " + S.gold + " 枚）。") + "</span>", !goldOk, function(){ tradeGuardian("gold"); });
+      (goldOk ? "守護者收下的東西，評價會記上一筆。" : "錢袋不夠（現有 " + S.gold + " 枚）。") + "</span>", !goldOk, function(){ tradeGuardian("gold"); });
     S.party.forEach(function(p){
       var C = COMPANIONS[p.id];
       addBtn("<span>讓" + C.name + "留下來替你守門，換這枚碎片</span><span class=\"note\">" + C.name + "會離開你的隊伍，留在" + R.name + "。</span>", false, function(){ tradeGuardian("companion", p.id); });

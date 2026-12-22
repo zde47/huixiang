@@ -8,7 +8,7 @@ while (S.xp >= xpNeed(S.level)){
 S.xp -= xpNeed(S.level);
 S.level++;
 S.pendingLevels = (S.pendingLevels || 0) + 1;
-if (S.level % 2 === 0){ deltas.push({ t:"✦ 主神權柄 +1：回大廳到「權柄之座」領取", up:true}); }
+if (S.level % 2 === 0){ deltas.push({ t:"✦ 技能點 +1：回大廳到「權柄之座」學技能", up:true}); }
 deltas.push({ t:"✦ 升級！Lv." + S.level, up:true});
 }
 }
@@ -442,7 +442,7 @@ function takeSpoils(spare){
     S.feats.spare++; S.bond += 1;
     pushStory("res", human ? "你收起武器，讓" + sp.foe + "自己爬起來走。對方回頭看了你一眼，那眼神你記住了。"
                            : (SPOIL_TEXT[sp.skel] || {}).spare || ("你沒有追。" + sp.foe + "拖著傷退進霧裡，回頭看了你一眼。"),
-      { deltas:[{ t:"羈絆 +1", up:true }] });
+      { deltas:[{ t:"交情 +1", up:true }] });
     if (human) queueChain("chain_grateful", sp.foe, sp.skel, 3);
     partyReact(["spare"], sp.ev);
   } else {

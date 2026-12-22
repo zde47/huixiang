@@ -76,7 +76,7 @@ function renderSuggestionCards(cards, label, hint){
 function presentInterludeChoicesOnly(){
   var choices = [ { label:"繼續前進", primary:true, fn:function(){ presentEvent(); } } ];
   if (S.echoFailed && !S.clues.echo)
-    choices.push({ label:"追尋霧裡的殘響（第二次取得殘影線索的機會 · 不花時間）",
+    choices.push({ label:"回頭找諾瓦沒說完的話（再一次機會 · 不花時間）",
       fn:function(){ attemptClueRetry(false); } });
   if (S.sup > 0 && S.hp < S.maxHp) choices.push({
     label:"營火休整（補給 -1 · HP +" + Math.min(20 + (S.anomaly === "harvest" ? 10 : 0), S.maxHp - S.hp) + " · 不花時間）",
@@ -128,8 +128,8 @@ function renderEventChoices(){
 function renderGuardianChoices(){
   var R = regionNow();
   var hint = "試煉之問：" + (GUARDIAN_RIDDLE[R.id] || "") +
-    " 回答時說出證據＋結論（引用這片土地的殘響線索），可直接通過；猜錯會被震退並扣判語。下面三條是專屬試煉，也可以訴說、挑戰、承諾。";
-  if (S.guardianFails > 0) hint += " 你看懂了一角（洞察 +" + insightBonus() + "），但威壓更重了（-" + guardianPressure() + "），判語也被扣了。" +
+    " 回答時說出證據＋結論（引用你在這片土地上看到的線索），可直接通過；猜錯會被震退並扣評價。下面三條是專屬試煉，也可以訴說、挑戰、承諾。";
+  if (S.guardianFails > 0) hint += " 你看懂了一角（+" + insightBonus() + "），但守護者的壓力更重了（-" + guardianPressure() + "），評價也被扣了。" +
       (guardianTriesLeft() <= 1 ? "這是最後一次，再失手門就不開了。" : "還能再試 " + guardianTriesLeft() + " 次。");
   else hint += " 戰前可先從背包用道具。";
   var trialCards = (R.trial || []).map(function(tr){
@@ -144,7 +144,7 @@ function renderGuardianChoices(){
   if (S.echoFailed && !S.clues.echo){
     var cb = document.createElement("button");
     cb.className = "choice-btn"; cb.type = "button"; cb.style.gridColumn = "1/-1";
-    cb.innerHTML = "<span>先追尋霧裡的殘響，補齊殘影線索（不花時間）</span>";
+    cb.innerHTML = "<span>先回頭找諾瓦沒說完的話（不花時間）</span>";
     cb.addEventListener("click", function(){ if (!S.busy) attemptClueRetry("guardian"); });
     area.appendChild(cb);
   }
@@ -166,20 +166,20 @@ function renderGuardianChoices(){
 
 function gateChoices(){
   var canStay = S.bond >= 6 && !!S.clues.echo;
-  var echoNote = S.echoes.length ? "你留下了 " + S.echoes.length + " 道回響。" : "你幾乎沒留下回響。";
-  var stayProgress = "留下需要：羈絆 " + Math.min(S.bond, 6) + "/6 · 殘影線索 " +
-    (S.clues.echo ? "已取得" : "未取得（可在門邊聆聽殘響補齊）") + "。";
+  var echoNote = S.echoes.length ? "霧記下了你說過的 " + S.echoes.length + " 句話。" : "霧幾乎沒記下你說過的話。";
+  var stayProgress = "留下需要：交情 " + Math.min(S.bond, 6) + "/6 · 諾瓦的話 " +
+    (S.clues.echo ? "已聽完" : "還沒聽完（可在門邊再聽一次）") + "。";
   var choices = [
     { label: S.bond >= 4 ? "踏入歸還之門（帶著記憶回家）" : "踏入歸還之門（平靜地回家）", primary:true,
       note: echoNote + "門後是你房間的燈光。",
       fn:function(){ endRun(S.bond >= 4 ? "return-memory" : "return-calm"); } },
     { label:"留在回響大陸",
-      note: canStay ? "霧裡的人影還在等你。有些羈絆，夠深了才留得住人。" + stayProgress
+      note: canStay ? "霧裡的人影還在等你。有些交情，夠深了才留得住人。" + stayProgress
                     : "你回頭看了一眼霧裡——還有什麼沒做完，腳步邁不過去。" + stayProgress,
       disabled:!canStay, fn:function(){ endRun("stay"); } }
   ];
   if (!S.clues.echo)
-    choices.push({ label:"聆聽門邊的殘響（補齊殘影線索 · 不花時間）",
+    choices.push({ label:"在門邊再聽一次諾瓦的話（不花時間）",
       fn:function(){ attemptClueRetry("gate"); } });
   return choices;
 }
@@ -193,14 +193,14 @@ function showContinue(){
     return;
   }
   if (S.pendingSkill > 0){
-    renderChoices([{ label:"✦ 主神權柄：領取技能（技能庫或自創）", primary:true, fn:function(){ presentSkillLearn(); } }]);
+    renderChoices([{ label:"✦ 學一個新技能（技能庫或自創）", primary:true, fn:function(){ presentSkillLearn(); } }]);
     return;
   }
   if (S.pendingNext === "guardian-bargain"){
     var pactOk = canBloodPact();
     renderChoices([
       { label:"以血換門：拿下碎片", primary:pactOk, disabled:!pactOk,
-        note: pactOk ? "最大 HP 永久 -" + BLOOD_PACT_HP + "（" + S.maxHp + " → " + (S.maxHp - BLOOD_PACT_HP) + "），判語重扣。"
+        note: pactOk ? "最大 HP 永久 -" + BLOOD_PACT_HP + "（" + S.maxHp + " → " + (S.maxHp - BLOOD_PACT_HP) + "），評價重扣。"
                      : "你身上已經沒有可以再交出去的了。",
         fn:function(){ if (!S.busy && canBloodPact()) bloodPactGuardian(); } },
       { label:"空手離開，放棄這枚碎片",
@@ -212,8 +212,8 @@ function showContinue(){
   var label;
   if (S.pendingNext === "guardian" && S.phase === "guardian")
     label = guardianTriesLeft() <= 1
-      ? "最後一次挑戰守護者（洞察 +" + insightBonus() + " · 威壓 -" + guardianPressure() + " · 再失手門就不開了）"
-      : "再次挑戰守護者（洞察 +" + insightBonus() + " · 威壓 -" + guardianPressure() + " · 還能試 " + guardianTriesLeft() + " 次）";
+      ? "最後一次挑戰守護者（看懂一角 +" + insightBonus() + " · 壓力 -" + guardianPressure() + " · 再失手門就不開了）"
+      : "再次挑戰守護者（看懂一角 +" + insightBonus() + " · 壓力 -" + guardianPressure() + " · 還能試 " + guardianTriesLeft() + " 次）";
   else if (S.pendingNext === "guardian" && S.regionIdx >= 2)
     label = "前往最後的守護者試煉";
   else if (S.pendingNext === "guardian") label = "前往守護者試煉";

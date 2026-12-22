@@ -46,11 +46,11 @@ function histRows(r){
       histName(typeof ANOMALIES !== "undefined" ? ANOMALIES : [], r.anomaly)],
     ["路線", (r.route || []).map(histRegion).join(" → ") || "—"],
     ["結局", histEndingName(r)],
-    ["判語", r.score ? (r.score.grade || "—") + " · " + r.score.total + " 分" : "—"],
-    ["碎片與羈絆", "碎片 " + (r.shards || 0) + " · 羈絆 " + (r.bond || 0) + " · 走過 " + (r.turnsUsed || 0) + " 幕"],
+    ["評價", r.score ? (r.score.grade || "—") + " · " + r.score.total + " 分" : "—"],
+    ["碎片與交情", "碎片 " + (r.shards || 0) + " · 交情 " + (r.bond || 0) + " · 走過 " + (r.turnsUsed || 0) + " 幕"],
     ["同行者", (r.party || []).map(function(id){
       return (typeof COMPANIONS !== "undefined" && COMPANIONS[id]) ? COMPANIONS[id].name : id; }).join("、") || "—"],
-    ["命運刻印", r.seed || "—"],
+    ["路線代碼", r.seed || "—"],
     ["日期", histDate(r.endedAt)]
   ];
   return rows;
@@ -64,7 +64,7 @@ function histText(r){
     r.keyChoices.forEach(function(k){ lines.push("・" + (typeof storyChoiceLine === "function" ? storyChoiceLine(k) : k)); });
   }
   if ((r.echoes || []).length){
-    lines.push("回響：");
+    lines.push("霧記下的話：");
     r.echoes.forEach(function(e){
       var label = (typeof ECHO_LABEL !== "undefined" && ECHO_LABEL[e.type]) || e.type || "";
       lines.push("・〈" + label + "〉「" + e.text + "」" + (e.region ? "（" + e.region + "）" : ""));
@@ -165,7 +165,7 @@ function openRunDetail(id){
     h += "<div class='row'><span class='k'>關鍵抉擇</span><span>" + r.keyChoices.map(function(k){
       return esc(typeof storyChoiceLine === "function" ? storyChoiceLine(k) : k); }).join("<br />") + "</span></div>";
   if ((r.echoes || []).length)
-    h += "<div class='row'><span class='k'>回響</span><span>" + r.echoes.map(function(e){
+    h += "<div class='row'><span class='k'>霧記下的話</span><span>" + r.echoes.map(function(e){
       var label = (typeof ECHO_LABEL !== "undefined" && ECHO_LABEL[e.type]) || e.type || "";
       return "〈" + esc(label) + "〉「" + esc(e.text) + "」" + (e.region ? "（" + esc(e.region) + "）" : "");
     }).join("<br />") + "</span></div>";

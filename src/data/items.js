@@ -47,7 +47,7 @@ var SHOP_ITEMS = [
   { name:"藥水", price:25, desc:"回復 30 HP" },
   { name:"星塵粉", price:30, desc:"下一次判定 +3" },
   { name:"命運骰子", price:30, desc:"判定失敗後可重擲一次" },
-  { name:"回響鈴", price:35, desc:"下一次判定 +2 · 羈絆 +1" },
+  { name:"回響鈴", price:35, desc:"下一次判定 +2 · 交情 +1" },
   { name:"護符", price:45, desc:"被動：判定失敗傷害 -2（限一件）", unique:true }
 ];
 

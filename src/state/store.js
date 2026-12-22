@@ -329,10 +329,10 @@ function computeScore(type){
   var endBase = { "stay":300, "return-memory":250, "return-calm":200, "lost-hp":50, "lost-time":50 }[type] || 0;
   var parts = [
     ["歸還碎片", S.shards * 250], ["結局", endBase],
-    ["剩餘 HP " + Math.max(0, S.hp) + "×2", Math.max(0, S.hp) * 2], ["羈絆 " + S.bond + "×30", S.bond * 30],
-    ["回響 " + S.echoes.length + "×15", S.echoes.length * 15], ["等級 " + S.level + "×40", S.level * 40],
-    ["霧中之人的好感合計 " + (attSum >= 0 ? "+" : "") + attSum + "×10", attSum * 10], ["區域殘響 " + S.regionClues.length + "×10", S.regionClues.length * 10],
-    ["殘影線索", S.clues && S.clues.echo ? 60 : 0],
+    ["剩餘 HP " + Math.max(0, S.hp) + "×2", Math.max(0, S.hp) * 2], ["交情 " + S.bond + "×30", S.bond * 30],
+    ["霧記下的話 " + S.echoes.length + "×15", S.echoes.length * 15], ["等級 " + S.level + "×40", S.level * 40],
+    ["霧中之人的好感合計 " + (attSum >= 0 ? "+" : "") + attSum + "×10", attSum * 10], ["區域線索 " + S.regionClues.length + "×10", S.regionClues.length * 10],
+    ["諾瓦的話", S.clues && S.clues.echo ? 60 : 0],
     ["技能權柄 " + (S.skills ? S.skills.length : 0) + "×25", (S.skills ? S.skills.length : 0) * 25],
     ["守護者重試 " + (S.guardianRetryTotal || 0) + "×-40", -((S.guardianRetryTotal || 0) * 40)],
     ["推理猜錯 " + (S.guessWrongTotal || 0) + "×-30", -((S.guessWrongTotal || 0) * 30)]

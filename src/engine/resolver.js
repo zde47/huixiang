@@ -47,9 +47,9 @@ function bonusBreakdownCore(attr, guardian, ctx){
   }
   if (guardian){
     var ib = insightBonus();
-    if (ib){ parts.push(["洞察（失敗累積）", ib]); total += ib; }
+    if (ib){ parts.push(["看懂一角（之前失敗累積）", ib]); total += ib; }
     var gp = guardianPressure();
-    if (gp){ parts.push(["守護者威壓（重試）", -gp]); total -= gp; }
+    if (gp){ parts.push(["守護者的壓力（重試）", -gp]); total -= gp; }
   }
   return { parts:parts, total:total, appliedTrait:trb > 0, appliedWeak:wp < 0 };
 }
@@ -221,7 +221,7 @@ function applyEffects(effIn, outcome, cfg){
   /* 守護者重試有代價：洞察累積的同時，威壓逐次遞增 */
   if (cfg.special === "guardian" && isFail && (S.guardianFails || 0) >= 1){
     var gExtra = Math.min(8, 2 + S.guardianFails * 2);
-    hp -= gExtra; hpNotes.push("守護者威壓遞增 -" + gExtra);
+    hp -= gExtra; hpNotes.push("守護者的壓力加重 -" + gExtra);
   }
   if (outcome === "fumble"){ hp -= 5; hpNotes.push("大失敗 -5"); }
   if (hpNotes.length) cfg._hpNotes = hpNotes;
@@ -241,7 +241,7 @@ function applyEffects(effIn, outcome, cfg){
   if (eff.att && cfg.npcId){ S.attitudes[cfg.npcId] = clamp(S.attitudes[cfg.npcId] + eff.att, -5, 5); }
   if (eff.clue && !S.clues[eff.clue]){
     S.clues[eff.clue] = true;
-    parts.push({ t: eff.clue === "echo" ? "取得殘影線索" : (eff.clue === "rift" ? "取得裂隙線索" : "取得線索"), up:true });
+    parts.push({ t: eff.clue === "echo" ? "聽懂了諾瓦的話" : (eff.clue === "rift" ? "取得裂隙線索" : "取得線索"), up:true });
   }
   if (eff.flag === "insight"){
     var added = addBonusNext(2, null);
@@ -383,7 +383,7 @@ function resolveActionCore(cfg){
         deltas.push({ t:"HP +" + (S.hp - hb1) + "（" + se.label + "）", up:true });
       } else if (se.kind === "bond" && !Verdict.cold(cfg)){
         S.bond = clamp(S.bond + 1, 0, 10);
-        deltas.push({ t:"羈絆 +1（" + se.label + "）", up:true });
+        deltas.push({ t:"交情 +1（" + se.label + "）", up:true });
       } else if (se.kind === "insight"){
         var seAdd = addBonusNext(1, null);
         if (seAdd > 0) deltas.push({ t:"下一次判定 +" + seAdd + "（" + se.label + "）", up:true });
@@ -401,7 +401,7 @@ function resolveActionCore(cfg){
     gainXp(xpGain, deltas);
     if (cfg.nearMiss){
       var nmAdd = addBonusNext(2, null);
-      deltas.push({ t: nmAdd > 0 ? "就差一點 · 洞察 +" + nmAdd + "（下一次判定）" : "就差一點 · 加成已達上限 +" + BONUS_CAP, up:nmAdd > 0 });
+      deltas.push({ t: nmAdd > 0 ? "就差一點 · 下一次判定 +" + nmAdd : "就差一點 · 加成已達上限 +" + BONUS_CAP, up:nmAdd > 0 });
     }
     applyCheckLoot(cfg, roll, ok, deltas);
     var resText = fillText(eff.text || "", S.current || { region:regionNow(), affix:cfg.affix, npcId:cfg.npcId });
@@ -998,7 +998,7 @@ var Verdict = (function(){
   /* 一致性檢查：冷淡、嘲諷、敵意時，拉近關係的效果不套用 */
   function gate(eff, cfg){
     var v = cfg && cfg.verdict; if (!v || !Stance.cold(v.stance)) return;
-    if ((eff.bond || 0) > 0){ v.dropped.push("羈絆 +" + eff.bond); delete eff.bond; }
+    if ((eff.bond || 0) > 0){ v.dropped.push("交情 +" + eff.bond); delete eff.bond; }
     if ((eff.att || 0) > 0){ v.dropped.push("好感 +" + eff.att); delete eff.att; }
     if (eff.item){ v.dropped.push("回禮「" + eff.item + "」"); delete eff.item; }
   }

@@ -70,6 +70,7 @@ const MANIFEST = [
   'story/flow.js',
   'story/ledger.js',
   'story/editor.js', /* 最後一道編修：開場與結果組好後統一收尾 */
+  'story/clarity.js', /* 目標看得懂：線索動作、碎片記憶、鐘聲、諾瓦與守門人 */
   'engine/objectTransfer.js',
   'engine/worldMutations.js',
   'data/quests/cat.js',

@@ -50,7 +50,7 @@ $("statusbar").innerHTML =
   : '<span><b class="shards">' + shards + "</b></span>") +
 '<span class="regiontag">' + esc(S.mode === "tavern" ? questById(S.quest).title : regionNow().name) + "</span>" +
 '<span class="spacer"></span>' +
-'<span class="seedtag">刻印 ' + esc(S.seed) + "</span>" +
+'<span class="seedtag">路線代碼 ' + esc(S.seed) + "</span>" +
 '<button id="btn-pack" type="button">背包</button>' +
 '<button id="btn-manual" type="button">旅人</button>' +
 '<button id="btn-codex" type="button">圖鑑</button>' +
