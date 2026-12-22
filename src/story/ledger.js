@@ -389,7 +389,7 @@ var Story50 = (function(){
       /* 幕末鉤子 */
       if (!special && skel){
         /* 人已經散了，就不再寫他嘴唇還在動 */
-        var gone = skel === "echo" && /(消散|散成|散了|不見|消失)/.test(res.t);
+        var gone = skel === "echo" && /(消散|散成|散了|散掉|不見|消失|沒再開口)/.test(res.t);
         var h = gone ? "" : Story50.hookFor(skel);
         if (h) add(h);
       }

@@ -4033,7 +4033,7 @@ var INTENT_OPTION_MAP = {
   liar:{ search:0, think:0, lie:1, talk:1, threaten:2, attack:2 },
   faction:{ talk:0, promise:0, help:1, attack:1, think:2, search:2 },
   rift:{ search:0, move:1, sneak:1, think:2 },
-  echo:{ talk:0, promise:0, move:1, search:2, think:2 },
+  echo:{ talk:0, move:1, search:2, think:2 },
   altar:{ pray:0, think:1, trade:2 },
   crossroad:{ search:0, think:1, talk:2 },
   lostpack:{ move:0, sneak:0, think:0, search:1, talk:2 }
@@ -4883,7 +4883,7 @@ var CHAIN_NEXT = {
     queueChain("chain_faction3", ok ? "兩邊營地的人一起陪你找到了這裡。" : "你一個人循著線索找到了這裡。", "chain_faction2", 3, null);
   },
   echo:function(ok, idx, e){
-    queueChain("chain_echo2", ok ? (idx === 0 ? "上次諾瓦指給你的那條路，你一直記著。" : "上次那段話，諾瓦說到一半就散了。") : "上次霧太濃，諾瓦的話你只聽清幾個詞。", "echo", 2, "nova");
+    queueChain("chain_echo2", e && e.intent === "promise" ? (ok ? "上次你答應過諾瓦，到了門前不會停。" : "上次你對諾瓦許的話，他沒有接。") : ok ? (idx === 0 ? "上次諾瓦指給你的那條路，你一直記著。" : "上次那段話，諾瓦說到一半就散了。") : "上次霧太濃，諾瓦的話你只聽清幾個詞。", "echo", 2, "nova");
   }
 };
 
@@ -5382,7 +5382,7 @@ var TEXT_ROUTES = {
   liar:[[/識破|破綻|盯著.*眼睛/,0],[/套話|假裝|編造|將計就計/,1],[/質問|揪|威脅/,2]],
   faction:[[/調停|停下來|各退一步/,0],[/站到|弱勢|較弱/,1],[/分析|真相|挑撥/,2]],
   rift:[[/伸手|撈/,1],[/記錄|波形|研究/,2],[/觀察|光流|穩住/,0]],
-  echo:[[/足跡|路線/,2],[/觸碰|伸手|碰觸/,1],[/交談|詢問|對話|承諾/,0]],
+  echo:[[/足跡|路線/,2],[/觸碰|伸手|碰觸/,1],[/交談|詢問|對話/,0]],  /* 承諾走諾瓦自己的承諾結果 */
   altar:[[/金幣|獻上.*金|供奉/,2],[/符文|研究|讀懂/,1],[/祈禱|願望|誠心/,0]],
   crossroad:[[/問路|旅人/,2],[/回想|地圖|標記/,1],[/觀察|苔蘚|水流|地貌/,0]],
   lostpack:[[/呼喊|失主|喊/,2],[/四周|先觀察|等主人/,1],[/檢查|打開|翻/,0]],
@@ -6551,6 +6551,8 @@ function customOutcome(sk, intentId){
                     { hp:-3, text:"你走得太急，被霧裡的石頭絆倒。" }),
       sneak:C("敏",12,{ clue:"echo", text:"你悄悄跟著諾瓦的足跡，推敲出上一輪的路線。" },
                     { text:"足跡被霧吞沒，你跟丟了。" }),
+      promise:C("魅",11,{ clue:"echo", att:1, bond:1, text:"你說，到了門前你不會停。諾瓦看了你很久，伸出手指，在你掌心的印記上輕輕劃了一下。「我也這樣說過。」他把那條路指給你，「你說到做到，就替我走完。」" },
+                    { text:"你說，到了門前你不會停。諾瓦搖了搖頭：「上一輪，我也是這麼說的。」他沒再開口，衣角又散掉一截。" }),
       trade:C("魅",12,{ gold:-10, clue:"echo", att:1, text:"你把金幣放在殘影腳邊當供品，諾瓦嘆了口氣，留下一段記憶。" },
                     { gold:-10, text:"金幣落在霧裡，殘影毫無回應。" })
     },
@@ -17834,7 +17836,7 @@ var Plot = (function(){
   };
   CHAIN_NEXT.echo = function(ok, idx, e){
     var r = (e && e.verdict && e.verdict.route) || "";
-    var foe = /^disengage|cold-farewell/.test(r) ? "上次你轉身走開，把諾瓦留在了霧裡。" : (ok ? (idx === 0 ? "上次諾瓦指給你的那條路，你一直記著。" : "上次那段話，諾瓦說到一半就散了。") : "上次霧太濃，諾瓦的話你只聽清幾個詞。");
+    var foe = /^disengage|cold-farewell/.test(r) ? "上次你轉身走開，把諾瓦留在了霧裡。" : (e && e.intent === "promise") ? (ok ? "上次你答應過諾瓦，到了門前不會停。" : "上次你對諾瓦許的話，他沒有接。") : (ok ? (idx === 0 ? "上次諾瓦指給你的那條路，你一直記著。" : "上次那段話，諾瓦說到一半就散了。") : "上次霧太濃，諾瓦的話你只聽清幾個詞。");
     queueChain("chain_echo2", foe, "echo", 2, "nova");
   };
 })();
@@ -21442,7 +21444,7 @@ var Story50 = (function(){
       /* 幕末鉤子 */
       if (!special && skel){
         /* 人已經散了，就不再寫他嘴唇還在動 */
-        var gone = skel === "echo" && /(消散|散成|散了|不見|消失)/.test(res.t);
+        var gone = skel === "echo" && /(消散|散成|散了|散掉|不見|消失|沒再開口)/.test(res.t);
         var h = gone ? "" : Story50.hookFor(skel);
         if (h) add(h);
       }

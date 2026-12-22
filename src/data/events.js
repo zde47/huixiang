@@ -238,7 +238,7 @@ var INTENT_OPTION_MAP = {
   liar:{ search:0, think:0, lie:1, talk:1, threaten:2, attack:2 },
   faction:{ talk:0, promise:0, help:1, attack:1, think:2, search:2 },
   rift:{ search:0, move:1, sneak:1, think:2 },
-  echo:{ talk:0, promise:0, move:1, search:2, think:2 },
+  echo:{ talk:0, move:1, search:2, think:2 },
   altar:{ pray:0, think:1, trade:2 },
   crossroad:{ search:0, think:1, talk:2 },
   lostpack:{ move:0, sneak:0, think:0, search:1, talk:2 }
@@ -1088,7 +1088,7 @@ var CHAIN_NEXT = {
     queueChain("chain_faction3", ok ? "兩邊營地的人一起陪你找到了這裡。" : "你一個人循著線索找到了這裡。", "chain_faction2", 3, null);
   },
   echo:function(ok, idx, e){
-    queueChain("chain_echo2", ok ? (idx === 0 ? "上次諾瓦指給你的那條路，你一直記著。" : "上次那段話，諾瓦說到一半就散了。") : "上次霧太濃，諾瓦的話你只聽清幾個詞。", "echo", 2, "nova");
+    queueChain("chain_echo2", e && e.intent === "promise" ? (ok ? "上次你答應過諾瓦，到了門前不會停。" : "上次你對諾瓦許的話，他沒有接。") : ok ? (idx === 0 ? "上次諾瓦指給你的那條路，你一直記著。" : "上次那段話，諾瓦說到一半就散了。") : "上次霧太濃，諾瓦的話你只聽清幾個詞。", "echo", 2, "nova");
   }
 };
 export { SKELETONS, SUGGESTION_SETS, DANGER_EVENTS, KEY_EVENTS, TAVERN_SKELS };
