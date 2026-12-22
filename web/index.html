@@ -2309,6 +2309,23 @@ function init(){
   });
   $("btn-enter").addEventListener("click", function(){
     showView("game");
+    /* 開場（主神退去、霧縫裡的家門）先單獨顯示一頁，玩家按下才進第一區；
+       以前會直接蓋過去，只留在日誌裡（擴充六十六） */
+    try {
+      var st = (S && S.story) || [], hi = -1;
+      for (var i = st.length - 1; i >= 0; i--){ if (st[i].k === "h"){ hi = i; break; } }
+      if (S && S.mode !== "tavern" && hi >= 0 && st[hi].t === "召喚"){
+        var ns = st.slice(hi + 1).filter(function(e){ return e.k === "n"; });
+        if (ns.length > 1){
+          ns[0].t = ns.map(function(e){ return e.t; }).join("");
+          S.story = st.slice(0, hi + 1).concat([ns[0]], st.slice(hi + 1).filter(function(e){ return e.k !== "n"; }));
+        }
+        S.phase = "interlude"; S.awaiting = false;
+        renderAll();
+        renderChoices([{ label:"走進霧裡", primary:true, fn:function(){ presentInterlude(true); } }]);
+        return;
+      }
+    } catch (e){}
     presentInterlude(true);
   });
   $("drawer-close").addEventListener("click", closeDrawer);
