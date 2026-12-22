@@ -69,7 +69,7 @@ function attemptClueRetry(mode){
   if (S.busy || S.clues.echo) return;
   S.busy = true;
   var dc = Math.max(8, 12 - (S.clueRetryFails || 0) * 2);
-  var roll = rollCheck("感", dc, { ctx:{ intent:"search", skelId:"echo", text:"追尋霧裡的殘響" } });
+  var roll = rollCheck("感", dc, { ctx:{ intent:"search", skelId:"echo", text:"追尋諾瓦沒說完的話" } });
   /* 追尋三次仍未拼齊，第四次殘響必然完整——線索不永久錯過 */
   var ok = (S.clueRetryFails || 0) >= 3 || roll.outcome === "success" || roll.outcome === "crit";
   var p = { mode:mode, dc:dc, d20:roll.d20, ok:ok };

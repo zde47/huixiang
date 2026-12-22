@@ -124,8 +124,8 @@ function renderSkillVerdict(v){
   var rows = "";
   rows += '<div class="vc-row">你寫下的願望：〈' + esc(v.originalName) + "〉" + esc(v.desc) + "</div>";
   rows += '<div class="vc-row">' + esc(v.benchmark) + "</div>";
-  rows += '<div class="vc-row">天平判語：請求威力 <b>+' + v.requested + "</b>，上限 <b>+" + v.maxBonus + "</b>" +
-    (v.hits.length ? "（強度詞：" + esc(v.hits.join("、")) + "）" : "") + (v.over ? "——超模，權柄被削弱。" : "——在天平之內，照准。") + "</div>";
+  rows += '<div class="vc-row">天平的評價：想要的效果  <b>+' + v.requested + "</b>，上限 <b>+" + v.maxBonus + "</b>" +
+    (v.hits.length ? "（強度詞：" + esc(v.hits.join("、")) + "）" : "") + (v.over ? "——太強了，效果被削弱。" : "——在天平之內，照准。") + "</div>";
   v.seals.forEach(function(n){ rows += '<div class="vc-row">封印：' + esc(n) + "</div>"; });
   if (v.effect) rows += '<div class="vc-row">特色保留：' + esc(v.effect.label) + "——" +
     (v.effect.kind === "heal" ? "判定成功時回復 8 HP" : (v.effect.kind === "bond" ? "判定成功時交情 +1" : "判定成功時下一次判定 +1")) + "。</div>";

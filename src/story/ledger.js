@@ -107,12 +107,13 @@ var Story50 = (function(){
         if (e.skel === "act2") plant("stele");
         if (e.skel === "echo") plant("nova");
         /* comp_bard 進場不種 song：拒絕洛恩後營火/結局不得出現洛恩；只認 companion-join */
-        if (/徽章/.test(e.desc || "")) plant("badge");
         if (e.skel === "chain_liar3") pay("note", "rebuild");
         if (e.skel === "chain_faction3") pay("grain", "rebuild");
         if (e.skel === "chain_echo2") pay("nova", "rebuild");
       });
       if (S.acts && S.acts[3] && S.acts[3].idx === 0) plant("namePromise");
+      /* 徽章只在低語森林撿得到：走過森林才有 */
+      if ((S.regionClues || []).indexOf("forest") >= 0) plant("badge");
     } catch (e){}
   }
 
@@ -190,7 +191,7 @@ var Story50 = (function(){
     comp_bard:"洛恩把琴收進琴盒時，你瞥見盒蓋內側刻著一排小字，最後一個字只刻了一半。",
     liar:"轉身時，那半張借據從袖口滑出一角，又被塞了回去。",
     hollow:"",
-    act2:"界碑最後空著的那一格，邊上刻著你的記號。",
+    act2:"界碑最後空著的那一格，邊上刻著你的記號。",  /* 結果裡已經寫到空格時不再加（見下方） */
     faction:"你蹲下摸了摸那道車轍，泥還是軟的。",
     echo:"諾瓦的嘴唇又動了一下，聲音被霧吞掉了。",
     chain_liar2:"地圖背面那半張借據，還錢的日子寫著明天。",
@@ -293,7 +294,7 @@ var Story50 = (function(){
       }
       if (!nEntry) return r;
       function add(t){ if (nEntry.t.indexOf(t.slice(0, 12)) < 0) nEntry.t += t; }
-      if (/徽章/.test(nEntry.t) || id === "act1") Story50.plant("badge");
+      if ((S.regionClues || []).indexOf("forest") >= 0) Story50.plant("badge");
       if (id === "liar"){
         Story50.plant("note");
         var liarName = (S.current.npcId && NPCS[S.current.npcId]) ? NPCS[S.current.npcId].name : "對方";
@@ -380,17 +381,22 @@ var Story50 = (function(){
           add("守護者把碎片放進你掌心，忽然說：「你說過的話，我都聽見了——『" +
               String(last.text).slice(0, 40) + "』這句話，我替你記著。利息，結清一筆。」");
         }
-        if (S.regionIdx === 0){
-          Story50.pay("badge", "guardian1");
+        /* 古樹之靈的題目問的就是徽章：在森林拿到碎片時徽章才響（森林不一定是第一區） */
+        if (regionNow().id === "forest"){
           Story50.pay("hollow", "guardian1");
-          add("口袋裡的徽章輕輕響了一聲。");
+          if ((S.regionClues || []).indexOf("forest") >= 0){
+            Story50.pay("badge", "guardian1");
+            add("口袋裡的徽章輕輕響了一聲。");
+          }
         }
       }
       /* 幕末鉤子 */
       if (!special && skel){
         /* 人已經散了，就不再寫他嘴唇還在動 */
         var gone = skel === "echo" && /(消散|散成|散了|散掉|不見|消失|沒再開口)/.test(res.t);
-        var h = gone ? "" : Story50.hookFor(skel);
+        /* 結果已經寫到界碑那一格空位，就不再重複 */
+        var dup = skel === "act2" && /空著一格|空著的那一格/.test(res.t);
+        var h = (gone || dup) ? "" : Story50.hookFor(skel);
         if (h) add(h);
       }
       Story50.route();
@@ -585,10 +591,10 @@ var Story51 = (function(){
   var BRIDGES = [
     { id:"cons-ok-2", when:"ok", t:function(c){ return "你把剛才那口氣慢慢吐出來，腳步先穩了。"; } },
     { id:"cons-ok-4", when:"ok", t:function(c){ return "你摸了摸懷裡的東西，都還在。"; } },
-    { id:"cons-bad-1", when:"hurt", t:function(c){ return "剛才留下的疼還在，一走動就提醒你。"; } },
+    { id:"cons-bad-1", when:"hurt", t:function(c){ return "身上的傷還在疼，一走動就提醒你。"; } },
     { id:"cons-bad-3", when:"bad", t:function(c){ return "霧把聲音吞乾淨了，只剩你的呼吸。"; } },
     { id:"cons-bad-4", when:"bad", t:function(c){ return "走出好一段，你才發現拳頭一直攥著，掌心的印記還在發燙。"; } },
-    { id:"obj-journal", when:"any", t:function(c){ return "手記貼著胸口，封底的刮痕隔著衣料。"; } },
+    { id:"obj-journal", when:"journal", t:function(c){ return "手記貼著胸口，封底的刮痕隔著衣料。"; } },
     { id:"obj-shard", when:"shard", t:function(c){ return "懷裡的碎片輕輕碰了一下，聲音小得只有你聽見。"; } },
     { id:"obj-shard2", when:"shard2", t:function(c){ return "兩枚碎片在懷裡彼此應著，光從衣縫裡漏出一線，又被你按住了。"; } },
     { id:"obj-purse", when:"poor", t:function(c){ return "錢袋很輕，你掂了掂，又塞回懷裡。"; } },
@@ -599,7 +605,7 @@ var Story51 = (function(){
     { id:"rel-rim-debt", when:"rimdebt", t:function(c){ return "莉姆跑掉的方向，霧還沒散乾淨；你替她站出來的那一步，她應該看見了。"; } },
     { id:"sense-1", when:"any", t:function(c){ return "霧的味道變了，帶一點鐵鏽和潮氣。"; } },
     { id:"sense-2", when:"any", t:function(c){ return "腳下的路換了質地，踩上去的聲音和剛才不一樣了。"; } },
-    { id:"goal-debt", when:"goal", t:function(c){ return "你摸了摸懷裡的碎片。"; } },
+    { id:"goal-debt", when:"goal", t:function(c){ return (S.shards || 0) > 0 ? "你摸了摸懷裡的碎片。" : "你摸了摸掌心那枚記號，三個缺角都還空著。"; } },
     { id:"goal-stay", when:"goal", t:function(c){ return "你回頭看了一眼來路。"; } },
     { id:"goal-lost", when:"goal", t:function(c){ return "你想起自己一路上說過的幾句話，有點不想再回頭聽。"; } },
     { id:"party-1", when:"party", t:function(c){ return c.party + "的腳步聲在身邊，一步不落。"; } },
@@ -634,6 +640,8 @@ var Story51 = (function(){
     if (unpaid >= 2) tags.unpaid = true;
     if (ctx.party) tags.party = true;
     if ((S.regionIdx || 0) >= 2) tags.late = true;
+    /* 手記還在身上才寫它貼著胸口（還沒撿到、丟了、沒拿都不寫） */
+    try { if (typeof Facts === "object" && Facts.hasJournal && Facts.hasJournal()) tags.journal = true; } catch (e){}
     /* 目標句只偶爾出現：約每四幕一次，且不在同一幕疊其他句 */
     var goalTurn = (hash(String(S.seed || "") + ":" + S.turnsUsed) % 4 === 0);
     if (goalTurn){
@@ -1285,7 +1293,7 @@ window.Story53 = Story53;
           if ((S.log || []).some(function(e){ return e.type === "check" && e.skel === "faction" &&
                 ["flee","attack","threaten","lie"].indexOf(e.intent) < 0 &&
                 (e.outcome === "success" || e.outcome === "crit"); }) && n.t.indexOf("凱恩站在") < 0)
-            n.t += "凱恩站在水裡，劍還是沒出鞘：「走吧。兩營的糧，我看著分。石像那邊，我會告訴他你走完了。」";
+            n.t += "凱恩站在台階邊，劍還是沒出鞘：「走吧。兩營的糧，我看著分。守門的那一位，我會告訴他你走完了。」";
           if (S.party.some(function(p){ return p.id === "bard"; }) && n.t.indexOf("洛恩站在") < 0)
             n.t += "洛恩站在台階下，琴抱在懷裡，小刀停在琴盒那個沒刻完的字上，沒有落下去。";
           renderAll(); saveGame();
@@ -1315,7 +1323,8 @@ window.Story53 = Story53;
           t += "\n廚房傳來水燒開的聲音，壺嘴叫得尖。媽媽喊了什麼，你聽見了字，聽不見調子。";
         if ((S.log || []).some(function(e){ return e.type === "companion-join" && e.companion === "bard"; }) &&
             (S.partyLeft || []).indexOf("bard") < 0 && t.indexOf("琴聲完整") < 0)
-          t += "\n你把徽章放在玄關的鞋櫃上，正面朝上。身後沒有琴聲——門那邊，洛恩把最後一筆刻完了，琴聲完整地響過一遍，你沒聽見。";
+          t += ((S.regionClues || []).indexOf("forest") >= 0 ? "\n你把徽章放在玄關的鞋櫃上，正面朝上。" : "\n你在玄關的鞋櫃前站了一會兒。") +
+               "身後沒有琴聲——門那邊，洛恩把最後一筆刻完了，琴聲完整地響過一遍，你沒聽見。";
         el.textContent = Story53.guardText(t);
       }
     } catch(e){}

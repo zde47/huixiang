@@ -24,10 +24,10 @@ var Clarity = (function(){
   var CLUE_ACT = {
     forest:"你把徽章從樹皮裡摳出來，放進口袋。",
     ruins:"你蹲下來，用指腹把那四個字描了一遍。",
-    market:"你把當票抽出來看了一眼，又夾回帳本裡。",
-    lake:"你伸手碰了碰鏡面，那行字跟著晃了一下。",
+    market:"你把當票上的灰撣掉，看了一眼，又壓回灰燼堆底下。",
+    lake:"你把手探進水裡，指尖離鏡背還差一截，那行字跟著水紋晃了一下。",
     mountain:"你把信折好，塞回石堆底下。",
-    city:"你把手放在那行字上，字縫裡的水是冷的。"
+    city:"你把手放在那行字上，石頭冰得發疼。"
   };
   /* 拿到第幾枚碎片時閃過的記憶（碎片是前人被收走的記憶） */
   var SHARD_MEMORY = [
@@ -55,7 +55,12 @@ var Clarity = (function(){
   }
   function bellLine(n){
     var mate = firstMate();
-    if (n === 1) return "遠處的霧裡響了一聲鐘，悶悶的。你翻開手記，最後一頁邊上有一行你先前沒注意到的字：「鐘響四次，霧就合上。」";
+    if (n === 1){
+      /* 手記還在身上才翻得開；丟了、沒拿的人，從路邊的刻字讀到同一句 */
+      var hasJ = typeof Facts === "object" && Facts.hasJournal && Facts.hasJournal();
+      return hasJ ? "遠處的霧裡響了一聲鐘，悶悶的。你翻開手記，最後一頁邊上有一行你先前沒注意到的字：「鐘響四次，霧就合上。」"
+                  : "遠處的霧裡響了一聲鐘，悶悶的。腳邊的石頭上有人用指甲刻了一行字，旁邊畫著那枚記號：「鐘響四次，霧就合上。」";
+    }
     if (n === 2) return "遠處又響了一聲鐘。" + (mate ? mate + "抬頭數了數：「第二聲了。」" : "你在心裡數著，第二聲。");
     return "第三聲鐘響了。" + (mate ? mate + "沒再數，只是腳步快了一點。" : "下一聲響起之前，你得走到門前。");
   }
@@ -103,10 +108,14 @@ var Clarity = (function(){
         if (!S || S.mode === "tavern" || S.phase !== "event" || !S.current || !S.current.skel) return r;
         var n = Clarity.lastOf("n"), sk = S.current.skel.id, changed = false;
         if (!n) return r;
-        /* 鐘：每區只響一次，在這一區的中間那一幕 */
+        /* 鐘：每區只響一次，在這一區走到一半之後的第一幕。
+           撿手記那一幕、水下鐘樓那一幕不響（會跟那一幕自己的東西撞在一起），往後挪一幕；
+           第一區還沒撿到手記時也往後挪，等撿到再響 */
         S._bells = S._bells || {};
         var mid = Math.floor((typeof regionEventCount === "function" ? regionEventCount() : 6) / 2);
-        if (S.regionIdx <= 2 && S.eventInRegion === mid && !S._bells[S.regionIdx]){
+        var journalYet = typeof Facts === "object" && Facts.journal ? Facts.journal() !== "none" : true;
+        var bellClash = sk === "act1" || sk === "belltower" || (!Object.keys(S._bells).length && !journalYet);
+        if (S.regionIdx <= 2 && S.eventInRegion >= mid && !S._bells[S.regionIdx] && !bellClash){
           S._bells[S.regionIdx] = 1;
           var count = Object.keys(S._bells).length;
           changed = Clarity.addTo(n, Clarity.bellLine(count), true) || changed;
@@ -114,9 +123,13 @@ var Clarity = (function(){
         /* 諾瓦第一次出現：認出口袋裡的徽章 */
         if (sk === "echo" && (S.regionClues || []).indexOf("forest") >= 0)
           changed = Clarity.addTo(n, "他的目光落在你口袋裡露出的徽章上，伸手想碰，又縮了回去：「那是我的。我答應過她，會回來。」") || changed;
-        /* 第二次見面：守門的人跟他同一輪進來；想留下的人需要什麼 */
-        if (sk === "chain_echo2" && (S.regions || []).indexOf("city") >= 0)
-          changed = Clarity.addTo(n, "他朝王城的方向看了一眼：「守在那道門前的人，跟我同一輪進來。我回頭了，他留下了。想留下的人，得有這裡的人肯留他。」") || changed;
+        /* 第二次見面：守門的人跟他同一輪進來；想留下的人需要什麼。
+           守門的人是最後一區的守護者，所以往最後一區的方向看；人已經在那一區，就往霧的深處看 */
+        if (sk === "chain_echo2"){
+          var last = (S.regions || [])[2], here = regionNow().id;
+          var look = (!last || last === here) ? "他朝霧的深處看了一眼" : "他朝" + regionName(last) + "的方向看了一眼";
+          changed = Clarity.addTo(n, look + "：「守在那道門前的人，跟我同一輪進來。我回頭了，他留下了。想留下的人，得有這裡的人肯留他。」") || changed;
+        }
         if (changed){ renderAll(); saveGame(); }
       } catch (e){}
       return r;
