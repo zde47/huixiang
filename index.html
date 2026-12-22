@@ -1951,6 +1951,18 @@ html body .statusbar .prooftag b{ color:var(--teal); margin-left:3px; font-weigh
 html body .statusbar .prooftag.full b{ color:var(--gold, #d9b45a); }
 html body .suggest-card .proof-hint{ color:var(--teal); font-weight:700; }
 
+/* 開場頁與召喚結果頁的霧中舞台：只有霧，還看不見第一區 */
+html body .fogscene{ position:absolute; inset:0; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 62%, #f2efe6 0%, #d9d8cf 46%, #a9b2a9 100%); }
+html body .fogscene .fog-layer{ position:absolute; left:-30%; width:160%; border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(255,255,252,.85) 0%, rgba(255,255,252,0) 70%);
+  filter:blur(8px); animation:fogSceneDrift 18s ease-in-out infinite alternate; }
+html body .fogscene .l1{ top:8%;  height:42%; opacity:.75; }
+html body .fogscene .l2{ top:38%; height:46%; opacity:.6; animation-duration:24s; animation-delay:-6s; }
+html body .fogscene .l3{ top:64%; height:40%; opacity:.8; animation-duration:30s; animation-delay:-12s; }
+@keyframes fogSceneDrift{ from{ transform:translateX(-6%); } to{ transform:translateX(6%); } }
+@media (prefers-reduced-motion: reduce){ html body .fogscene .fog-layer{ animation:none; } }
+
 </style>
   </head>
   <body>
@@ -2326,6 +2338,7 @@ function init(){
           S.story = st.slice(0, hi + 1).concat([ns[0]], st.slice(hi + 1).filter(function(e){ return e.k !== "n"; }));
         }
         S.phase = "interlude"; S.awaiting = false;
+        S._openingStage = true; /* 開場頁舞台只有霧（story/scenes.js） */
         renderAll();
         renderChoices([{ label:"走進霧裡", primary:true, fn:function(){ presentInterlude(true); } }]);
         return;
@@ -22890,6 +22903,62 @@ var Scenes = (function(){
       return r;
     };
   });
+})();
+
+
+/* 開場頁的舞台：只有霧，看不見第一區的風景和守護者；走進第一區才換成那一區。
+   召喚結果頁上方的畫面也一樣只畫霧和旅人。 */
+var OpeningStage = (function(){
+  function fog(){
+    return '<div class="fogscene" aria-hidden="true">' +
+      '<div class="fog-layer l1"></div><div class="fog-layer l2"></div><div class="fog-layer l3"></div></div>';
+  }
+  function on(){ return !!(S && S._openingStage && S.mode !== "tavern"); }
+  function render(){
+    var scene = $("stage-scene");
+    if (!scene) return;
+    var playerCls = "actor player enter";
+    scene.innerHTML = fog() +
+      '<div class="stage-plate">◆ 霧中</div>' +
+      '<div class="' + playerCls + '" id="actor-player"><div class="fig">' + playerArt(S.identity) +
+      '</div><div class="nameplate">' + esc(identityObj().name) + "</div></div>";
+    /* 下一次畫區域舞台時一定重畫 */
+    lastStageBaseKey = ""; lastStageKey = "";
+  }
+  return { fog:fog, on:on, render:render };
+})();
+
+(function(){
+  if (typeof renderStage === "function"){
+    var baseRenderStage = renderStage;
+    renderStage = function(){
+      if (OpeningStage.on()) return OpeningStage.render();
+      return baseRenderStage.apply(this, arguments);
+    };
+  }
+  if (typeof showSummonReveal === "function"){
+    var baseSummon = showSummonReveal;
+    showSummonReveal = function(){
+      var r = baseSummon.apply(this, arguments);
+      try {
+        if (S && S.mode !== "tavern"){
+          var st = $("summon-stage");
+          if (st) st.innerHTML = OpeningStage.fog() +
+            '<div class="hero"><div class="fig">' + playerArt(S.identity) + "</div></div>";
+        }
+      } catch (e){}
+      return r;
+    };
+  }
+  /* 走進第一區：先關掉霧中舞台，再讓進場畫出那一區 */
+  if (typeof presentInterlude === "function"){
+    registerHookStage("presentInterlude", "story/scenes:presentInterlude#0", 47.100, function(next){
+      return function(){
+        if (S) S._openingStage = false;
+        return next.apply(this, arguments);
+      };
+    });
+  }
 })();
 
 /* ===== src/ui/fogText.js ===== */

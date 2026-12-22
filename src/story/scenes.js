@@ -140,3 +140,59 @@ var Scenes = (function(){
     };
   });
 })();
+
+
+/* 開場頁的舞台：只有霧，看不見第一區的風景和守護者；走進第一區才換成那一區。
+   召喚結果頁上方的畫面也一樣只畫霧和旅人。 */
+var OpeningStage = (function(){
+  function fog(){
+    return '<div class="fogscene" aria-hidden="true">' +
+      '<div class="fog-layer l1"></div><div class="fog-layer l2"></div><div class="fog-layer l3"></div></div>';
+  }
+  function on(){ return !!(S && S._openingStage && S.mode !== "tavern"); }
+  function render(){
+    var scene = $("stage-scene");
+    if (!scene) return;
+    var playerCls = "actor player enter";
+    scene.innerHTML = fog() +
+      '<div class="stage-plate">◆ 霧中</div>' +
+      '<div class="' + playerCls + '" id="actor-player"><div class="fig">' + playerArt(S.identity) +
+      '</div><div class="nameplate">' + esc(identityObj().name) + "</div></div>";
+    /* 下一次畫區域舞台時一定重畫 */
+    lastStageBaseKey = ""; lastStageKey = "";
+  }
+  return { fog:fog, on:on, render:render };
+})();
+
+(function(){
+  if (typeof renderStage === "function"){
+    var baseRenderStage = renderStage;
+    renderStage = function(){
+      if (OpeningStage.on()) return OpeningStage.render();
+      return baseRenderStage.apply(this, arguments);
+    };
+  }
+  if (typeof showSummonReveal === "function"){
+    var baseSummon = showSummonReveal;
+    showSummonReveal = function(){
+      var r = baseSummon.apply(this, arguments);
+      try {
+        if (S && S.mode !== "tavern"){
+          var st = $("summon-stage");
+          if (st) st.innerHTML = OpeningStage.fog() +
+            '<div class="hero"><div class="fig">' + playerArt(S.identity) + "</div></div>";
+        }
+      } catch (e){}
+      return r;
+    };
+  }
+  /* 走進第一區：先關掉霧中舞台，再讓進場畫出那一區 */
+  if (typeof presentInterlude === "function"){
+    registerHookStage("presentInterlude", "story/scenes:presentInterlude#0", 47.100, function(next){
+      return function(){
+        if (S) S._openingStage = false;
+        return next.apply(this, arguments);
+      };
+    });
+  }
+})();

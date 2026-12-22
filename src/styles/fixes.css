@@ -210,3 +210,15 @@ html body .statusbar .prooftag{ display:inline; white-space:nowrap; color:var(--
 html body .statusbar .prooftag b{ color:var(--teal); margin-left:3px; font-weight:700; }
 html body .statusbar .prooftag.full b{ color:var(--gold, #d9b45a); }
 html body .suggest-card .proof-hint{ color:var(--teal); font-weight:700; }
+
+/* 開場頁與召喚結果頁的霧中舞台：只有霧，還看不見第一區 */
+html body .fogscene{ position:absolute; inset:0; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 62%, #f2efe6 0%, #d9d8cf 46%, #a9b2a9 100%); }
+html body .fogscene .fog-layer{ position:absolute; left:-30%; width:160%; border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(255,255,252,.85) 0%, rgba(255,255,252,0) 70%);
+  filter:blur(8px); animation:fogSceneDrift 18s ease-in-out infinite alternate; }
+html body .fogscene .l1{ top:8%;  height:42%; opacity:.75; }
+html body .fogscene .l2{ top:38%; height:46%; opacity:.6; animation-duration:24s; animation-delay:-6s; }
+html body .fogscene .l3{ top:64%; height:40%; opacity:.8; animation-duration:30s; animation-delay:-12s; }
+@keyframes fogSceneDrift{ from{ transform:translateX(-6%); } to{ transform:translateX(6%); } }
+@media (prefers-reduced-motion: reduce){ html body .fogscene .fog-layer{ animation:none; } }

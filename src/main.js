@@ -90,6 +90,7 @@ function init(){
           S.story = st.slice(0, hi + 1).concat([ns[0]], st.slice(hi + 1).filter(function(e){ return e.k !== "n"; }));
         }
         S.phase = "interlude"; S.awaiting = false;
+        S._openingStage = true; /* 開場頁舞台只有霧（story/scenes.js） */
         renderAll();
         renderChoices([{ label:"走進霧裡", primary:true, fn:function(){ presentInterlude(true); } }]);
         return;
